@@ -91,6 +91,32 @@ describe('emit (music-catalog default server)', () => {
     expect(source).toContain('export interface ResourceMap extends ResourceMapLiteral {}')
   })
 
+  it("names each pivot relation's read, pending and write pivots", () => {
+    expect(source).toContain(
+      'export interface PlaylistsOrderedTracksPivot extends PivotFieldsOf<ResourceMap, "playlists", "orderedTracks"> {}',
+    )
+    expect(source).toContain(
+      'export interface PlaylistsOrderedTracksPendingPivot extends PendingPivotOf<ResourceMap, "playlists", "orderedTracks"> {}',
+    )
+    expect(source).toContain(
+      'export interface PlaylistsOrderedTracksWritePivot extends WritePivotOf<ResourceMap, "playlists", "orderedTracks"> {}',
+    )
+    expect(source).toContain(
+      [
+        'export interface Pivots {',
+        '  playlists: {',
+        '    orderedTracks: {',
+        '      read: PlaylistsOrderedTracksPivot',
+        '      pending: PlaylistsOrderedTracksPendingPivot',
+        '      write: PlaylistsOrderedTracksWritePivot',
+        '    }',
+        '  }',
+        '}',
+      ].join('\n'),
+    )
+    expect(source).toContain('  readonly $declaredPivots: Pivots\n')
+  })
+
   it('encodes pivot and polymorphic relations in the resourceMap', () => {
     // playlists.orderedTracks is a pivot to-many.
     expect(source).toMatch(/orderedTracks: \{[\s\S]*?pivot: true/)

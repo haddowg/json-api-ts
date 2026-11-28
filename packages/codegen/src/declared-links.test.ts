@@ -125,7 +125,7 @@ describe('generator contract 14 (declared links)', () => {
       'export interface Links {\n  credits: CreditsLinks\n  images: ImagesLinks\n}',
     )
     expect(source).toContain(
-      'export interface ReadTypes extends Attributes {\n  readonly $declaredLinks: Links\n}',
+      'export interface ReadTypes extends Attributes {\n  readonly $declaredLinks: Links\n  readonly $declaredPivots: Pivots\n}',
     )
   })
 

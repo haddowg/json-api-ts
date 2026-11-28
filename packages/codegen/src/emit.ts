@@ -221,6 +221,40 @@ export function typeStem(type: string): string {
   return /^[A-Za-z]/.test(pascal) ? pascal : `Type${pascal}`
 }
 
+/** The generated names of one pivot relation's `read`, `pending` and `write` pivot interfaces. */
+interface RelationPivotNames {
+  type: string
+  relation: string
+  names: { read: string; pending?: string; write?: string }
+}
+
+/**
+ * The pivot relations of `type` and the interface names each one's pivots take. A relation gets a
+ * `pending` pivot only where it differs from `read`: it renders its pivot on every member and
+ * requires a field there that no write has to send.
+ */
+function pivotNames(type: string, spec: ResourceDescriptor): RelationPivotNames[] {
+  const out: RelationPivotNames[] = []
+  for (const [relation, rel] of Object.entries(spec.relations)) {
+    const read = rel.readPivot ?? (rel.pivotFields ? { fields: rel.pivotFields } : undefined)
+    if (read === undefined) {
+      continue
+    }
+    const stem = `${typeStem(type)}${pascalCase(relation)}`
+    const names: RelationPivotNames['names'] = { read: `${stem}Pivot` }
+    const readRequired = read.required ?? Object.keys(read.fields)
+    const writeRequired = rel.writePivot?.required ?? Object.keys(rel.writePivot?.fields ?? {})
+    if (rel.pivotRendered === true && readRequired.some((f) => !writeRequired.includes(f))) {
+      names.pending = `${stem}PendingPivot`
+    }
+    if (rel.writePivot !== undefined || rel.pivotFields !== undefined) {
+      names.write = `${stem}WritePivot`
+    }
+    out.push({ type, relation, names })
+  }
+  return out
+}
+
 /** Names the generated module declares or imports, which an enum or named shape must not take. */
 const MODULE_NAMES = [
   'ActionTypes',
@@ -240,6 +274,9 @@ const MODULE_NAMES = [
   'Record',
   'RelatedIncluded',
   'RelatedIncludedResource',
+  'PendingPivotOf',
+  'PivotFieldsOf',
+  'Pivots',
   'ReadTypes',
   'RelationName',
   'ResourceLinks',
@@ -247,6 +284,7 @@ const MODULE_NAMES = [
   'ResourceMapLiteral',
   'TypeName',
   'WriteAttributes',
+  'WritePivotOf',
 ]
 
 /**
@@ -781,6 +819,11 @@ export class Emitter {
       for (const suffix of ['Attributes', 'CreateAttributes', 'UpdateAttributes', 'Links']) {
         this.takenNames.add(`${stem}${suffix}`)
       }
+      for (const pivot of pivotNames(type, descriptor[type]!)) {
+        for (const name of Object.values(pivot.names)) {
+          this.takenNames.add(name)
+        }
+      }
       for (const [name, action] of Object.entries(descriptor[type]?.actions ?? {})) {
         this.takenNames.add(`${stem}${pascalCase(name)}Input`)
         this.takenNames.add(`${stem}${pascalCase(name)}Output`)
@@ -1160,10 +1203,12 @@ export class Emitter {
       '  findError as findErrorRuntime,',
       '  hasErrorCode as hasErrorCodeRuntime,',
       '  type IncludedResource,',
+      ...(this.hasPivots() ? ['  type PendingPivotOf,', '  type PivotFieldsOf,'] : []),
       '  type RelatedIncludedResource,',
       '  type RelationName,',
       ...(this.declaredLinks.size > 0 ? ['  type ResourceLinks,'] : []),
       '  type TypeName,',
+      ...(this.hasPivots() ? ['  type WritePivotOf,'] : []),
       "} from '@haddowg/json-api-client'",
     ].join('\n')
   }
@@ -1172,18 +1217,83 @@ export class Emitter {
    * `ResourceMap` and `ReadTypes` as interfaces. An editor prints an interface by its name, where
    * it would print the whole `as const` descriptor for `typeof resourceMap`.
    */
+  private hasPivots(): boolean {
+    return Object.entries(this.descriptor).some(([type, spec]) => pivotNames(type, spec).length > 0)
+  }
+
   private namedMaps(): string {
+    const pivots = Object.entries(this.descriptor).flatMap(([type, spec]) => pivotNames(type, spec))
     return [
       'type ResourceMapLiteral = typeof resourceMap',
       '',
       '/** The type of {@link resourceMap}: every type the API declares and how to read and write it. */',
       'export interface ResourceMap extends ResourceMapLiteral {}',
+      ...pivots.flatMap((pivot) => this.pivotInterfaces(pivot)),
       '',
-      '/** The read-side type maps a client threads to its results: attributes and declared links. */',
+      this.pivotsMap(pivots),
+      '',
+      '/**',
+      ' * The read-side type maps a client threads to its results: attributes, declared links and',
+      ' * named pivots.',
+      ' */',
       'export interface ReadTypes extends Attributes {',
       '  readonly $declaredLinks: Links',
+      '  readonly $declaredPivots: Pivots',
       '}',
     ].join('\n')
+  }
+
+  /** The named interfaces of one relation's pivots, each extending the type the descriptor computes. */
+  private pivotInterfaces(pivot: RelationPivotNames): string[] {
+    const args = `ResourceMap, ${stringLiteral(pivot.type)}, ${stringLiteral(pivot.relation)}`
+    const where = `\`${pivot.type}.${pivot.relation}\``
+    const lines = [
+      '',
+      `/** The \`meta.pivot\` a response renders on each ${where} member. */`,
+      `export interface ${pivot.names.read} extends PivotFieldsOf<${args}> {}`,
+    ]
+    if (pivot.names.pending !== undefined) {
+      lines.push(
+        '',
+        `/** The \`meta.pivot\` of a ${where} member an optimistic write is still adding: what it sent. */`,
+        `export interface ${pivot.names.pending} extends PendingPivotOf<${args}> {}`,
+      )
+    }
+    if (pivot.names.write !== undefined) {
+      lines.push(
+        '',
+        `/** The \`meta.pivot\` a request sends on each ${where} member. */`,
+        `export interface ${pivot.names.write} extends WritePivotOf<${args}> {}`,
+      )
+    }
+    return lines
+  }
+
+  /** `Pivots`: each relation's named pivot interfaces, by type and relation. */
+  private pivotsMap(pivots: readonly RelationPivotNames[]): string {
+    const byType = new Map<string, RelationPivotNames[]>()
+    for (const pivot of pivots) {
+      byType.set(pivot.type, [...(byType.get(pivot.type) ?? []), pivot])
+    }
+    if (byType.size === 0) {
+      return 'export interface Pivots {}'
+    }
+    const lines = ['export interface Pivots {']
+    for (const [type, relations] of byType) {
+      lines.push(`  ${propertyKey(type)}: {`)
+      for (const { relation, names } of relations) {
+        lines.push(`    ${propertyKey(relation)}: {`)
+        for (const [side, name] of Object.entries(names)) {
+          if (name !== undefined) {
+            lines.push(`      ${side}: ${name}`)
+          }
+        }
+        lines.push('    }')
+      }
+      lines.push('  }')
+    }
+    lines.push('}')
+    return lines.join('\n')
   }
 
   /**
