@@ -127,6 +127,13 @@ describe('emit (music-catalog default server)', () => {
     )
   })
 
+  it('binds mockResource and mockCollection to the descriptor', () => {
+    expect(source).toContain('mockResourceRuntime(resourceMap, data) as Resource<T, Inc[number]>')
+    expect(source).toContain(
+      'mockCollectionRuntime(resourceMap, type, data) as Collection<Resource<T, Inc[number]>>',
+    )
+  })
+
   it('encodes pivot and polymorphic relations in the resourceMap', () => {
     // playlists.orderedTracks is a pivot to-many.
     expect(source).toMatch(/orderedTracks: \{[\s\S]*?pivot: true/)

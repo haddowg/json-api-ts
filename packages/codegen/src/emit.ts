@@ -261,6 +261,7 @@ const MODULE_NAMES = [
   'ApiDescriptor',
   'Attributes',
   'ClientOptions',
+  'Collection',
   'ErrorCode',
   'ErrorCodeByOperation',
   'ErrorCodeByStatus',
@@ -1186,6 +1187,7 @@ export class Emitter {
       this.relatedPageKindsConst(),
       errorCodes,
       this.boundFactory(),
+      this.boundMocks(),
     ]
     return `${parts.join('\n\n')}\n`
   }
@@ -1206,11 +1208,14 @@ export class Emitter {
       'import {',
       '  type ApiDescriptor,',
       '  type ClientOptions,',
+      '  type Collection,',
       '  createClient as createClientRuntime,',
       '  type ErrorCodeGuard,',
       '  type ErrorFinder,',
       '  findError as findErrorRuntime,',
       '  hasErrorCode as hasErrorCodeRuntime,',
+      '  mockCollection as mockCollectionRuntime,',
+      '  mockResource as mockResourceRuntime,',
       '  type IncludedResource,',
       '  type IncludePath,',
       ...(this.hasPivots() ? ['  type PendingPivotOf,', '  type PivotFieldsOf,'] : []),
@@ -2260,6 +2265,36 @@ export class Emitter {
     }
 
     return typeof value === 'string' ? stringLiteral(value) : JSON.stringify(value)
+  }
+
+  /** `mockResource` / `mockCollection` bound to the descriptor and typed by the include they mock. */
+  private boundMocks(): string {
+    return [
+      '/**',
+      ' * A materialised resource built from its plain data, as a read with `include` returns it: for',
+      " * tests and stories. Nested data hydrates, each member's `$pivot` reads back, and its links",
+      ' * lead nowhere.',
+      ' */',
+      'export const mockResource = <',
+      '  T extends ResourceType,',
+      '  const Inc extends readonly IncludePath<ResourceMap, T>[] = [],',
+      '>(',
+      '  data: ResourceData<T, Inc[number]>,',
+      '  _options?: { include?: Inc },',
+      '): Resource<T, Inc[number]> =>',
+      '  mockResourceRuntime(resourceMap, data) as Resource<T, Inc[number]>',
+      '',
+      '/** {@link mockResource} for a list of type `type`, as a collection read returns it. */',
+      'export const mockCollection = <',
+      '  T extends ResourceType,',
+      '  const Inc extends readonly IncludePath<ResourceMap, T>[] = [],',
+      '>(',
+      '  type: T,',
+      '  data: readonly ResourceData<T, Inc[number]>[],',
+      '  _options?: { include?: Inc },',
+      '): Collection<Resource<T, Inc[number]>> =>',
+      '  mockCollectionRuntime(resourceMap, type, data) as Collection<Resource<T, Inc[number]>>',
+    ].join('\n')
   }
 
   private boundFactory(): string {
