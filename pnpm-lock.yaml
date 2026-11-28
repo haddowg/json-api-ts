@@ -15,8 +15,8 @@ importers:
         specifier: ^0.18.0
         version: 0.18.4
       '@haddowg/json-api-symfony-specs':
-        specifier: 2.25.0
-        version: 2.25.0
+        specifier: 2.26.0
+        version: 2.26.0
       '@haddowg/json-api-witness':
         specifier: 2.28.0
         version: 2.28.0
@@ -817,8 +817,8 @@ packages:
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@haddowg/json-api-symfony-specs@2.25.0':
-    resolution: {integrity: sha512-BtcMzhMvP4Nlc2pqWNxAVGn2K+9hb0XnGhi1GCbJAv7bOGCr/bTfQca+Qt/Tn5uaWyqLxJrSsX2GC9esrgBM5A==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-symfony-specs/2.25.0/c81fa26894a8d7e7e15732e92587f6112bc8bd04}
+  '@haddowg/json-api-symfony-specs@2.26.0':
+    resolution: {integrity: sha512-5eFc2L73AIg5rMguq54eJBqZb/guBj2ukFApsa36MnSb91cW8nTzRpLt+SnypXMb0xC94A/oxl28uubjVucFJw==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-symfony-specs/2.26.0/3414110e8b236a7410f38beb7b73ff69d684dade}
 
   '@haddowg/json-api-witness@2.28.0':
     resolution: {integrity: sha512-NeR4N5oFM+cAbjJ4IV47iMSfQCK4XxMlZ4c9ByuE8pAb3OAv1HJsSAKgdHaPOZfVw7f+gtaEFTbR1lXwOya4AA==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-witness/2.28.0/a58e961a4476a282616d39697ee67de4a61baf50}
@@ -4417,7 +4417,7 @@ snapshots:
 
   '@gar/promise-retry@1.0.3': {}
 
-  '@haddowg/json-api-symfony-specs@2.25.0': {}
+  '@haddowg/json-api-symfony-specs@2.26.0': {}
 
   '@haddowg/json-api-witness@2.28.0': {}
 
