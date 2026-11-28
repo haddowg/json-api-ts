@@ -426,6 +426,42 @@ type IncludeHead<P> = P extends `${infer Head}.${string}` ? Head : P
 /** The include paths below relation `R`, with its name taken off: `album` for `tracks.album`. */
 type IncludeTail<P, R extends string> = P extends `${R}.${infer Rest}` ? Rest : never
 
+/**
+ * The pivot interface the read-types map `A` names for relation `R` of `T` on side `Side`
+ * (`read`, `pending` or `write`), under its `$declaredPivots` key, else `Fallback`. A generated
+ * client names each one, so an editor shows `PlaylistsOrderedTracksPivot` instead of its fields.
+ */
+type NamedPivot<A, T, R, Side extends 'read' | 'pending' | 'write', Fallback> = A extends {
+  readonly $declaredPivots: infer Pivots
+}
+  ? T extends keyof Pivots
+    ? R extends keyof Pivots[T]
+      ? Pivots[T][R] extends { readonly [K in Side]: infer Named }
+        ? Named
+        : Fallback
+      : Fallback
+    : Fallback
+  : Fallback
+
+/** The pivot a response renders on each member of relation `R`, by its generated name where it has one. */
+type ReadPivot<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+> = NamedPivot<A, T, R, 'read', PivotFieldsOf<D, T, R>>
+
+/** The {@link PendingEdge} of relation `R`'s members, its pivot by its generated name where it has one. */
+type NamedPendingEdge<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  Pivot = NamedPivot<A, T, R, 'pending', PendingPivotOf<D, T, R>>,
+> = [PendingEdgeOf<D, T, R>] extends [never]
+  ? never
+  : { readonly pivot: Pivot; readonly meta: EdgeMetaOf<D, T, R, Pivot> }
+
 /** An identifier related value distributes over a polymorphic union of related types. */
 type Identifier<
   TType extends string,
@@ -477,10 +513,10 @@ type RelationValue<
             A,
             RelatedType<D, T, R>,
             F,
-            PivotFieldsOf<D, T, R>,
-            EdgeMetaOf<D, T, R>,
+            ReadPivot<D, A, T, R>,
+            EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
             PivotRendered<D, T, R>,
-            PendingEdgeOf<D, T, R>,
+            NamedPendingEdge<D, A, T, R>,
             IncludeTail<Inc, R>
           >,
           RelationPage<D, T, R>
@@ -490,30 +526,30 @@ type RelationValue<
           A,
           RelatedType<D, T, R>,
           F,
-          PivotFieldsOf<D, T, R>,
-          EdgeMetaOf<D, T, R>,
+          ReadPivot<D, A, T, R>,
+          EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
           PivotRendered<D, T, R>,
-          PendingEdgeOf<D, T, R>,
+          NamedPendingEdge<D, A, T, R>,
           IncludeTail<Inc, R>
         > | null
     : IsMany<D, T, R> extends true
       ? RelationCollection<
           Identifier<
             RelatedType<D, T, R>,
-            PivotFieldsOf<D, T, R>,
-            EdgeMetaOf<D, T, R>,
+            ReadPivot<D, A, T, R>,
+            EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
             PivotRendered<D, T, R>,
-            PendingEdgeOf<D, T, R>
+            NamedPendingEdge<D, A, T, R>
           >,
           RelationPage<D, T, R>
         >
       :
           | Identifier<
               RelatedType<D, T, R>,
-              PivotFieldsOf<D, T, R>,
-              EdgeMetaOf<D, T, R>,
+              ReadPivot<D, A, T, R>,
+              EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
               PivotRendered<D, T, R>,
-              PendingEdgeOf<D, T, R>
+              NamedPendingEdge<D, A, T, R>
             >
           | null
           | undefined
@@ -1199,17 +1235,19 @@ type ListedValue<L, H> = L extends readonly (infer M)[]
 type PivotFieldNames<P> = P extends { fields: infer Fl } ? keyof Fl : never
 
 /** The `meta.pivot` object a {@link PivotDescriptor} describes. */
-type PivotObject<P> = {
-  readonly [K in PivotFieldNames<P> as K extends RequiredPivotField<P> ? K : never]: PivotValue<
-    P,
-    K
-  >
-} & {
-  readonly [K in PivotFieldNames<P> as K extends RequiredPivotField<P> ? never : K]?: PivotValue<
-    P,
-    K
-  >
-}
+type PivotObject<P> = Flatten<
+  {
+    readonly [K in PivotFieldNames<P> as K extends RequiredPivotField<P> ? K : never]: PivotValue<
+      P,
+      K
+    >
+  } & {
+    readonly [K in PivotFieldNames<P> as K extends RequiredPivotField<P> ? never : K]?: PivotValue<
+      P,
+      K
+    >
+  }
+>
 
 /** The value an open {@link PivotDescriptor} takes for each member beside its fields. */
 type AdditionalValue<P> = P extends { additional: infer X }
@@ -1614,12 +1652,12 @@ type RelatedValue<
 > =
   IsMany<D, T, R> extends true
     ? Collection<
-        Hydrated<D, A, RelatedType<D, T, R>, unknown, PivotFieldsOf<D, T, R>>,
+        Hydrated<D, A, RelatedType<D, T, R>, unknown, ReadPivot<D, A, T, R>>,
         RelationPage<D, T, R, Q>,
         MetaOrLoose<RelatedMeta<D, T, R>>
       >
     : WithDocumentMeta<
-        Hydrated<D, A, RelatedType<D, T, R>, unknown, PivotFieldsOf<D, T, R>>,
+        Hydrated<D, A, RelatedType<D, T, R>, unknown, ReadPivot<D, A, T, R>>,
         RelatedMeta<D, T, R>
       > | null
 
@@ -1632,6 +1670,7 @@ type RelatedValue<
  */
 type LinkageValue<
   D extends ApiDescriptor,
+  A,
   T extends TypeName<D>,
   R extends RelationName<D, T>,
   Q = undefined,
@@ -1641,19 +1680,19 @@ type LinkageValue<
     ? Collection<
         Identifier<
           RelatedType<D, T, R>,
-          PivotFieldsOf<D, T, R>,
-          EdgeMetaOf<D, T, R>,
+          ReadPivot<D, A, T, R>,
+          EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
           PivotRendered<D, T, R>,
-          Settled extends true ? never : PendingEdgeOf<D, T, R>
+          Settled extends true ? never : NamedPendingEdge<D, A, T, R>
         >,
         RelationPage<D, T, R, Q>
       >
     : Identifier<
         RelatedType<D, T, R>,
-        PivotFieldsOf<D, T, R>,
-        EdgeMetaOf<D, T, R>,
+        ReadPivot<D, A, T, R>,
+        EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
         PivotRendered<D, T, R>,
-        Settled extends true ? never : PendingEdgeOf<D, T, R>
+        Settled extends true ? never : NamedPendingEdge<D, A, T, R>
       > | null
 
 /**
@@ -1711,17 +1750,17 @@ export interface RelationshipAccessor<
   get: ReadsRelationship<D, T, R> extends true
     ? <const Pg extends RelationPageParams<D, T, R> | undefined = undefined>(
         query?: TypedRelationReadQuery<D, T, R, ExactPageParams<Pg, RelationPageParams<D, T, R>>>,
-      ) => Promise<LinkageValue<D, T, R, Pg>>
+      ) => Promise<LinkageValue<D, A, T, R, Pg>>
     : never
   related: ExposesRelated<D, T, R> extends true
     ? <const Pg extends RelationPageParams<D, T, R> | undefined = undefined>(
         query?: TypedRelatedReadQuery<D, T, R, ExactPageParams<Pg, RelationPageParams<D, T, R>>>,
       ) => Promise<RelatedValue<D, A, T, R, Pg>>
     : never
-  add: RelationMutation<D, T, R, 'add', readonly WriteRef<D, T, R>[]>
-  remove: RelationMutation<D, T, R, 'remove', readonly LinkageRefOf<RelatedType<D, T, R>>[]>
-  replace: RelationMutation<D, T, R, 'replace', readonly WriteRef<D, T, R>[]>
-  set: RelationMutation<D, T, R, 'set', LinkageRefOf<RelatedType<D, T, R>> | null>
+  add: RelationMutation<D, A, T, R, 'add', readonly WriteRef<D, T, R>[]>
+  remove: RelationMutation<D, A, T, R, 'remove', readonly LinkageRefOf<RelatedType<D, T, R>>[]>
+  replace: RelationMutation<D, A, T, R, 'replace', readonly WriteRef<D, T, R>[]>
+  set: RelationMutation<D, A, T, R, 'set', LinkageRefOf<RelatedType<D, T, R>> | null>
 }
 
 /**
@@ -1842,6 +1881,7 @@ type AdvertisesVerb<
  */
 type RelationMutation<
   D extends ApiDescriptor,
+  A,
   T extends TypeName<D>,
   R extends RelationName<D, T>,
   V extends MutationVerb,
@@ -1855,7 +1895,7 @@ type RelationMutation<
             RequiresRequestMeta<RelationRequestMetaOf<D, T, R, V>>,
             MetaOption<RelationRequestMetaOf<D, T, R, V>>
           >
-        ) => Promise<MutationResult<D, T, R, V>>
+        ) => Promise<MutationResult<D, A, T, R, V>>
       : never
     : never
 
@@ -1865,11 +1905,12 @@ type RelationMutation<
  */
 type MutationResult<
   D extends ApiDescriptor,
+  A,
   T extends TypeName<D>,
   R extends RelationName<D, T>,
   V extends MutationVerb,
 > = [MutationMetaOf<D, T, R, V>] extends [never]
-  ? LinkageValue<D, T, R> | void
+  ? LinkageValue<D, A, T, R> | void
   : NonNullable<MutationMetaOf<D, T, R, V>>
 
 /** The relationship accessors of type `T`, keyed by relation name. */
@@ -2295,7 +2336,7 @@ export type AtomicResultOf<D extends ApiDescriptor, A, Handle> = Handle extends 
   : Handle extends AtomicRelationshipHandle<infer T, infer R>
     ? T extends TypeName<D>
       ? R extends RelationName<D, T>
-        ? AtomicResult<LinkageValue<D, T, R, undefined, true> | undefined>
+        ? AtomicResult<LinkageValue<D, A, T, R, undefined, true> | undefined>
         : never
       : never
     : Handle extends AtomicCreateHandle<infer T>

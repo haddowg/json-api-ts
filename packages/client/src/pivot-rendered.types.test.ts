@@ -237,3 +237,41 @@ describe('a pending member of a relation rendering its pivot on every member', (
     expectTypeOf<Linkage<'legacy'>['$optimistic']>().toEqualTypeOf<'pending' | undefined>()
   })
 })
+
+describe('a pivot the read types name', () => {
+  interface StampedPivot extends PivotFieldsOf<Map, 'playlists', 'stamped'> {}
+  interface StampedPendingPivot extends PendingPivotOf<Map, 'playlists', 'stamped'> {}
+  interface Named extends Attributes {
+    readonly $declaredPivots: {
+      playlists: { stamped: { read: StampedPivot; pending: StampedPendingPivot } }
+    }
+  }
+  type NamedClient = Client<Map, Named>
+  type Member = ReadResult<Map, Named, 'playlists', ['stamped'], unknown>['stamped'][number]
+
+  it('types an included member by the named pivot', () => {
+    expectTypeOf<Confirmed<Member>['$pivot']>().toEqualTypeOf<StampedPivot>()
+    expectTypeOf<Confirmed<Member>['$edge']['meta']['pivot']>().toEqualTypeOf<StampedPivot>()
+  })
+
+  it('types a pending member by the named pending pivot', () => {
+    type Pending = Extract<Member, { readonly $optimistic: 'pending' }>
+    expectTypeOf<Pending['$pivot']>().toEqualTypeOf<StampedPendingPivot>()
+    expectTypeOf<Pending['$edge']['meta']['pivot']>().toEqualTypeOf<StampedPendingPivot>()
+  })
+
+  it('types a relationship read and a related read by it', () => {
+    type NamedHandle = ReturnType<NamedClient['playlists']['id']>
+    type LinkageMember = Awaited<ReturnType<NamedHandle['stamped']['get']>>[number]
+    type RelatedMember = Awaited<ReturnType<NamedHandle['stamped']['related']>>[number]
+    expectTypeOf<Confirmed<LinkageMember>['$pivot']>().toEqualTypeOf<StampedPivot>()
+    expectTypeOf<RelatedMember['$pivot']>().toEqualTypeOf<StampedPivot | undefined>()
+  })
+
+  it('falls back to the descriptor for a relation the map leaves out', () => {
+    type Other = ReadResult<Map, Named, 'playlists', ['tracks'], unknown>['tracks'][number]
+    expectTypeOf<Confirmed<Other>['$pivot']>().toEqualTypeOf<
+      PivotFieldsOf<Map, 'playlists', 'tracks'>
+    >()
+  })
+})
