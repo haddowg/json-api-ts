@@ -17,7 +17,7 @@ const outputOf = (doc: OpenApiDocument, tool: string): JsonSchema =>
  */
 describe('generator contract 47 (a location type that varies)', () => {
   it('reads the document', () => {
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(47)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(48)
   })
 
   it('outputs the location of the declared octet-stream type', () => {
