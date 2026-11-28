@@ -3080,6 +3080,19 @@ export type Client<
   readonly [errorCodes]?: E
   // A string key: json-api-query 2.0 reads every symbol key of a client as its code union.
   readonly '~errorCodesByOperation'?: O
+  readonly '~types'?: ClientTypes<D, WithLinks<A, L>, W>
+}
+
+/**
+ * The type arguments a client was built with, which bindings such as json-api-query read off its
+ * type-only `~types` member instead of matching every method's signature. Never set at runtime.
+ */
+export interface ClientTypes<D extends ApiDescriptor = ApiDescriptor, A = unknown, W = unknown> {
+  readonly descriptor: D
+  /** The read-types map its results are typed by: attributes, declared links and named pivots. */
+  readonly read: A
+  /** The write attributes its creates and updates take. */
+  readonly write: W
 }
 
 // Type-only key: never assigned, so it costs nothing at runtime.
