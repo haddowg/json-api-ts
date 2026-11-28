@@ -91,7 +91,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
   const sponsors = descriptor['articles']!.relations['sponsors']!
 
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(47)
+    expect(witness.info?.['x-generator']?.contract).toBe(48)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -138,7 +138,8 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
       'https://api.example.com/articles/art-1/sponsors?sort=-since',
     ])
     expect(members.map((member) => member.$pivot?.rank)).toEqual([1, 2])
-    type Pivot = NonNullable<(typeof members)[number]['$pivot']>
+    // The response renders the pivot on every member, so only a pending one may lack `since`.
+    type Pivot = Exclude<(typeof members)[number], { $optimistic: 'pending' }>['$pivot']
     expectTypeOf<Pivot['rank']>().toEqualTypeOf<number>()
     expectTypeOf<Pivot['since']>().toEqualTypeOf<string | null>()
   })
@@ -179,7 +180,7 @@ describe('generator contract 30 from identified pivots alone', () => {
   const alone = buildDescriptor(doc)
 
   it('reads the document without a warning', () => {
-    expect(doc.info?.['x-generator']?.contract).toBe(47)
+    expect(doc.info?.['x-generator']?.contract).toBe(48)
     expect(checkContract(doc)).toBeUndefined()
   })
 
@@ -200,7 +201,7 @@ describe('generator contract 30 from fixed membership alone', () => {
   const alone = buildDescriptor(doc)
 
   it('reads the document without a warning', () => {
-    expect(doc.info?.['x-generator']?.contract).toBe(47)
+    expect(doc.info?.['x-generator']?.contract).toBe(48)
     expect(checkContract(doc)).toBeUndefined()
   })
 

@@ -105,6 +105,8 @@ describe('buildDescriptor (music-catalog default server)', () => {
         fields: { addedAt: 'date-time', position: 'integer', weight: 'integer' },
         nullable: ['weight'],
       },
+      // every member of the response linkage requires meta and its pivot.
+      pivotRendered: true,
       // the request pivot (PlaylistsOrderedTracksWritePivot): no read-only addedAt.
       writePivot: {
         fields: { position: 'integer', weight: 'integer' },
