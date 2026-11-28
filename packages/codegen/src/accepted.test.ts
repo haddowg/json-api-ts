@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs'
 import type { Accepted, ReadResult } from '@haddowg/json-api-client'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
-  type Attributes as WitnessAttributes,
+  type ReadTypes as WitnessReadTypes,
+  type ResourceMap as WitnessMap,
   createClient as createWitnessClient,
-  type resourceMap as witnessMap,
 } from '../test/generated/contract-witness.client.gen'
 import {
-  type Attributes,
+  type ReadTypes,
+  type ResourceMap,
   createClient,
-  type resourceMap,
 } from '../test/generated/music-catalog.client.gen'
 import { buildDescriptor } from './build-descriptor'
 import { emit } from './emit'
@@ -128,11 +128,9 @@ describe('writes and actions that declare a 202 Accepted', () => {
   })
 
   it('types the generated writes that declare a 202', () => {
-    type M = typeof resourceMap
-    type Export = ReadResult<M, Attributes, 'catalog-exports'>
-    type Job = ReadResult<M, Attributes, 'export-jobs'>
-    type W = typeof witnessMap
-    type Article = ReadResult<W, WitnessAttributes, 'articles'>
+    type Export = ReadResult<ResourceMap, ReadTypes, 'catalog-exports'>
+    type Job = ReadResult<ResourceMap, ReadTypes, 'export-jobs'>
+    type Article = ReadResult<WitnessMap, WitnessReadTypes, 'articles'>
     const client = createClient({ baseUrl: 'https://music.example' })
     const witness = createWitnessClient({ baseUrl: 'https://api.example' })
     // oxlint-disable-next-line no-constant-condition -- type-level probes only, never run
