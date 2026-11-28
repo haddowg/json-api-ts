@@ -1136,6 +1136,72 @@ export type ReadResult<
   Counted
 >
 
+/**
+ * The plain data of a type `T` resource as a read with include paths `Inc` returns it, without the
+ * `$`-accessors: `type`, `id`, its attributes, and its relations, each one a path names nested as
+ * plain data and the rest as identifiers. A member of a relation carrying `meta.pivot` takes it as
+ * `$pivot`, the key a write ref sends it under. For a mock, a fixture, or another library's input.
+ *
+ * The relations a path names are required; the rest are optional.
+ */
+export type ResourceDataOf<D extends ApiDescriptor, A, T extends TypeName<D>, Inc = never> = {
+  type: T
+  id: string
+} & AttributesOf<A, T> & {
+    [R in ReadableRelationName<D, T> as R extends IncludeHead<Inc> ? R : never]: RelationData<
+      D,
+      A,
+      T,
+      R,
+      Inc
+    >
+  } & {
+    // `undefined` too, as a read leaves a links-only relation without a value.
+    [R in ReadableRelationName<D, T> as R extends IncludeHead<Inc> ? never : R]?:
+      | RelationData<D, A, T, R, Inc>
+      | undefined
+  }
+
+/** The plain data of relation `R`: a list of members for a to-many, one or `null` for a to-one. */
+type RelationData<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  Inc,
+> =
+  IsMany<D, T, R> extends true
+    ? readonly MemberData<D, A, T, R, Inc>[]
+    : MemberData<D, A, T, R, Inc> | null
+
+/** One member of relation `R` as plain data, with its `$pivot` where the relation carries one. */
+type MemberData<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  Inc,
+> = (R extends IncludeHead<Inc>
+  ? IncludedData<D, A, RelatedType<D, T, R>, IncludeTail<Inc, R>>
+  : ResourceIdentifier<D[T]['relations'][R]['types'][number] & string>) &
+  PivotData<D, A, T, R>
+
+/** Distributes {@link ResourceDataOf} over a polymorphic relation's related types. */
+type IncludedData<D extends ApiDescriptor, A, U extends TypeName<D>, Inc> =
+  U extends TypeName<D> ? ResourceDataOf<D, A, U, Inc> : never
+
+/** A member's `$pivot`: required where every response renders it, optional elsewhere. */
+type PivotData<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+> = D[T]['relations'][R] extends { readPivot: unknown } | { pivotFields: unknown }
+  ? PivotRendered<D, T, R> extends true
+    ? { readonly $pivot: ReadPivot<D, A, T, R> }
+    : { readonly $pivot?: ReadPivot<D, A, T, R> | undefined }
+  : unknown
+
 /** A `relatedQuery` whose relations and vocabularies the types don't know. */
 export type LooseRelatedQuery = Readonly<
   Record<
