@@ -79,7 +79,23 @@ export type MemberTypeOf<T> = T extends { readonly type: infer X extends string 
  * A to-many relationship value: a {@link Collection} that also carries `$count`, the
  * relationship's `meta.total` when the read counted it.
  */
-export type RelationCollection<T, P = Page> = Collection<T, P> & RelationArrayEnvelope
+export type RelationCollection<T, P = Page> = [T] extends [infer Member]
+  ? // Built inline, not as `Collection<…>`, so an editor shows the members' fields.
+    ReadonlyArray<Member> & ListMethods<P, MemberTypeOf<Member>>
+  : never
+
+/** The `$`-accessors of a to-many relationship value, beside its members. */
+export interface ListMethods<P = Page, TType extends string = string>
+  extends Omit<ArrayEnvelope, '$page' | '$next' | '$prev'>, RelationArrayEnvelope {
+  readonly $page: P
+  $next(options?: NavigateOptions): Promise<this | undefined>
+  $prev(options?: NavigateOptions): Promise<this | undefined>
+  /**
+   * The creates a cache layer (an optimistic draft in `@haddowg/json-api-query`) placed in this
+   * list but couldn't show as members yet. Empty when there are none.
+   */
+  $pending?(): readonly PendingCreate<Readonly<Record<string, unknown>>, TType>[]
+}
 
 /**
  * The edge-local accessors carried by a materialised related VALUE (a per-edge view):
@@ -118,26 +134,40 @@ type EdgeAccessors<
   Meta extends Record<string, unknown>,
   Rendered extends boolean,
   Optimistic extends 'pending' | undefined,
-> = {
+> = [Optimistic] extends ['pending']
+  ? PendingEdgeMethods<Pivot, Meta, Rendered>
+  : EdgeMethods<Pivot, Meta, Rendered, Optimistic>
+
+/** The `$`-accessors of one membership of a relation: its edge meta and links, and its pivot. */
+export interface EdgeMethods<
+  Pivot = Record<string, unknown>,
+  Meta extends Record<string, unknown> = Record<string, unknown>,
+  Rendered extends boolean = false,
+  Optimistic extends 'pending' | undefined = 'pending' | undefined,
+> {
   readonly $edge: Rendered extends true
     ? Edge<Meta> & { readonly meta: Meta }
     : Edge<Meta> | undefined
   readonly $pivot: Rendered extends true ? Pivot : Pivot | undefined
-} & ([Optimistic] extends ['pending'] ? PendingMarker : OptimisticMarker<Optimistic>)
-
-/** The `$optimistic` of a member a pending write holds. */
-interface PendingMarker {
-  /** `'pending'`: a cache layer holds an unconfirmed change to this member. */
-  readonly $optimistic: 'pending'
-}
-
-/** The `$optimistic` of a member that may or may not be pending. */
-interface OptimisticMarker<Optimistic extends 'pending' | undefined> {
   /**
    * `'pending'` while a cache layer (an optimistic draft in `@haddowg/json-api-query`) holds an
    * unconfirmed change to this member, else `undefined`.
    */
   readonly $optimistic?: Optimistic
+}
+
+/** The {@link EdgeMethods} of a member a pending write holds, with only the pivot that write sent. */
+export interface PendingEdgeMethods<
+  Pivot = Record<string, unknown>,
+  Meta extends Record<string, unknown> = Record<string, unknown>,
+  Rendered extends boolean = false,
+> {
+  readonly $edge: Rendered extends true
+    ? Edge<Meta> & { readonly meta: Meta }
+    : Edge<Meta> | undefined
+  readonly $pivot: Rendered extends true ? Pivot : Pivot | undefined
+  /** `'pending'`: a cache layer holds an unconfirmed change to this member. */
+  readonly $optimistic: 'pending'
 }
 
 /**
@@ -381,7 +411,10 @@ export type IdentifierMember<
   Meta extends Record<string, unknown> = Record<string, unknown>,
   Rendered extends boolean = false,
   Pending extends PendingEdge = never,
-> = ResourceIdentifier<TType> & EdgeMembers<Pivot, Meta, Rendered, Pending>
+> = [EdgeMembers<Pivot, Meta, Rendered, Pending>] extends [infer EdgeM]
+  ? // Built inline, not through an alias, so an editor shows the identifier and not this name.
+    ResourceIdentifier<TType> & EdgeM
+  : never
 
 /**
  * A hydrated related resource: a per-edge VIEW — the full `ResourceObjectView` of the
@@ -402,7 +435,11 @@ export type HydratedMember<
   Rendered extends boolean = false,
   Pending extends PendingEdge = never,
   Inc = never,
-> = ResourceObjectView<D, A, TType, Inc, F> & EdgeMembers<Pivot, Meta, Rendered, Pending>
+> = TType extends unknown
+  ? Flat<ResourceFields<D, A, TType, Inc, F>> &
+      ResourceMethods<D, A, TType> &
+      EdgeMembers<Pivot, Meta, Rendered, Pending>
+  : never
 
 /** A hydrated related value distributes over a polymorphic union of related types. */
 type Hydrated<
@@ -605,13 +642,25 @@ export type ResourceObjectView<
   Inc = never,
   F = unknown,
   Counted = never,
-> = {
+> = T extends unknown
+  ? // A conditional on `T`, so an editor lists the fields instead of printing this alias's name.
+    // `T` and not the fields: a conditional on `Inc` would wait on every generic read's include.
+    Flat<ResourceFields<D, A, T, Inc, F>> & ResourceMethods<D, A, T, Counted>
+  : never
+
+/** One object type for an intersection, keeping each member's modifiers. */
+type Flat<T> = { [K in keyof T]: T[K] } & {}
+
+/** The data members of a resource object: `type`, `id`, its attributes and its relation slots. */
+type ResourceFields<D extends ApiDescriptor, A, T extends TypeName<D>, Inc, F> = {
   type: T
   id: string
 } & PickSelectedAttributes<AttributesOf<A, T>, SelectedFields<F, T>> &
-  Relations<D, A, T, Inc, F> &
-  ResourceAccessors<LinksOf<A, T>, ResourceMetaOf<D, T>> &
-  CountAccessor<D, T, Counted>
+  Relations<D, A, T, Inc, F>
+
+/** The resource-level `$`-accessors of a type `T` resource object, `$count` among them. */
+export interface ResourceMethods<D extends ApiDescriptor, A, T extends TypeName<D>, Counted = never>
+  extends ResourceAccessors<LinksOf<A, T>, ResourceMetaOf<D, T>>, CountAccessor<D, T, Counted> {}
 
 /**
  * The element type of the `include` array for type `T`: a path from the descriptor's
@@ -1126,15 +1175,7 @@ export type ReadResult<
   Inc extends readonly IncludePath<D, T>[] = [],
   F = unknown,
   Counted = never,
-> = ResourceObjectView<
-  D,
-  A,
-  T,
-  // `ReturnType` of a read erases `Inc` to `any`, which would recurse through every relation.
-  0 extends 1 & Inc ? IncludedRelations<D, T, Inc> : Inc[number],
-  F,
-  Counted
->
+> = ResourceObjectView<D, A, T, WideInclude<Inc> extends true ? never : Inc[number], F, Counted>
 
 /**
  * The plain data of a type `T` resource as a read with include paths `Inc` returns it, without the
@@ -1201,6 +1242,22 @@ type PivotData<
     ? { readonly $pivot: ReadPivot<D, A, T, R> }
     : { readonly $pivot?: ReadPivot<D, A, T, R> | undefined }
   : unknown
+
+/**
+ * Whether `Inc` says nothing about which paths a read includes: `any`, `unknown`, or an array
+ * rather than a tuple. `ReturnType` of a generic read reads its result with the include's
+ * constraint and checks it with its default `[]`, so the two must agree, and an include that
+ * names no paths includes none.
+ */
+type WideInclude<Inc> = 0 extends 1 & Inc
+  ? true
+  : unknown extends Inc
+    ? true
+    : Inc extends readonly unknown[]
+      ? number extends Inc['length']
+        ? true
+        : false
+      : true
 
 /** A `relatedQuery` whose relations and vocabularies the types don't know. */
 export type LooseRelatedQuery = Readonly<

@@ -63,7 +63,7 @@ ${source}`
 }
 
 describe('hovering a generated client', () => {
-  it('names the descriptor and read types instead of printing them', () => {
+  it('shows a read result as its fields, never the descriptor', () => {
     const shown = hover(`
 export async function read() {
   const album = await client.albums.get('1', { include: ['artist'] })
@@ -72,9 +72,15 @@ export async function read() {
     expect(shown['client']).toBe(
       'const client: Client<ResourceMap, ReadTypes, WriteAttributes, ActionTypes, ErrorCode, Record<never, never>, ErrorCodeByOperation>',
     )
-    expect(shown['album']).toBe(
-      'const album: ReadResult<ResourceMap, ReadTypes, "albums", readonly ["artist"], {}, never>',
-    )
+    const album = shown['album']!
+    expect(album).toMatch(/^const album: \{\n {4}type: "albums";\n {4}id: string;\n/)
+    expect(album).toContain('    title: string;\n')
+    expect(album).toContain('    status: AlbumStatus;\n')
+    // An excluded to-many lists identifiers; the included `artist` is a nested object.
+    expect(album).toContain('    tracks: readonly (ResourceIdentifier<"tracks"> & EdgeMethods<')
+    expect(album).toContain('    artist: ({\n')
+    expect(album).toMatch(/\} & ResourceMethods<\.\.\.>$/)
+    expect(album).not.toContain('readonly attributes')
   }, 60_000)
 
   it('names a resource and its plain data by hand', () => {
@@ -109,7 +115,8 @@ export const mock = {
     },
   ],
 } satisfies ResourceData<'playlists', 'orderedTracks'>`)
-    expect(shown['fetched']).toBe('const fetched: AlbumPage')
+    expect(shown['fetched']).toMatch(/^const fetched: \{\n {4}type: "albums";/)
+    expect(shown['fetched']).toContain('    tracks: readonly ({\n        type: "tracks";')
     expect(shown['TrackPivot']).toBe('type TrackPivot = PlaylistsOrderedTracksPivot')
   }, 60_000)
 
