@@ -170,6 +170,69 @@ describe('materialise — single resource (album-compound)', () => {
   })
 })
 
+describe('materialise — links back to primary data', () => {
+  // `GET /albums/1?include=tracks.album`: each track's `album` is the primary album, which a
+  // server never repeats in `included`.
+  const doc = {
+    data: {
+      type: 'albums',
+      id: '1',
+      attributes: { title: 'Abbey Road' },
+      relationships: { tracks: { data: [{ type: 'tracks', id: 't1' }] } },
+    },
+    included: [
+      {
+        type: 'tracks',
+        id: 't1',
+        attributes: { title: 'Come Together' },
+        relationships: { album: { data: { type: 'albums', id: '1' } } },
+      },
+    ],
+  } as unknown as Document
+
+  it('hydrates an included member whose relation links back to the primary resource', () => {
+    const album = asResource(materialise(doc, context()))
+    const track = asArray<Related>(album['tracks'])[0]!
+    const back = track['album'] as Related
+    expect(back['title']).toBe('Abbey Road')
+    // The view copies the album while its `tracks` are still being built, so it stops there and
+    // the graph stays free of cycles.
+    expect(back['tracks']).toBeUndefined()
+    expect(() => JSON.stringify(album)).not.toThrow()
+  })
+
+  it('hydrates a link between two members of a primary collection', () => {
+    const list = asArray<Materialised>(
+      materialise(
+        {
+          data: [
+            {
+              type: 'tracks',
+              id: 't1',
+              attributes: { title: 'Come Together' },
+              relationships: { album: { data: { type: 'albums', id: '1' } } },
+            },
+            { type: 'albums', id: '1', attributes: { title: 'Abbey Road' } },
+          ],
+        } as unknown as Document,
+        context(),
+      ),
+    )
+    expect((list[0]!['album'] as Related)['title']).toBe('Abbey Road')
+  })
+
+  it('leaves relationship linkage as identifiers', () => {
+    const linkage = asArray<Edged>(
+      materialise(
+        { data: [{ type: 'tracks', id: 't1' }], included: [] } as unknown as Document,
+        context(),
+        true,
+      ),
+    )
+    expect(Object.keys(linkage[0]!)).toEqual(['type', 'id'])
+  })
+})
+
 describe('materialise — pivot members', () => {
   it('populates $pivot from meta.pivot on the relationship endpoint', () => {
     const linkage = asArray<Edged>(

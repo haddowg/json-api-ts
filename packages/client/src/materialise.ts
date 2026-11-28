@@ -399,7 +399,7 @@ function materialiseDocument(
   if (doc.meta !== undefined) env.meta = doc.meta
   if (doc.links !== undefined) env.links = doc.links
 
-  const index = buildIndex(doc.included)
+  const index = buildIndex(doc.included, linkage ? undefined : doc.data)
   // One node per type:id, shared by reference for attribute reads.
   const nodes = new Map<string, object>()
   const build = (raw: RawResource): object => buildNode(raw, env, index, nodes, ctx)
@@ -430,15 +430,20 @@ function materialiseDocument(
   return undefined
 }
 
-/** Index `included` by `type:id` so relationship linkage can be hydrated. */
-function buildIndex(included: unknown[] | undefined): Map<string, RawResource> {
+/**
+ * Index `included` and the primary resources by `type:id` so relationship linkage can be hydrated.
+ * A server never repeats a primary resource in `included`, so a member that links back to one
+ * (`tracks.album` on an album) is found only among the primary data.
+ */
+function buildIndex(included: unknown[] | undefined, primary: unknown): Map<string, RawResource> {
   const index = new Map<string, RawResource>()
-  if (!included) return index
-  for (const raw of included) {
+  const add = (raw: unknown): void => {
     if (isObject(raw) && typeof raw['type'] === 'string' && typeof raw['id'] === 'string') {
       index.set(key(raw['type'], raw['id']), raw as unknown as RawResource)
     }
   }
+  for (const raw of included ?? []) add(raw)
+  for (const raw of Array.isArray(primary) ? primary : [primary]) add(raw)
   return index
 }
 
