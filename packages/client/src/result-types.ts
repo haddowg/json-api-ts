@@ -385,8 +385,9 @@ export type IdentifierMember<
 
 /**
  * A hydrated related resource: a per-edge VIEW — the full `ResourceObjectView` of the
- * related node plus this membership's `$edge`/`$pivot`. Relations one hop deep stay as
- * identifiers (no nested-include narrowing in the read API today). The fieldset map `F`
+ * related node plus this membership's `$edge`/`$pivot`. `Inc` holds the rest of the read's
+ * include paths below this relation (`album` for `tracks.album`), which hydrate its own
+ * relations in turn; the others stay identifiers. The fieldset map `F`
  * threads through so a sparse fieldset on the included type narrows its attributes/relations.
  * `Pivot` types the per-edge `$pivot` (a `belongsToMany` relation's `meta.pivot`), and `Meta` the
  * per-edge `$edge.meta`. `Rendered` marks them always present, as {@link EdgeMembers} says.
@@ -400,7 +401,8 @@ export type HydratedMember<
   Meta extends Record<string, unknown> = Record<string, unknown>,
   Rendered extends boolean = false,
   Pending extends PendingEdge = never,
-> = ResourceObjectView<D, A, TType, never, F> & EdgeMembers<Pivot, Meta, Rendered, Pending>
+  Inc = never,
+> = ResourceObjectView<D, A, TType, Inc, F> & EdgeMembers<Pivot, Meta, Rendered, Pending>
 
 /** A hydrated related value distributes over a polymorphic union of related types. */
 type Hydrated<
@@ -412,8 +414,17 @@ type Hydrated<
   Meta extends Record<string, unknown> = Record<string, unknown>,
   Rendered extends boolean = false,
   Pending extends PendingEdge = never,
+  Inc = never,
 > =
-  TType extends TypeName<D> ? HydratedMember<D, A, TType, F, Pivot, Meta, Rendered, Pending> : never
+  TType extends TypeName<D>
+    ? HydratedMember<D, A, TType, F, Pivot, Meta, Rendered, Pending, Inc>
+    : never
+
+/** The relation an include path starts with: `tracks` for `tracks.album`. */
+type IncludeHead<P> = P extends `${infer Head}.${string}` ? Head : P
+
+/** The include paths below relation `R`, with its name taken off: `album` for `tracks.album`. */
+type IncludeTail<P, R extends string> = P extends `${R}.${infer Rest}` ? Rest : never
 
 /** An identifier related value distributes over a polymorphic union of related types. */
 type Identifier<
@@ -435,8 +446,8 @@ type PivotRendered<
 > = D[T]['relations'][R] extends { pivotRendered: true } ? true : false
 
 /**
- * The static value of one relation slot, resolved by cardinality and whether the
- * relation name is present in the read's `include` tuple `Inc`:
+ * The static value of one relation slot, resolved by cardinality and whether one of the read's
+ * include paths `Inc` starts with the relation's name:
  *
  * - to-one, included  -> the hydrated related resource, or `null` (an empty to-one with
  *   `data: null` materialises to `null` even when included);
@@ -447,6 +458,7 @@ type PivotRendered<
  * (Excluded to-many stays a `Collection`: linkage may still be present, and a lazy
  * to-many materialises as an augmented array regardless — only its members differ.)
  *
+ * An included member's own relations hydrate where a longer path names them (`tracks.album`).
  * Each member's `$pivot` is typed from the relation's `readPivot`, as on the relationship endpoint.
  */
 type RelationValue<
@@ -456,10 +468,24 @@ type RelationValue<
   R extends RelationName<D, T>,
   Inc,
   F = unknown,
-> = R extends Inc
-  ? IsMany<D, T, R> extends true
-    ? RelationCollection<
-        Hydrated<
+> =
+  R extends IncludeHead<Inc>
+    ? IsMany<D, T, R> extends true
+      ? RelationCollection<
+          Hydrated<
+            D,
+            A,
+            RelatedType<D, T, R>,
+            F,
+            PivotFieldsOf<D, T, R>,
+            EdgeMetaOf<D, T, R>,
+            PivotRendered<D, T, R>,
+            PendingEdgeOf<D, T, R>,
+            IncludeTail<Inc, R>
+          >,
+          RelationPage<D, T, R>
+        >
+      : Hydrated<
           D,
           A,
           RelatedType<D, T, R>,
@@ -467,41 +493,30 @@ type RelationValue<
           PivotFieldsOf<D, T, R>,
           EdgeMetaOf<D, T, R>,
           PivotRendered<D, T, R>,
-          PendingEdgeOf<D, T, R>
-        >,
-        RelationPage<D, T, R>
-      >
-    : Hydrated<
-        D,
-        A,
-        RelatedType<D, T, R>,
-        F,
-        PivotFieldsOf<D, T, R>,
-        EdgeMetaOf<D, T, R>,
-        PivotRendered<D, T, R>,
-        PendingEdgeOf<D, T, R>
-      > | null
-  : IsMany<D, T, R> extends true
-    ? RelationCollection<
-        Identifier<
-          RelatedType<D, T, R>,
-          PivotFieldsOf<D, T, R>,
-          EdgeMetaOf<D, T, R>,
-          PivotRendered<D, T, R>,
-          PendingEdgeOf<D, T, R>
-        >,
-        RelationPage<D, T, R>
-      >
-    :
-        | Identifier<
+          PendingEdgeOf<D, T, R>,
+          IncludeTail<Inc, R>
+        > | null
+    : IsMany<D, T, R> extends true
+      ? RelationCollection<
+          Identifier<
             RelatedType<D, T, R>,
             PivotFieldsOf<D, T, R>,
             EdgeMetaOf<D, T, R>,
             PivotRendered<D, T, R>,
             PendingEdgeOf<D, T, R>
-          >
-        | null
-        | undefined
+          >,
+          RelationPage<D, T, R>
+        >
+      :
+          | Identifier<
+              RelatedType<D, T, R>,
+              PivotFieldsOf<D, T, R>,
+              EdgeMetaOf<D, T, R>,
+              PivotRendered<D, T, R>,
+              PendingEdgeOf<D, T, R>
+            >
+          | null
+          | undefined
 
 /**
  * The relation slots of type `T`, each typed by cardinality and include-presence, then
@@ -540,7 +555,8 @@ export interface CountAccessor<D extends ApiDescriptor, T extends TypeName<D>, C
 /**
  * A materialised resource object: flattened `type` + `id` + attributes + relation slots
  * as own enumerable props, intersected with the resource-level `$`-accessors. `Inc` is
- * the union of relation names included by the read (narrows relations to hydrated); `F` is
+ * the union of the read's include paths (each relation a path starts with is hydrated, and the
+ * rest of the path hydrates that relation's own relations); `F` is
  * the sparse-fieldset selection map (narrows attributes/relations to the requested members —
  * `type`/`id`/the `$`-accessors are always present). The default `F = unknown` keeps every
  * member (no fieldset narrowing). `Counted` names the relations the read counted, whose `$count`
@@ -565,8 +581,9 @@ export type ResourceObjectView<
  * The element type of the `include` array for type `T`: a path from the descriptor's
  * `includable` enum — the exact set the server advertises, including nested dotted paths
  * (`tracks.album`). `never` when the type advertises nothing includable (so `include` is a
- * compile error, matching the server's `400 INCLUSION_NOT_ALLOWED`). Only the top-level
- * relation of each path drives return-type narrowing (see {@link IncludedRelations}).
+ * compile error, matching the server's `400 INCLUSION_NOT_ALLOWED`). Each path hydrates
+ * every relation it names on the way down, so `tracks.album` types `tracks` and each track's
+ * `album` as hydrated.
  */
 export type IncludePath<D extends ApiDescriptor, T extends TypeName<D>> = D[T] extends {
   includable: infer I
@@ -1073,7 +1090,15 @@ export type ReadResult<
   Inc extends readonly IncludePath<D, T>[] = [],
   F = unknown,
   Counted = never,
-> = ResourceObjectView<D, A, T, IncludedRelations<D, T, Inc>, F, Counted>
+> = ResourceObjectView<
+  D,
+  A,
+  T,
+  // `ReturnType` of a read erases `Inc` to `any`, which would recurse through every relation.
+  0 extends 1 & Inc ? IncludedRelations<D, T, Inc> : Inc[number],
+  F,
+  Counted
+>
 
 /** A `relatedQuery` whose relations and vocabularies the types don't know. */
 export type LooseRelatedQuery = Readonly<

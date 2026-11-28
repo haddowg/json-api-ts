@@ -79,11 +79,12 @@ resource, an excluded one as an identifier. See
 [Includes and sparse fieldsets](includes-and-sparse-fieldsets.md) for the full
 narrowing story.
 
-!!! note "Relations are one hop deep"
-    A hydrated related resource's own relations stay as identifiers — the read API
-    hydrates the relations you named at the top level, not their children. Fetch the
-    nested resource directly, or use a dotted include path (`tracks.album`) which brings
-    the child into `included` so the top-level relation still hydrates.
+!!! note "Nested relations hydrate where a path names them"
+    A hydrated related resource's own relations stay identifiers unless a dotted include path
+    names them: `tracks.album` hydrates each track's `album` too, in the type and at runtime. A
+    member that links back to the primary resource, such as each track's `album` on an album
+    read, hydrates from the primary data. See
+    [nested include paths](includes-and-sparse-fieldsets.md#nested-include-paths).
 
 ### Empty and links-only relations
 
