@@ -277,6 +277,60 @@ and you could add a `fields[albums]` entry to trim the included albums to just t
     attributes until you include it (or follow the relation with `.related()`; see
     [reading](reads.md)).
 
+## Naming a result type
+
+The generated client exports `Resource<Type, Include>` for spelling a result type out yourself,
+in a component's props or a function's signature. `Include` takes the same paths as a read's
+`include`, as a union, and a read result of that include is one:
+
+```ts
+import type { Resource } from './generated/music-catalog.gen'
+
+type AlbumPage = Resource<'albums', 'artist' | 'tracks.album'>
+
+function AlbumHeader({ album }: { album: AlbumPage }) {
+  return album.artist?.name
+}
+
+const album = await client.albums.get('1', { include: ['artist', 'tracks.album'] })
+AlbumHeader({ album })
+```
+
+`ResourceData<Type, Include>` is the same resource as plain data, with no `$`-accessors. It suits
+a mock, a fixture or another library's input. The relations a path names are required and nested
+as plain data, the rest are optional identifiers, and each member of a pivot relation carries its
+`$pivot`. A read result of the same include is one too:
+
+```ts
+import type { ResourceData } from './generated/music-catalog.gen'
+
+const mockPlaylist = {
+  type: 'playlists',
+  id: 'p1',
+  title: 'Road trip',
+  slug: 'road-trip',
+  public: true,
+  externalId: null,
+  orderedTracks: [
+    {
+      type: 'tracks',
+      id: 't1',
+      title: 'Airbag',
+      displayTitle: '1. Airbag',
+      durationSeconds: 284,
+      explicit: false,
+      genres: ['alternative'],
+      previewOffset: null,
+      trackNumber: 1,
+      $pivot: { position: 1, weight: null, addedAt: '2026-11-01T09:00:00Z' },
+    },
+  ],
+} satisfies ResourceData<'playlists', 'orderedTracks'>
+```
+
+`Pivot<Type, Relation>` and `WritePivot<Type, Relation>` name a relation's response and request
+pivots: `Pivot<'playlists', 'orderedTracks'>` is `PlaylistsOrderedTracksPivot`.
+
 ## How this interacts with materialisation
 
 The result type on this page is the compile-time projection of what the runtime actually builds.

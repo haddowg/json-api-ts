@@ -77,6 +77,42 @@ export async function read() {
     )
   }, 60_000)
 
+  it('names a resource and its plain data by hand', () => {
+    const shown = hover(`
+import type { Pivot, Resource, ResourceData } from './generated/music-catalog.gen'
+type AlbumPage = Resource<'albums', 'artist' | 'tracks.album'>
+type TrackPivot = Pivot<'playlists', 'orderedTracks'>
+export async function read() {
+  const fetched: AlbumPage = await client.albums.get('1', { include: ['artist', 'tracks.album'] })
+  const data: ResourceData<'albums', 'artist' | 'tracks.album'> = fetched
+  return data
+}
+export const mock = {
+  type: 'playlists',
+  id: 'p1',
+  title: 'Road trip',
+  slug: 'road-trip',
+  public: true,
+  externalId: null,
+  orderedTracks: [
+    {
+      type: 'tracks',
+      id: 't1',
+      title: 'Airbag',
+      displayTitle: '1. Airbag',
+      durationSeconds: 284,
+      explicit: false,
+      genres: ['alternative'],
+      previewOffset: null,
+      trackNumber: 1,
+      $pivot: { position: 1, weight: null, addedAt: '2026-11-01T09:00:00Z' },
+    },
+  ],
+} satisfies ResourceData<'playlists', 'orderedTracks'>`)
+    expect(shown['fetched']).toBe('const fetched: AlbumPage')
+    expect(shown['TrackPivot']).toBe('type TrackPivot = PlaylistsOrderedTracksPivot')
+  }, 60_000)
+
   it("names a member's pivot", () => {
     const shown = hover(`
 export async function read() {

@@ -117,6 +117,16 @@ describe('emit (music-catalog default server)', () => {
     expect(source).toContain('  readonly $declaredPivots: Pivots\n')
   })
 
+  it('binds Resource, ResourceData, Pivot and WritePivot to the descriptor', () => {
+    expect(source).toContain('export type ResourceType = TypeName<ResourceMap>')
+    expect(source).toContain('> = ResourceObjectView<ResourceMap, ReadTypes, T, Inc>')
+    expect(source).toContain('> = ResourceDataOf<ResourceMap, ReadTypes, T, Inc>')
+    expect(source).toMatch(/export type Pivot<T extends keyof Pivots, R extends keyof Pivots\[T\]>/)
+    expect(source).toMatch(
+      /export type WritePivot<T extends keyof Pivots, R extends keyof Pivots\[T\]>/,
+    )
+  })
+
   it('encodes pivot and polymorphic relations in the resourceMap', () => {
     // playlists.orderedTracks is a pivot to-many.
     expect(source).toMatch(/orderedTracks: \{[\s\S]*?pivot: true/)
