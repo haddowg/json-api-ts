@@ -8,7 +8,7 @@ import {
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
 } from '@angular/core'
-import type { ApiDescriptor, Client, WithLinks } from '@haddowg/json-api-client'
+import type { ApiDescriptor, ClientTypes, ErrorCodeOf } from '@haddowg/json-api-client'
 import {
   createMutationApi,
   createQueryApi,
@@ -24,19 +24,24 @@ import { JSON_API_CLIENT, type RegisteredClient } from '../provide'
  * The bound read-option factories of client type `C`: what `createQueryApi(client)` returns, with
  * the client's error codes typing each read's `error`.
  */
-export type JsonApiReads<C> =
-  C extends Client<infer D, infer A, infer _W, infer _Act, infer E, infer L, infer O>
-    ? QueryApi<D, WithLinks<A, L>, E, O>
-    : never
+export type JsonApiReads<C> = C extends { readonly '~types'?: ClientTypes<infer D, infer A> }
+  ? QueryApi<D, A, ErrorCodeOf<C>, CodesByOperation<C>>
+  : never
 
 /**
  * The bound mutation-option factories of client type `C`: what `createMutationApi(...)` returns,
  * with the client's error codes typing each write's `error`.
  */
-export type JsonApiWrites<C> =
-  C extends Client<infer D, infer A, infer W, infer _Act, infer E, infer L, infer O>
-    ? MutationApi<D, WithLinks<A, L>, W, E, O>
-    : never
+export type JsonApiWrites<C> = C extends {
+  readonly '~types'?: ClientTypes<infer D, infer A, infer W>
+}
+  ? MutationApi<D, A, W, ErrorCodeOf<C>, CodesByOperation<C>>
+  : never
+
+/** The codes each operation of client type `C` raises, keyed by operation id. */
+type CodesByOperation<C> = C extends { readonly '~errorCodesByOperation'?: infer O }
+  ? O
+  : Record<never, never>
 
 /** Options for {@link provideJsonApiQuery}. */
 export interface JsonApiQueryOptions<C = unknown> {
