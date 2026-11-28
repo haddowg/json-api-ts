@@ -18,6 +18,7 @@ import {
   type ApiDescriptor,
   type AtomicRecorder,
   type AtomicResult,
+  type ClientTypes,
   type ErrorCodeCarrier,
   type OperationCodes,
   type WriteError,
@@ -273,6 +274,11 @@ interface SingletonWrites<D extends ApiDescriptor, A, W, T extends TypeName<D>> 
 
 /** A client narrowed to the per-type write methods the mutation factories drive. */
 type WriteClient<D extends ApiDescriptor, A, W> = {
+  readonly '~types'?: ClientTypes<D, A, W>
+}
+
+/** The per-type write accessors of a client, which {@link WriteClient} leaves to its `~types`. */
+type ClientWrites<D extends ApiDescriptor, A, W> = {
   [T in TypeName<D>]: D[T] extends { singleton: true }
     ? SingletonWrites<D, A, W, T>
     : TypeWrites<D, A, W, T>
@@ -292,7 +298,8 @@ function writesOf<D extends ApiDescriptor, A, W, T extends TypeName<D>>(
   client: WriteClient<D, A, W>,
   type: T,
 ): TypeWrites<D, A, W, T> & SingletonWrites<D, A, W, T> {
-  return client[type] as unknown as TypeWrites<D, A, W, T> & SingletonWrites<D, A, W, T>
+  return (client as unknown as ClientWrites<D, A, W>)[type] as unknown as TypeWrites<D, A, W, T> &
+    SingletonWrites<D, A, W, T>
 }
 
 /** The relationship mutations of a resource, or of a singleton when `id` is `undefined`. */
