@@ -76,4 +76,16 @@ export async function read() {
       'const album: ReadResult<ResourceMap, ReadTypes, "albums", readonly ["artist"], {}, never>',
     )
   }, 60_000)
+
+  it("names a member's pivot", () => {
+    const shown = hover(`
+export async function read() {
+  const playlist = await client.playlists.get('p1', { include: ['orderedTracks'] })
+  const pivot = playlist.orderedTracks[0]!.$pivot
+  return pivot
+}`)
+    expect(shown['pivot']).toBe(
+      'const pivot: PlaylistsOrderedTracksPivot | PlaylistsOrderedTracksPendingPivot',
+    )
+  }, 60_000)
 })

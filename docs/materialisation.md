@@ -184,9 +184,16 @@ typed from the request shape, so it has no read-only `addedAt` and only `positio
 required. See
 [Relationship mutation](relationship-mutation.md) for that path.
 
-To name either shape in your own code, `PivotFieldsOf<D, T, R>` is the pivot a response renders on
-relation `R` of type `T`, and `WritePivotOf<D, T, R>` the one a request sends, both exported from
-`@haddowg/json-api-client` (`D` is the generated descriptor's type).
+The generated client names each pivot relation's pivots, so `$pivot` hovers as
+`PlaylistsOrderedTracksPivot` rather than its fields:
+
+- `<Type><Relation>Pivot` is the pivot a response renders, e.g. `PlaylistsOrderedTracksPivot`.
+- `<Type><Relation>PendingPivot` is a pending member's pivot, where it differs.
+- `<Type><Relation>WritePivot` is the pivot a request sends.
+
+The generated `Pivots` map lists them by type and relation. Without a generated client,
+`PivotFieldsOf<D, T, R>`, `PendingPivotOf<D, T, R>` and `WritePivotOf<D, T, R>` from
+`@haddowg/json-api-client` compute the same types (`D` is the descriptor's type).
 
 ??? note "Going deeper: per-edge views and identity by type:id"
     Each materialised related value is a *per-edge view* — a distinct wrapper per

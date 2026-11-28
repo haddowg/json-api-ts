@@ -394,8 +394,12 @@ runtime's needs, and all the real machinery lives in the generic
   parameterised by.
 - **`ResourceMap`** — the type of `resourceMap`, as an interface so an editor shows
   `ResourceMap` in a hover instead of printing the whole descriptor.
-- **`ReadTypes`** — `Attributes` with the declared `Links` attached: the read-side map a
-  client threads to its results. Pass it wherever a client type takes its attributes map.
+- **`ReadTypes`** — `Attributes` with the declared `Links` and named `Pivots` attached: the
+  read-side map a client threads to its results. Pass it wherever a client type takes its
+  attributes map.
+- **`<Type><Relation>Pivot` / `…PendingPivot` / `…WritePivot`** — each pivot relation's
+  read, pending and write `meta.pivot`, and the **`Pivots`** map listing them. See
+  [Reading many-to-many edge data](materialisation.md#reading-many-to-many-edge-data-via-pivot).
 - **`createClient(options)`** — the descriptor-bound factory. The descriptor and
   the server's `atomic` capability are baked in; you supply only `ClientOptions`
   (`baseUrl`, `transport?`, `headers?`, …).
