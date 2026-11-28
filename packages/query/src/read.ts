@@ -18,6 +18,7 @@
  */
 import {
   type ApiDescriptor,
+  type ClientTypes,
   type ErrorCodeCarrier,
   type Collection,
   type CollectionMeta,
@@ -389,10 +390,15 @@ interface SingletonReads<D extends ApiDescriptor, A, T extends TypeName<D>> {
  * and `O`, the codes each operation raises.
  */
 type TypedClient<D extends ApiDescriptor, A, C extends string = string, O = unknown> = {
+  readonly '~types'?: ClientTypes<D, A>
+} & ErrorCodeCarrier<C, O>
+
+/** The per-type read accessors of a client, which {@link TypedClient} leaves to its `~types`. */
+type ClientReads<D extends ApiDescriptor, A> = {
   [T in TypeName<D>]: D[T] extends { singleton: true }
     ? SingletonReads<D, A, T>
     : TypeReads<D, A, T>
-} & ErrorCodeCarrier<C, O>
+}
 
 /** A collection type's read accessor. */
 interface TypeReads<D extends ApiDescriptor, A, T extends TypeName<D>> {
@@ -420,7 +426,8 @@ function readsOf<D extends ApiDescriptor, A, T extends TypeName<D>>(
   client: TypedClient<D, A>,
   type: T,
 ): TypeReads<D, A, T> & SingletonReads<D, A, T> {
-  return client[type] as unknown as TypeReads<D, A, T> & SingletonReads<D, A, T>
+  return (client as unknown as ClientReads<D, A>)[type] as unknown as TypeReads<D, A, T> &
+    SingletonReads<D, A, T>
 }
 
 /** The relation reads of a resource, or of a singleton when `id` is `undefined`. */
@@ -1139,7 +1146,9 @@ function unscopedQueryApi<
         const type = prop as TypeName<D>
         // A singleton's accessor offers no `.id()`, since it has no id to address.
         api =
-          typeof (client[type] as { id?: unknown } | undefined)?.id === 'function'
+          typeof (
+            (client as unknown as Record<string, unknown>)[type] as { id?: unknown } | undefined
+          )?.id === 'function'
             ? typeQueryApi(client, type)
             : singletonQueryApi(client, type)
         cache.set(prop, api)
