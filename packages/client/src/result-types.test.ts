@@ -1,7 +1,8 @@
-import { describe, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { AtomicCreateHandle, AtomicDeleteHandle, AtomicUpdateHandle } from './atomic'
 import type { ApiDescriptor } from './descriptor'
 import type { Link, ResourceLinks } from './materialise'
+import type { ResourceIdentifier } from './types'
 import type {
   AtomicResultOf,
   Client,
@@ -12,6 +13,7 @@ import type {
   IdentifierMember,
   LinkageRef,
   ReadResult,
+  ResourceDataOf,
   ResourceObjectView,
   UpdateInput,
   WithLinks,
@@ -1288,5 +1290,52 @@ describe('pivot typing', () => {
     type AddRef = Parameters<Handle['orderedTracks']['add']>[0][number]
     expectTypeOf<NonNullable<AddRef['$pivot']>['position']>().toEqualTypeOf<number>()
     expectTypeOf<NonNullable<AddRef['$pivot']>['addedAt']>().toEqualTypeOf<string>()
+  })
+})
+
+describe('ResourceDataOf', () => {
+  type Album = ResourceDataOf<Map, Attributes, 'albums', 'artist' | 'tracks.album'>
+
+  it('is the attributes and relations with no $-accessors', () => {
+    expectTypeOf<Album['title']>().toEqualTypeOf<string>()
+    expectTypeOf<Album>().not.toHaveProperty('$meta')
+  })
+
+  it('nests the relations a path names as plain data, required', () => {
+    expectTypeOf<Album['artist']>().toEqualTypeOf<ResourceDataOf<
+      Map,
+      Attributes,
+      'artists'
+    > | null>()
+    type Track = Album['tracks'][number]
+    expectTypeOf<NonNullable<Track['album']>['title']>().toEqualTypeOf<string>()
+  })
+
+  it('leaves the rest as optional identifiers', () => {
+    type Plain = ResourceDataOf<Map, Attributes, 'albums'>
+    expectTypeOf<Plain['artist']>().toEqualTypeOf<
+      ResourceIdentifier<'artists'> | null | undefined
+    >()
+    const bare: Plain = { type: 'albums', id: '1', title: 'Kid A', status: 'released' }
+    expect(bare.id).toBe('1')
+  })
+
+  it('takes a read result of the same include', () => {
+    const accepts = <T>(value: T): T => value
+    const read = {} as ReadResult<Map, Attributes, 'albums', ['artist', 'tracks.album']>
+    const plain = {} as ReadResult<Map, Attributes, 'albums', []>
+    expect(accepts<Album>(read)).toBe(read)
+    expect(accepts<ResourceDataOf<Map, Attributes, 'albums'>>(plain)).toBe(plain)
+  })
+
+  it('rejects a relation a mock leaves out that a path names', () => {
+    // @ts-expect-error — `include: ['artist']` reads always carry `artist`.
+    const missing: ResourceDataOf<Map, Attributes, 'albums', 'artist'> = {
+      type: 'albums',
+      id: '1',
+      title: 'Kid A',
+      status: 'released',
+    }
+    expect(missing.id).toBe('1')
   })
 })

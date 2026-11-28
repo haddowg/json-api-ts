@@ -1,7 +1,13 @@
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import type { ApiDescriptor } from './descriptor'
 import type { Edge } from './materialise'
-import type { Client, PendingPivotOf, PivotFieldsOf, ReadResult } from './result-types'
+import type {
+  Client,
+  PendingPivotOf,
+  PivotFieldsOf,
+  ReadResult,
+  ResourceDataOf,
+} from './result-types'
 
 // A descriptor shaped like codegen output for pivot relations whose response linkage renders
 // `meta.pivot` on every member: one with no other identifier meta (`tracks`), one declaring
@@ -273,5 +279,48 @@ describe('a pivot the read types name', () => {
     expectTypeOf<Confirmed<Other>['$pivot']>().toEqualTypeOf<
       PivotFieldsOf<Map, 'playlists', 'tracks'>
     >()
+  })
+})
+
+describe('the plain data of a pivot relation', () => {
+  type Data = ResourceDataOf<Map, Attributes, 'playlists', 'stamped' | 'legacy'>
+
+  it('requires $pivot on a member of a relation that renders it on every member', () => {
+    expectTypeOf<Data['stamped'][number]['$pivot']>().toEqualTypeOf<
+      PivotFieldsOf<Map, 'playlists', 'stamped'>
+    >()
+    const data: Data = {
+      type: 'playlists',
+      id: 'p1',
+      title: 'Road trip',
+      stamped: [
+        {
+          type: 'tracks',
+          id: 't1',
+          title: 'Airbag',
+          $pivot: { addedAt: '2026-11-01T09:00:00Z', position: 1, weight: null },
+        },
+      ],
+      legacy: [{ type: 'tracks', id: 't2', title: 'Lucky' }],
+    }
+    expect(data.stamped[0]!.$pivot.position).toBe(1)
+  })
+
+  it('leaves $pivot optional where a member may come without it', () => {
+    expectTypeOf<Data['legacy'][number]['$pivot']>().toEqualTypeOf<
+      PivotFieldsOf<Map, 'playlists', 'legacy'> | undefined
+    >()
+  })
+
+  it('rejects a pivot missing a field the read renders', () => {
+    const data: Data = {
+      type: 'playlists',
+      id: 'p1',
+      title: 'Road trip',
+      // @ts-expect-error — `addedAt` and `weight` are on every response's pivot.
+      stamped: [{ type: 'tracks', id: 't1', title: 'Airbag', $pivot: { position: 1 } }],
+      legacy: [],
+    }
+    expect(data.id).toBe('p1')
   })
 })
