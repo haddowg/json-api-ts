@@ -328,6 +328,23 @@ const mockPlaylist = {
 } satisfies ResourceData<'playlists', 'orderedTracks'>
 ```
 
+For a test or a story that needs a real result, `mockResource` builds one from that plain
+data. It runs the data through the same materialisation a read does, so nested data hydrates
+and `$pivot`, `$edge`, `$rel` and `$count` all work. Its links lead nowhere. Pass the
+`include` it stands for to type it, and the data must carry each relation that include names:
+
+```ts
+import { mockCollection, mockResource } from './generated/music-catalog.gen'
+
+const playlist = mockResource(mockPlaylist, { include: ['orderedTracks'] })
+playlist.orderedTracks[0]!.$pivot.position // 1
+
+const tracks = mockCollection('tracks', [mockPlaylist.orderedTracks[0]!])
+```
+
+`mockDocument(resourceMap, data)` from `@haddowg/json-api-client` returns the JSON:API document
+the data stands for, for a mock transport to answer with.
+
 `Pivot<Type, Relation>` and `WritePivot<Type, Relation>` name a relation's response and request
 pivots: `Pivot<'playlists', 'orderedTracks'>` is `PlaylistsOrderedTracksPivot`.
 
