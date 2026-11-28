@@ -79,11 +79,11 @@ const sorted = (codes: Iterable<string>) => [...codes].sort()
  */
 describe('generator contract 36 (error codes offered where the runtime raises them)', () => {
   it('reads the witness and both catalog servers without a warning', () => {
-    // Only the witness declares an octet-stream location, so the catalog servers stay at 46.
+    // Each comes from a core release at 48.
     for (const [doc, contract] of [
-      [witness, 47],
-      [catalog, 46],
-      [admin, 46],
+      [witness, 48],
+      [catalog, 48],
+      [admin, 48],
     ] as const) {
       expect(doc.info?.['x-generator']?.contract).toBe(contract)
       expect(checkContract(doc)).toBeUndefined()

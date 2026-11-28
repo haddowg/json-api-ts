@@ -73,10 +73,6 @@ const EXAMPLES: Record<string, unknown[]> = {
   ],
 }
 
-/** A schema node the atomic graft reads and writes: any JSON, walked without checks. */
-// oxlint-disable-next-line typescript/no-explicit-any
-type Node = any
-
 /** The typed relations a relationship operation can answer for, in the order the server lists them. */
 const TYPED_LINKAGE = [
   ['articles', 'author'],
@@ -86,85 +82,15 @@ const TYPED_LINKAGE = [
   ['bookings', 'rooms'],
 ] as const
 
-/** A component name's part for a type or relation name. */
-const pascal = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
-
-/**
- * The witness's atomic results as a server projects them now. Each relation typing its identifiers'
- * `meta` adds its response linkage to `AtomicResult.data`, described by the relation, and a type only
- * those relations link to leaves the shared identifier union. The mutation-locked relation declares
- * identifier meta where the witness declares any, and adds no branch.
- */
-function atomicLinkage(copy: OpenApiDocument): void {
-  const schemas = (copy as unknown as { components: { schemas: Record<string, Node> } }).components
-    .schemas
-  const branches: Node[] = []
-  for (const [type, relation] of TYPED_LINKAGE) {
-    const data =
-      schemas[`${pascal(type)}${pascal(relation)}RelationshipDocument`]?.['properties']?.['data']
-    const description = `The linkage of the "${relation}" relationship of the "${type}" type.`
-    if (data?.['items']?.['allOf'] !== undefined) {
-      branches.push({ type: 'array', description, items: data['items'] } as unknown as Node)
-    } else if (data?.['anyOf']?.[0]?.['allOf'] !== undefined) {
-      branches.push({ description, ...data['anyOf'][0] } as unknown as Node)
-    }
-  }
-  const union = schemas['AtomicResult']!['properties']['data']['anyOf'] as unknown as Node[]
-  for (const shared of [union[1]!, union[2]!['items']]) {
-    shared['oneOf'] = (shared['oneOf'] as unknown as Node[]).filter(
-      (entry) => entry['$ref'] !== ('#/components/schemas/TagsResourceIdentifier' as unknown),
-    ) as unknown as Node
-    delete shared['discriminator']['mapping']['tags']
-  }
-  union.splice(union.length - 1, 0, ...structuredClone(branches))
-
-  if (schemas['ArticlesAttachmentsIdentifierMeta'] === undefined) {
-    return
-  }
-  const meta = {
-    type: 'object',
-    properties: { lockedBy: { type: ['string', 'null'], examples: ['editor'] } },
-    required: ['lockedBy'],
-    additionalProperties: false,
-  } as unknown as Node
-  const entries = Object.entries(schemas)
-  const at = entries.findIndex(([name]) => name === 'ArticlesLockedFetchRelationship404') + 1
-  entries.splice(at, 0, ['ArticlesLockedIdentifierMeta', meta])
-  for (const name of Object.keys(schemas)) {
-    delete schemas[name]
-  }
-  Object.assign(schemas, Object.fromEntries(entries))
-  for (const name of ['ArticlesLockedRelationship', 'ArticlesLockedRelationshipDocument']) {
-    const data = schemas[name]!['properties']['data']
-    data['items'] = {
-      allOf: [
-        data['items'],
-        {
-          type: 'object',
-          properties: { meta: { $ref: '#/components/schemas/ArticlesLockedIdentifierMeta' } },
-        },
-      ],
-    } as unknown as Node
-  }
-  const paths = (copy as unknown as { paths: Record<string, Node> }).paths
-  const example =
-    paths['/articles/{id}/relationships/locked']!['get']['responses']['200']['content'][
-      'application/vnd.api+json'
-    ]['example']
-  example['data'][0]!['meta'] = { lockedBy: 'editor' } as unknown as Node
-}
-
 /** A generated module without its spec hash, which differs whenever the document does. */
 const unhashed = (source: string) => source.replace(/Spec hash: +\w+/, '')
 
 /**
- * The witness as a server projects it now: each response linkage identifier of a pivot relation
- * requires `meta`, and its `meta` requires `pivot`, inline or in the declared identifier meta it
- * refs. Its relationship object's example carries that `meta`, or it has none where a field
- * declares no example, its atomic results carry each typed relation's linkage, and the document
- * is stamped 48. No core release carries 48 yet, so this grafts that change onto the pinned witness.
+ * The document with each pivot relation's response linkage leaving `meta` and its `pivot`
+ * optional, inline or in the declared identifier meta it refs, as a server rendering the pivot
+ * only on some members would describe it.
  */
-function rendered(doc: OpenApiDocument): OpenApiDocument {
+function pivotOptional(doc: OpenApiDocument): OpenApiDocument {
   const copy = structuredClone(doc)
   const schemas = copy.components!.schemas!
   for (const [name, schema] of Object.entries(schemas)) {
@@ -175,22 +101,13 @@ function rendered(doc: OpenApiDocument): OpenApiDocument {
     const part = data?.items?.allOf?.find((entry) => entry.properties?.['meta'] !== undefined)
     const meta = part?.properties?.['meta'] as SchemaObject | undefined
     const declared = meta?.$ref === undefined ? undefined : schemas[meta.$ref.split('/').pop()!]
-    const target = declared ?? meta
-    if (part === undefined || target?.properties?.['pivot'] === undefined) {
+    const target = (declared ?? meta) as { required?: string[] } | undefined
+    if (part === undefined || target === undefined) {
       continue
     }
-    ;(part as { required?: string[] }).required = ['meta']
-    if (!(target.required ?? []).includes('pivot')) {
-      ;(target as { required?: string[] }).required = [...(target.required ?? []), 'pivot']
-    }
-    if (EXAMPLES[name] === undefined) {
-      delete (schema as Record<string, unknown>)['examples']
-    } else {
-      ;(schema as Record<string, unknown>)['examples'] = EXAMPLES[name]
-    }
+    delete (part as { required?: string[] }).required
+    target.required = (target.required ?? []).filter((field) => field !== 'pivot')
   }
-  atomicLinkage(copy)
-  copy.info!['x-generator'] = { contract: 48 }
   return copy
 }
 
@@ -201,12 +118,11 @@ function rendered(doc: OpenApiDocument): OpenApiDocument {
  * `meta` refs. The request identifiers leave both optional, and the write pivot stays as it was.
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
-  const doc = rendered(witness)
-  const base = rendered(baseline)
-
   it('reads the document without a warning, and warns past it', () => {
     expect(MAXIMUM_CONTRACT).toBe(48)
-    expect(narrowing(doc, 'ArticlesSponsorsRelationship')).toEqual({
+    expect(witness.info!['x-generator']).toEqual({ contract: 48 })
+    expect(baseline.info!['x-generator']).toEqual({ contract: 48 })
+    expect(narrowing(witness, 'ArticlesSponsorsRelationship')).toEqual({
       type: 'object',
       properties: {
         meta: {
@@ -217,52 +133,52 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       },
       required: ['meta'],
     })
-    expect(doc.components!.schemas!['ArticlesTagsIdentifierMeta']!.required).toEqual([
+    expect(witness.components!.schemas!['ArticlesTagsIdentifierMeta']!.required).toEqual([
       'addedVia',
       'pivot',
     ])
-    expect(checkContract(doc)).toBeUndefined()
-    expect(checkContract(base)).toBeUndefined()
-    const newer = { ...doc, info: { ...doc.info!, 'x-generator': { contract: 49 } } }
+    expect(checkContract(witness)).toBeUndefined()
+    expect(checkContract(baseline)).toBeUndefined()
+    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 49 } } }
     expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 48')
   })
 
+  it("carries the pivot in each pivot relation's relationship object example", () => {
+    const examples = (name: string) =>
+      (witness.components!.schemas![name] as Record<string, unknown>)['examples']
+    for (const [name, expected] of Object.entries(EXAMPLES)) {
+      expect(examples(name), name).toEqual(expected)
+    }
+    // A field of the tags pivot declares no example.
+    expect(examples('ArticlesTagsRelationship')).toBeUndefined()
+  })
+
   it('marks each pivot relation rendering its pivot on every member', () => {
-    const descriptor = buildDescriptor(doc)
+    const descriptor = buildDescriptor(witness)
     // Inline `meta`, over a polymorphic union.
     expect(descriptor['articles']!.relations['sponsors']!.pivotRendered).toBe(true)
     // `meta` refs the declared identifier meta, which requires `pivot`.
     expect(descriptor['articles']!.relations['tags']!.pivotRendered).toBe(true)
     expect(descriptor['bookings']!.relations['rooms']!.pivotRendered).toBe(true)
-    expect(buildDescriptor(base)['articles']!.relations['tags']!.pivotRendered).toBe(true)
+    expect(buildDescriptor(baseline)['articles']!.relations['tags']!.pivotRendered).toBe(true)
   })
 
-  it('leaves the write pivot and every other relation as they were', () => {
-    const before = buildDescriptor(witness)
-    const after = buildDescriptor(doc)
-    for (const [type, resource] of Object.entries(after)) {
+  it('marks only the pivot relations, and leaves their request pivot optional', () => {
+    for (const [type, resource] of Object.entries(buildDescriptor(witness))) {
       for (const [name, relation] of Object.entries(resource.relations)) {
-        const { pivotRendered, ...rest } = relation
-        if (type === 'articles' && name === 'locked') {
-          // The mutation-locked relation declares identifier meta now, and nothing else moved.
-          const { identifierMeta, ...unlocked } = rest
-          expect(identifierMeta).toEqual({
-            fields: { lockedBy: 'string' },
-            nullable: ['lockedBy'],
-            additional: false,
-          })
-          expect(unlocked).toEqual(before[type]!.relations[name])
-          continue
-        }
-        expect(rest, `${type}.${name}`).toEqual(before[type]!.relations[name])
-        expect(pivotRendered === true, `${type}.${name}`).toBe(relation.pivot === true)
+        expect(relation.pivotRendered === true, `${type}.${name}`).toBe(relation.pivot === true)
       }
     }
+    const request = witness.components!.schemas!['ArticlesSponsorsWriteRelationship']!
+    const write = (request.properties!['data'] as SchemaObject).items!.allOf![1]!
+    expect(write.required).toBeUndefined()
+    expect((write.properties!['meta'] as SchemaObject).required).toBeUndefined()
   })
 
   it("carries each typed relation's linkage among the atomic results", () => {
-    const union = (doc.components!.schemas!['AtomicResult']!.properties!['data'] as SchemaObject)
-      .anyOf!
+    const union = (
+      witness.components!.schemas!['AtomicResult']!.properties!['data'] as SchemaObject
+    ).anyOf!
     const typed = union.filter((branch) => branch.description !== undefined)
     expect(typed.map((branch) => branch.description)).toEqual(
       TYPED_LINKAGE.map(
@@ -276,29 +192,31 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
     expect(shared).not.toContain('#/components/schemas/TagsResourceIdentifier')
     expect(shared).toContain('#/components/schemas/PeopleResourceIdentifier')
     const baseUnion = (
-      base.components!.schemas!['AtomicResult']!.properties!['data'] as SchemaObject
+      baseline.components!.schemas!['AtomicResult']!.properties!['data'] as SchemaObject
     ).anyOf!
     expect(baseUnion.filter((branch) => branch.description !== undefined)).toHaveLength(1)
   })
 
   it('builds the same descriptor and server constants whatever the atomic results carry', () => {
-    const withoutResults = structuredClone(doc)
-    withoutResults.components!.schemas!['AtomicResult'] =
-      witness.components!.schemas!['AtomicResult']!
-    expect(buildDescriptor(doc)).toEqual(buildDescriptor(withoutResults))
-    expect(unhashed(emit(doc, buildDescriptor(doc)))).toBe(
+    const withoutResults = structuredClone(witness)
+    const data = withoutResults.components!.schemas!['AtomicResult']!.properties![
+      'data'
+    ] as SchemaObject
+    data.anyOf = data.anyOf!.filter((branch) => branch.description === undefined)
+    expect(buildDescriptor(witness)).toEqual(buildDescriptor(withoutResults))
+    expect(unhashed(emit(witness, buildDescriptor(witness)))).toBe(
       unhashed(emit(withoutResults, buildDescriptor(withoutResults))),
     )
   })
 
   it('does not mark a relation whose identifiers leave the pivot optional', () => {
-    const relations = buildDescriptor(witness)['articles']!.relations
+    const relations = buildDescriptor(pivotOptional(witness))['articles']!.relations
     expect(relations['sponsors']!.pivotRendered).toBeUndefined()
     expect(relations['tags']!.pivotRendered).toBeUndefined()
   })
 
   it('emits the mark on the relation', () => {
-    expect(emit(doc, buildDescriptor(doc))).toMatch(/pivotRendered: true/)
+    expect(emit(witness, buildDescriptor(witness))).toMatch(/pivotRendered: true/)
   })
 
   it('compiles to a client typing the response pivot present, apart while pending, in an atomic result, and the request pivot optional', () => {
@@ -345,7 +263,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       '  void [rank, position, addedVia, nights, unsent, linked, slot, tagged]',
       '}',
     ]
-    const source = emit(doc, buildDescriptor(doc))
+    const source = emit(witness, buildDescriptor(witness))
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })

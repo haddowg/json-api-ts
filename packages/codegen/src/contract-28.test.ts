@@ -11,8 +11,8 @@ const witness = JSON.parse(
 
 /**
  * The witness with its declared identifier meta taken back out of the response linkage: alone on
- * the `author` to-one and the polymorphic `attachments`, and beside the pivot in the closed meta
- * object of `tags`, which keeps only its pivot.
+ * the `author` to-one, the polymorphic `attachments` and the mutation-locked `locked`, and beside
+ * the pivot in the closed meta object of `tags`, which keeps only its required pivot.
  */
 function withoutIdentifierMeta(): OpenApiDocument {
   const doc = structuredClone(witness)
@@ -24,19 +24,22 @@ function withoutIdentifierMeta(): OpenApiDocument {
   const tags = schemas['ArticlesTagsRelationship']!.properties!['data'] as SchemaObject
   const narrowing = tags.items!.allOf![1]!
   const pivot = schemas['ArticlesTagsIdentifierMeta']!.properties!['pivot']!
-  narrowing.properties!['meta'] = { type: 'object', properties: { pivot } }
+  narrowing.properties!['meta'] = { type: 'object', properties: { pivot }, required: ['pivot'] }
 
   const attachments = schemas['ArticlesAttachmentsRelationship']!.properties![
     'data'
   ] as SchemaObject
   attachments.items = attachments.items!.allOf![0]!
 
+  const locked = schemas['ArticlesLockedRelationship']!.properties!['data'] as SchemaObject
+  locked.items = locked.items!.allOf![0]!
+
   return doc
 }
 
 /**
- * Core's witness declares identifier meta on three of articles' relations: `author` (a to-one),
- * `tags` (beside its pivot) and `attachments` (polymorphic).
+ * Core's witness declares identifier meta on four of articles' relations: `author` (a to-one),
+ * `tags` (beside its pivot), `attachments` (polymorphic) and `locked` (mutation-locked).
  */
 describe('generator contract 28 (declared identifier meta)', () => {
   const relations = buildDescriptor(witness)['articles']!.relations
@@ -78,9 +81,21 @@ describe('generator contract 28 (declared identifier meta)', () => {
     expect(relations['attachments']!.polymorphic).toBe(true)
   })
 
+  it('types the linkage member meta of a relation no request can change', () => {
+    expect(relations['locked']).toEqual({
+      ...plain['locked'],
+      identifierMeta: {
+        fields: { lockedBy: 'string' },
+        nullable: ['lockedBy'],
+        additional: false,
+      },
+    })
+    expect(relations['locked']!.mutations).toEqual({})
+  })
+
   it('leaves every other relation as it was', () => {
     for (const [name, relation] of Object.entries(plain)) {
-      if (!['author', 'tags', 'attachments'].includes(name)) {
+      if (!['author', 'tags', 'attachments', 'locked'].includes(name)) {
         expect(relations[name]).toEqual(relation)
         expect(relation.identifierMeta).toBeUndefined()
       }
