@@ -240,11 +240,12 @@ const MODULE_NAMES = [
   'Record',
   'RelatedIncluded',
   'RelatedIncludedResource',
+  'ReadTypes',
   'RelationName',
   'ResourceLinks',
   'ResourceMap',
+  'ResourceMapLiteral',
   'TypeName',
-  'WithLinks',
   'WriteAttributes',
 ]
 
@@ -1124,7 +1125,7 @@ export class Emitter {
       this.linksMap(),
       this.actionTypesMap(),
       this.resourceMap(),
-      'export type ResourceMap = typeof resourceMap',
+      this.namedMaps(),
       this.includedAliases(),
       this.atomicConst(),
       this.pageLimitsConst(),
@@ -1163,8 +1164,25 @@ export class Emitter {
       '  type RelationName,',
       ...(this.declaredLinks.size > 0 ? ['  type ResourceLinks,'] : []),
       '  type TypeName,',
-      '  type WithLinks,',
       "} from '@haddowg/json-api-client'",
+    ].join('\n')
+  }
+
+  /**
+   * `ResourceMap` and `ReadTypes` as interfaces. An editor prints an interface by its name, where
+   * it would print the whole `as const` descriptor for `typeof resourceMap`.
+   */
+  private namedMaps(): string {
+    return [
+      'type ResourceMapLiteral = typeof resourceMap',
+      '',
+      '/** The type of {@link resourceMap}: every type the API declares and how to read and write it. */',
+      'export interface ResourceMap extends ResourceMapLiteral {}',
+      '',
+      '/** The read-side type maps a client threads to its results: attributes and declared links. */',
+      'export interface ReadTypes extends Attributes {',
+      '  readonly $declaredLinks: Links',
+      '}',
     ].join('\n')
   }
 
@@ -1178,11 +1196,7 @@ export class Emitter {
       " * One resource of a compound document's `included` for a read of type `T`, discriminated by",
       ' * `type` over the types its `include` paths reach.',
       ' */',
-      'export type Included<T extends TypeName<ResourceMap>> = IncludedResource<',
-      '  ResourceMap,',
-      '  WithLinks<Attributes, Links>,',
-      '  T',
-      '>',
+      'export type Included<T extends TypeName<ResourceMap>> = IncludedResource<ResourceMap, ReadTypes, T>',
       '',
       '/**',
       " * One resource of the `included` of relation `R`'s related read on type `T`, discriminated by",
@@ -1191,7 +1205,7 @@ export class Emitter {
       'export type RelatedIncluded<',
       '  T extends TypeName<ResourceMap>,',
       '  R extends RelationName<ResourceMap, T>,',
-      '> = RelatedIncludedResource<ResourceMap, WithLinks<Attributes, Links>, T, R>',
+      '> = RelatedIncludedResource<ResourceMap, ReadTypes, T, R>',
     ].join('\n')
   }
 
@@ -2096,12 +2110,12 @@ export class Emitter {
       ' */',
       'export const createClient = (options: ClientOptions) =>',
       '  createClientRuntime<',
-      '    typeof resourceMap,',
-      '    Attributes,',
+      '    ResourceMap,',
+      '    ReadTypes,',
       '    WriteAttributes,',
       '    ActionTypes,',
       '    ErrorCode,',
-      '    Links,',
+      '    Record<never, never>,',
       '    ErrorCodeByOperation',
       '  >(',
       '    resourceMap,',
