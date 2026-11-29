@@ -215,18 +215,33 @@ resource, pre-expanded by the server into a bounded enum (e.g. `artist.albums`, 
 The server hydrates the whole chain into one compound document, and the runtime stitches it all
 in.
 
+The return type follows each path down. Every relation a path names is hydrated, and the
+relations it doesn't name stay identifiers:
+
 ```ts
-// GET /albums/1?include=tracks,tracks.album
-const album = await client.albums.get('1', { include: ['tracks', 'tracks.album'] })
-album.tracks[0]!.title // hydrated
+// GET /albums/1?include=artist.albums
+const album = await client.albums.get('1', { include: ['artist.albums'] })
+album.artist?.name                   // hydrated by `artist`
+album.artist?.albums[0]!.title       // hydrated by `artist.albums`
+album.artist?.albums[0]!.tracks      // identifiers: no path names them
 ```
 
-!!! note "Nested paths hydrate on the wire; the return type narrows only the top level"
-    Only the **top-level relation** of each path drives return-type narrowing today — so
-    `tracks` above is typed as hydrated, while a track's own `album` stays a resource identifier
-    in the type (the nested resources are present at runtime; the type just doesn't descend into
-    them yet). Include the top-level relation of a nested path and you'll get its narrowing for
-    free — `['tracks.album']` hydrates `tracks` in the type as well as on the wire.
+A path may lead back to the resource you read, as `tracks.album` does on an album. The server
+never repeats a primary resource in `included`, so the client finds it among the primary data,
+and each track's `album` carries the album's attributes:
+
+```ts
+// GET /albums/1?include=tracks.album
+const album = await client.albums.get('1', { include: ['tracks.album'] })
+album.tracks[0]!.album?.title // 'Abbey Road'
+```
+
+!!! note "A loop back stops at the relations still being built"
+    The client builds each resource once and copies it into every place that holds it, which
+    keeps the graph free of cycles so a spread or `JSON.stringify` of a result still works. A
+    resource that a path loops back to is copied while its own relations are still being built:
+    `album.tracks[0].album` carries the album's attributes, and only the relations the album's
+    document lists before `tracks`. Read the rest from the top-level `album`.
 
 ## Combining include and fields across types
 

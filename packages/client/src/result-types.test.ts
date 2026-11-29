@@ -206,6 +206,31 @@ describe('include-driven narrowing', () => {
     expectTypeOf<Both['tracks'][number]['title']>().toEqualTypeOf<string>()
   })
 
+  it("hydrates an included member's own relation that a longer path names", () => {
+    type Nested = ReadResult<Map, Attributes, 'albums', ['tracks.album']>
+    type TrackAlbum = Nested['tracks'][number]['album']
+    expectTypeOf<NonNullable<TrackAlbum>['title']>().toEqualTypeOf<string>()
+    expectTypeOf<Extract<TrackAlbum, undefined>>().toEqualTypeOf<never>()
+    // `album` names no deeper path, so its own relations stay identifiers.
+    expectTypeOf<NonNullable<TrackAlbum>['artist']>().toEqualTypeOf<
+      IdentifierMember<'artists'> | null | undefined
+    >()
+  })
+
+  it('hydrates a nested to-many through a to-one', () => {
+    type Nested = ReadResult<Map, Attributes, 'albums', ['artist.albums']>
+    type ArtistAlbums = NonNullable<Nested['artist']>['albums']
+    expectTypeOf<ArtistAlbums[number]['title']>().toEqualTypeOf<string>()
+  })
+
+  it('keeps sibling paths apart below the same relation', () => {
+    type Nested = ReadResult<Map, Attributes, 'tracks', ['album', 'album.artist']>
+    type Album = NonNullable<Nested['album']>
+    expectTypeOf<NonNullable<Album['artist']>['name']>().toEqualTypeOf<string>()
+    // `album` itself names no `tracks` path, so they stay identifiers.
+    expectTypeOf<Album['tracks'][number]>().toEqualTypeOf<IdentifierMember<'tracks'>>()
+  })
+
   it('distributes a polymorphic to-one over its related types when included', () => {
     type WithFavoritable = ReadResult<Map, Attributes, 'favorites', ['favoritable']>
     // The union member discriminates on `type` (an empty to-one is `null`).
