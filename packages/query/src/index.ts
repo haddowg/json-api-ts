@@ -73,6 +73,7 @@ export {
   type ResourceDraftQuery,
 } from './draft'
 export { installNormalization, jsonApiShouldDehydrateQuery, type Teardown } from './install'
+export { type CachedPlaceholder, withCachedPlaceholder } from './placeholder'
 export {
   infiniteKeyFor,
   INFINITE_SEGMENT,
