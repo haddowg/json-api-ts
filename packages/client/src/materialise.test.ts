@@ -198,6 +198,9 @@ describe('materialise — links back to primary data', () => {
     // The view copies the album while its `tracks` are still being built, so it stops there and
     // the graph stays free of cycles.
     expect(back['tracks']).toBeUndefined()
+    expect((back as unknown as { $rel(name: string): unknown }).$rel('tracks')).toEqual({
+      data: [{ type: 'tracks', id: 't1' }],
+    })
     expect(() => JSON.stringify(album)).not.toThrow()
   })
 
