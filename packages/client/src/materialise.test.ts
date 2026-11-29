@@ -8,9 +8,11 @@ import {
   edgeViewOf,
   identifierViewOf,
   isMaterialised,
+  lateRelationsOf,
   materialise,
   type MaterialiseContext,
   relatedPaginatorKind,
+  relationWritten,
   type ResourceEnvelope,
   setMaterialisedOverlay,
 } from './materialise'
@@ -195,13 +197,64 @@ describe('materialise — links back to primary data', () => {
     const track = asArray<Related>(album['tracks'])[0]!
     const back = track['album'] as Related
     expect(back['title']).toBe('Abbey Road')
-    // The view copies the album while its `tracks` are still being built, so it stops there and
-    // the graph stays free of cycles.
-    expect(back['tracks']).toBeUndefined()
+    // The view copies the album while its `tracks` are still being built. They read through to
+    // the album as linkage, out of a spread and `JSON.stringify`, so the graph stays acyclic.
+    expect(asArray<Edged>(back['tracks']).map((member) => ({ ...member }))).toEqual([
+      { type: 'tracks', id: 't1' },
+    ])
+    expect(back['tracks']).toBe(back['tracks'])
+    expect(Object.keys(back)).toEqual(['type', 'id', 'title'])
+    expect(lateRelationsOf(back)).toEqual(new Set(['tracks']))
     expect((back as unknown as { $rel(name: string): unknown }).$rel('tracks')).toEqual({
       data: [{ type: 'tracks', id: 't1' }],
     })
     expect(() => JSON.stringify(album)).not.toThrow()
+  })
+
+  it('reads every relation the resource set after the cycle, whatever its kind', () => {
+    const album = asResource(
+      materialise(
+        {
+          data: {
+            type: 'albums',
+            id: '1',
+            attributes: { title: 'Abbey Road' },
+            relationships: {
+              tracks: { data: [{ type: 'tracks', id: 't1' }] },
+              artist: { data: { type: 'artists', id: 'a1' } },
+              label: { data: null },
+            },
+          },
+          included: [
+            ...(doc.included as unknown[]),
+            { type: 'artists', id: 'a1', attributes: { name: 'The Beatles' } },
+          ],
+        } as unknown as Document,
+        context(),
+      ),
+    )
+    const back = asArray<Related>(album['tracks'])[0]!['album'] as Related
+    // The album's hydrated artist reads as its identifier past the end of the path.
+    expect({ ...(back['artist'] as object) }).toEqual({ type: 'artists', id: 'a1' })
+    expect(back['label']).toBeNull()
+    expect(lateRelationsOf(back)).toEqual(new Set(['tracks', 'artist', 'label']))
+  })
+
+  it('follows a cache layer writing the relation on another copy of the resource', () => {
+    const list = asArray<Related>(
+      materialise({ data: [doc.data], included: doc.included } as unknown as Document, context()),
+    )
+    const outer = list[0]!
+    const back = asArray<Related>(outer['tracks'])[0]!['album'] as Related
+    const replaced = [
+      ...asArray<Related>(outer['tracks']),
+      identifierViewOf({ type: 'tracks', id: 't2', meta: { position: 2 } }),
+    ]
+    outer['tracks'] = replaced
+    relationWritten(outer, 'tracks', replaced)
+    const tracks = asArray<Edged>(back['tracks'])
+    expect(tracks.map((member) => member.id)).toEqual(['t1', 't2'])
+    expect(tracks[1]!.$edge?.meta).toEqual({ position: 2 })
   })
 
   it('hydrates a link between two members of a primary collection', () => {

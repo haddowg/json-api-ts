@@ -236,12 +236,16 @@ const album = await client.albums.get('1', { include: ['tracks.album'] })
 album.tracks[0]!.album?.title // 'Abbey Road'
 ```
 
-!!! note "A loop back stops at the relations still being built"
+!!! note "A loop back reads the rest of its relations as identifiers"
     The client builds each resource once and copies it into every place that holds it, which
     keeps the graph free of cycles so a spread or `JSON.stringify` of a result still works. A
-    resource that a path loops back to is copied while its own relations are still being built:
-    `album.tracks[0].album` carries the album's attributes, and only the relations the album's
-    document lists before `tracks`. Read the rest from the top-level `album`.
+    resource that a path loops back to is copied while its own relations are still being built,
+    so `album.tracks[0].album` copies the album's attributes and the relations its document lists
+    before `tracks`. Every relation it missed reads the album's linkage as identifiers, as the
+    type says at the end of a path: `album.tracks[0].album.tracks` lists the album's tracks.
+    Those relations are non-enumerable, so a spread or `JSON.stringify` of the loop back leaves
+    them out. With [the TanStack bindings](tanstack-query.md), they follow every change the
+    cache makes to the album's relations, a relinking read and an optimistic draft included.
 
 ## Combining include and fields across types
 
