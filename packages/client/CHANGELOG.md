@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.32.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.31.0...json-api-client-v1.32.0) (2026-11-29)
+
+
+### Features
+
+* **client:** build a materialised resource from plain data for tests ([f4af1e9](https://github.com/haddowg/json-api-ts/commit/f4af1e9dc127eb738437fd37f37a9314dfc4af1f))
+* **client:** carry a client's type arguments on a type-only member ([0695859](https://github.com/haddowg/json-api-ts/commit/069585920222316dcbf9bfb79e5696d3f0fac27c))
+* **client:** flatten read hovers; a non-tuple include hydrates none ([d283c33](https://github.com/haddowg/json-api-ts/commit/d283c330b8538719d777d6fd20c1c7f9dafe3dd8))
+* **client:** read a back-reference's missed relations as linkage ([30478e3](https://github.com/haddowg/json-api-ts/commit/30478e309db1fa31929a376a36811a43117b7fd5))
+* **client:** type a member's pivot by the name the read types give it ([c316ce9](https://github.com/haddowg/json-api-ts/commit/c316ce9c750a6ce31b3d147d247feda83babec94))
+* **client:** type a resource's plain data for mocks and other libraries ([d763cb8](https://github.com/haddowg/json-api-ts/commit/d763cb8f2f1ca36e3b2badfa2d199601f62b8656))
+* **client:** type the relations a nested include path hydrates ([#242](https://github.com/haddowg/json-api-ts/issues/242)) ([a59778d](https://github.com/haddowg/json-api-ts/commit/a59778d86ec4ae75a7fe621188f9509178988751))
+
+
+### Bug Fixes
+
+* **client:** answer $rel on a back-reference to the primary resource ([8198b51](https://github.com/haddowg/json-api-ts/commit/8198b5170d2c1a95a9b6634f0614da6d4ae31b9e))
+
 ## [1.31.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.30.0...json-api-client-v1.31.0) (2026-11-28)
 
 

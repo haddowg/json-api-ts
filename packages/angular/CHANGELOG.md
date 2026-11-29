@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.0](https://github.com/haddowg/json-api-ts/compare/json-api-angular-v1.4.0...json-api-angular-v1.5.0) (2026-11-29)
+
+
+### Features
+
+* **angular:** accept only a real client, typed by its `~types` ([6f7e00f](https://github.com/haddowg/json-api-ts/commit/6f7e00faae6db7d0af3955c901ae7c34f978bf27))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.32.0
+  * devDependencies
+    * @haddowg/json-api-query bumped to 2.2.0
+  * peerDependencies
+    * @haddowg/json-api-query bumped to 2.2.0
+
 ## [1.4.0](https://github.com/haddowg/json-api-ts/compare/json-api-angular-v1.3.1...json-api-angular-v1.4.0) (2026-11-28)
 
 
