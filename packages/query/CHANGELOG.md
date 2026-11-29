@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.2.0](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.1.0...json-api-query-v2.2.0) (2026-11-29)
+
+
+### Features
+
+* **query:** accept only a real client, typed by its `~types` ([20c318b](https://github.com/haddowg/json-api-ts/commit/20c318b57572cf6c7deca7c655ca9d2ab745fc7e))
+* **query:** keep back-references' linkage current through relinks and drafts ([57da2db](https://github.com/haddowg/json-api-ts/commit/57da2db86a28b6ee5496bf2f7746eae0412a0ed2))
+* **query:** show a single read from a cached copy while it loads ([a33eab6](https://github.com/haddowg/json-api-ts/commit/a33eab67f49108af9ea6c804a9e20ca309f8b5db))
+
+
+### Performance Improvements
+
+* **query:** skip copies without the slot when raising relation linkage ([5f04c9f](https://github.com/haddowg/json-api-ts/commit/5f04c9f0dd00ac301d0322976780e3db4f62172b))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.32.0
+
 ## [2.1.0](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.0.1...json-api-query-v2.1.0) (2026-11-28)
 
 

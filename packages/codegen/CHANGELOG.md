@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.29.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.28.0...json-api-codegen-v2.29.0) (2026-11-29)
+
+
+### Features
+
+* **codegen:** bind Resource, ResourceData and Pivot to the API ([eb650f3](https://github.com/haddowg/json-api-ts/commit/eb650f347bdb17a3324c105c511dee6a28d20fab))
+* **codegen:** name each pivot relation's pivots ([b0751b3](https://github.com/haddowg/json-api-ts/commit/b0751b3b2c42e1eed0ccafb582d60743c6d2a0c5))
+* **codegen:** name the descriptor and read-type maps in hovers ([#241](https://github.com/haddowg/json-api-ts/issues/241)) ([d444c13](https://github.com/haddowg/json-api-ts/commit/d444c13da5ad21b59778eea6c5605824efd10150))
+* **codegen:** type mockResource and mockCollection by their include ([bd0c31e](https://github.com/haddowg/json-api-ts/commit/bd0c31e0b0916298bf2ff4467ac9d938e598fb3c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.32.0
+
 ## [2.28.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.27.0...json-api-codegen-v2.28.0) (2026-11-28)
 
 
