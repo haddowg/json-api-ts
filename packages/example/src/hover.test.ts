@@ -1,0 +1,79 @@
+/**
+ * What an editor shows when you hover a value typed by the generated client. Each case compiles a
+ * snippet against `src/generated/music-catalog.gen.ts` and reads the language service's quick info,
+ * the same text VS Code puts in its tooltip.
+ */
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const snippetPath = join(here, '__hover__.ts')
+
+let service: ts.LanguageService
+let snippet = ''
+let version = 0
+
+beforeAll(() => {
+  const configPath = join(here, '..', 'tsconfig.json')
+  const config = ts.getParsedCommandLineOfConfigFile(
+    configPath,
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: () => undefined,
+    },
+  )!
+  service = ts.createLanguageService({
+    getScriptFileNames: () => [snippetPath],
+    getScriptVersion: () => String(version),
+    getScriptSnapshot: (file) => {
+      if (file === snippetPath) {
+        return ts.ScriptSnapshot.fromString(snippet)
+      }
+      const text = ts.sys.readFile(file)
+      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text)
+    },
+    getCurrentDirectory: () => dirname(configPath),
+    getCompilationSettings: () => config.options,
+    getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
+    fileExists: (file) => file === snippetPath || ts.sys.fileExists(file),
+    readFile: (file) => (file === snippetPath ? snippet : ts.sys.readFile(file)),
+    readDirectory: ts.sys.readDirectory,
+    directoryExists: ts.sys.directoryExists,
+    getDirectories: ts.sys.getDirectories,
+  })
+})
+
+/** The quick info for each `const`/`type` the snippet declares, by name. */
+function hover(source: string): Record<string, string> {
+  version++
+  snippet = `import { createClient } from './generated/music-catalog.gen'
+const client = createClient({ baseUrl: 'https://music.example' })
+${source}`
+  const errors = service.getSemanticDiagnostics(snippetPath)
+  expect(errors.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))).toEqual([])
+  const out: Record<string, string> = {}
+  for (const match of snippet.matchAll(/(?:const|type) (\w+)/g)) {
+    const info = service.getQuickInfoAtPosition(snippetPath, match.index + match[0].length - 1)
+    out[match[1]!] = ts.displayPartsToString(info?.displayParts)
+  }
+  return out
+}
+
+describe('hovering a generated client', () => {
+  it('names the descriptor and read types instead of printing them', () => {
+    const shown = hover(`
+export async function read() {
+  const album = await client.albums.get('1', { include: ['artist'] })
+  return album
+}`)
+    expect(shown['client']).toBe(
+      'const client: Client<ResourceMap, ReadTypes, WriteAttributes, ActionTypes, ErrorCode, Record<never, never>, ErrorCodeByOperation>',
+    )
+    expect(shown['album']).toBe(
+      'const album: ReadResult<ResourceMap, ReadTypes, "albums", readonly ["artist"], {}, never>',
+    )
+  }, 60_000)
+})

@@ -392,7 +392,10 @@ runtime's needs, and all the real machinery lives in the generic
 - **`resourceMap`** — the runtime `ApiDescriptor`, emitted `as const satisfies
   ApiDescriptor`. This is the [descriptor](concepts.md) the generic runtime is
   parameterised by.
-- **`ResourceMap`** — `typeof resourceMap`.
+- **`ResourceMap`** — the type of `resourceMap`, as an interface so an editor shows
+  `ResourceMap` in a hover instead of printing the whole descriptor.
+- **`ReadTypes`** — `Attributes` with the declared `Links` attached: the read-side map a
+  client threads to its results. Pass it wherever a client type takes its attributes map.
 - **`createClient(options)`** — the descriptor-bound factory. The descriptor and
   the server's `atomic` capability are baked in; you supply only `ClientOptions`
   (`baseUrl`, `transport?`, `headers?`, …).
@@ -729,8 +732,8 @@ image.$links?.['other']                // unknown: undeclared links stay reachab
 
 `self` and any link the type doesn't declare keep the loose `ResourceLinks` types, and
 a type that declares no links isn't in `Links` and keeps `ResourceLinks` as it was. If
-you spell out a result type by hand, pass `WithLinks<Attributes, Links>` where you would
-pass `Attributes`, or `$links` falls back to `ResourceLinks`.
+you spell out a result type by hand, pass `ReadTypes` where you would pass `Attributes`,
+or `$links` falls back to `ResourceLinks`.
 
 ### Page defaults and caps
 

@@ -76,7 +76,8 @@ export const resourceMap = {
   // artists, tracks, playlists, …
 } as const satisfies ApiDescriptor
 
-export type ResourceMap = typeof resourceMap
+type ResourceMapLiteral = typeof resourceMap
+export interface ResourceMap extends ResourceMapLiteral {}
 export const createClient = (options: ClientOptions) => /* binds resourceMap into the runtime */
 ```
 

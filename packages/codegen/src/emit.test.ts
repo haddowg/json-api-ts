@@ -87,7 +87,8 @@ describe('emit (music-catalog default server)', () => {
   it('emits the resourceMap as const satisfies ApiDescriptor', () => {
     expect(source).toContain('export const resourceMap = {')
     expect(source).toContain('as const satisfies ApiDescriptor')
-    expect(source).toContain('export type ResourceMap = typeof resourceMap')
+    expect(source).toContain('type ResourceMapLiteral = typeof resourceMap')
+    expect(source).toContain('export interface ResourceMap extends ResourceMapLiteral {}')
   })
 
   it('encodes pivot and polymorphic relations in the resourceMap', () => {
@@ -186,13 +187,13 @@ describe('emit (music-catalog default server)', () => {
     expect(source).not.toMatch(/\n {2}users: \{ create:/)
   })
 
-  it('emits the descriptor-bound createClient factory passing Attributes + WriteAttributes + ActionTypes + ErrorCode + Links + ErrorCodeByOperation', () => {
+  it('emits the descriptor-bound createClient factory passing ResourceMap + ReadTypes + WriteAttributes + ActionTypes + ErrorCode + ErrorCodeByOperation', () => {
     expect(source).toContain('export const createClient = (options: ClientOptions) =>')
     expect(source).toContain(
-      'createClientRuntime<\n    typeof resourceMap,\n    Attributes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Links,\n    ErrorCodeByOperation\n  >(',
+      'createClientRuntime<\n    ResourceMap,\n    ReadTypes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Record<never, never>,\n    ErrorCodeByOperation\n  >(',
     )
     // The server-level atomic capability is threaded into the bound client by default.
-    expect(source).toMatch(/createClientRuntime<[^>]*>\([\s\S]*?atomic,\s*\.\.\.options,/)
+    expect(source).toMatch(/createClientRuntime<[\s\S]*?\n  >\([\s\S]*?atomic,\s*\.\.\.options,/)
   })
 })
 
@@ -225,7 +226,7 @@ describe('emit (custom actions)', () => {
       /export interface ActionTypes \{\n {2}albums: \{\n {4}export: \{ responses: \{ "application\/json": AlbumCatalogueStats \} \}\n {4}import: \{ requests: \{ "application\/json": AlbumImportRows \} \}\n {2}\}\n\}/,
     )
     expect(source).toContain(
-      'createClientRuntime<\n    typeof resourceMap,\n    Attributes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Links,\n    ErrorCodeByOperation\n  >(',
+      'createClientRuntime<\n    ResourceMap,\n    ReadTypes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Record<never, never>,\n    ErrorCodeByOperation\n  >(',
     )
   })
 })

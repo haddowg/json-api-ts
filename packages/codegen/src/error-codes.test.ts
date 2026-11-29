@@ -378,7 +378,7 @@ describe('error codes in the generated client (music-catalog fixture)', () => {
 
   it('threads ErrorCode and ErrorCodeByOperation into the bound client factory', () => {
     expect(source).toContain(
-      'createClientRuntime<\n    typeof resourceMap,\n    Attributes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Links,\n    ErrorCodeByOperation\n  >(',
+      'createClientRuntime<\n    ResourceMap,\n    ReadTypes,\n    WriteAttributes,\n    ActionTypes,\n    ErrorCode,\n    Record<never, never>,\n    ErrorCodeByOperation\n  >(',
     )
   })
 })
