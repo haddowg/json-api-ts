@@ -10,6 +10,7 @@ import {
   type MutationError,
   type MutationOptions,
   type ReadError,
+  withCachedPlaceholder,
 } from '@haddowg/json-api-query'
 import {
   injectInfiniteQuery,
@@ -89,6 +90,16 @@ function narrowedQuery(): void {
   expectTypeOf(adminAlbums.error()).toEqualTypeOf<ReadError<AdminErrorCode> | null>()
 }
 
+function placeholderQuery(): void {
+  const reads = injectJsonApiReads()
+  const read = () => reads.albums.get('1', { include: ['artist'] })
+  const plain = injectQuery(read)
+  // A placeholder from the cache leaves the data typed by the read.
+  const cached = injectQuery(() => withCachedPlaceholder(queryClient, read()))
+  expectTypeOf(cached.data()).toEqualTypeOf(plain.data())
+  expectTypeOf(cached.data()?.artist?.name).toEqualTypeOf<string | undefined>()
+}
+
 function infiniteQuery(): void {
   const reads = injectJsonApiReads()
   const read = () => reads.albums.infinite({ page: { size: 10 } })
@@ -147,6 +158,10 @@ describe('typing', () => {
 
   it('narrows injectQuery data by include and fields, and types error() by the error codes', () => {
     expect(typeof narrowedQuery).toBe('function')
+  })
+
+  it('keeps a read with a cached placeholder typed by the read', () => {
+    expect(typeof placeholderQuery).toBe('function')
   })
 
   it('types an infinite read page by page', () => {
