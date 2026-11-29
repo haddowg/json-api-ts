@@ -468,6 +468,8 @@ function buildNode(
   const node: Record<string, unknown> = { type: raw.type, id: raw.id }
   // Seed the cache before recursing so a relation cycle resolves to this same node.
   nodes.set(id, node)
+  const cycleViews: Record<string, unknown>[] = []
+  UNFINISHED.set(node, cycleViews)
 
   if (raw.attributes) {
     for (const [k, v] of Object.entries(raw.attributes)) {
@@ -495,7 +497,105 @@ function buildNode(
   }
 
   attachResourceEnvelope(node, raw, env, rels, nestedFieldset(ctx.fields?.[raw.type]))
+  UNFINISHED.delete(node)
+  for (const view of cycleViews) {
+    readLateRelations(view, node)
+  }
   return node
+}
+
+/** Nodes still being built, each with the per-edge views a relation cycle copied of it so far. */
+const UNFINISHED = new WeakMap<object, Record<string, unknown>[]>()
+
+/** A back-reference's relations that read through to its node; a property, read on every walk. */
+const LATE: unique symbol = Symbol('late relations')
+
+/** Nodes some back-reference reads relations through to. */
+const READ_THROUGH = new WeakSet<object>()
+
+/**
+ * A relation cycle copied `view` of `node` before the node's later relations were set. Each one it
+ * missed reads the node's slot as linkage: the view sits past the end of its include path, and a
+ * hydrated value would close the cycle. Non-enumerable, so a spread, `JSON.stringify` and a cache
+ * walk meet no cycle.
+ */
+function readLateRelations(view: Record<string, unknown>, node: Record<string, unknown>): void {
+  const late = new Set<string>()
+  for (const name of Object.keys(node)) {
+    if (!Object.hasOwn(view, name)) {
+      late.add(name)
+      defineGetter(view, name, () => linkageOf(node[name]))
+    }
+  }
+  if (late.size > 0) {
+    Object.defineProperty(view, LATE, { value: late })
+    READ_THROUGH.add(node)
+  }
+}
+
+/** Each slot value's linkage, so a back-reference reads the same value until its node's changes. */
+const LINKAGE = new WeakMap<object, unknown>()
+
+/** A relation slot's value as linkage: identifier views, in an array keeping the slot's envelope. */
+function linkageOf(slot: unknown): unknown {
+  if (typeof slot !== 'object' || slot === null) {
+    return slot
+  }
+  if (LINKAGE.has(slot)) {
+    return LINKAGE.get(slot)
+  }
+  const value = Array.isArray(slot)
+    ? withSlotEnvelope(slot, slot.map(identifierOf))
+    : identifierOf(slot)
+  LINKAGE.set(slot, value)
+  return value
+}
+
+function identifierOf(member: unknown): unknown {
+  if (!isObject(member) || typeof member['type'] !== 'string' || typeof member['id'] !== 'string') {
+    return member
+  }
+  const meta = (member as { $edge?: Edge }).$edge?.meta
+  return buildIdentifierView({
+    type: member['type'],
+    id: member['id'],
+    ...(meta !== undefined ? { meta } : {}),
+  } as RawResource)
+}
+
+/** `members` carrying `slot`'s non-index members (`$page`, `$links`, `$next()` and the rest). */
+function withSlotEnvelope(slot: readonly unknown[], members: unknown[]): unknown[] {
+  for (const name of Reflect.ownKeys(slot)) {
+    if (name !== 'length' && !(typeof name === 'string' && /^\d+$/.test(name))) {
+      Object.defineProperty(members, name, Object.getOwnPropertyDescriptor(slot, name)!)
+    }
+  }
+  return members
+}
+
+/**
+ * The relations of `view` that read through to its node as linkage (a back-reference a relation
+ * cycle built before the node's later relations were set), or `undefined`. A cache layer leaves
+ * these slots alone: they follow the node.
+ * @internal
+ */
+export function lateRelationsOf(view: object): ReadonlySet<string> | undefined {
+  return (view as { [LATE]?: ReadonlySet<string> })[LATE]
+}
+
+/**
+ * Tell the client a cache layer wrote relation `name` of the cached copy `copy`: a node that
+ * back-references read the relation through to takes the value too, so they read it.
+ * @internal
+ */
+export function relationWritten(copy: object, name: string, value: unknown): void {
+  let at: object | undefined = SOURCES.get(copy)
+  while (at !== undefined) {
+    if (READ_THROUGH.has(at)) {
+      ;(at as Record<string, unknown>)[name] = value
+    }
+    at = SOURCES.get(at)
+  }
 }
 
 /**
@@ -622,6 +722,7 @@ function buildEdgeView(
   // leave edge views stale, so it must preserve this walk-every-view invariant.
   if (pick === undefined) {
     Object.assign(view, node)
+    UNFINISHED.get(node)?.push(view)
   } else {
     for (const [k, v] of Object.entries(node)) {
       if (k === 'type' || k === 'id' || pick(k)) {
