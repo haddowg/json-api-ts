@@ -36,7 +36,7 @@
  *
  * @internal
  */
-import type { ApiDescriptor } from '@haddowg/json-api-client'
+import { type ApiDescriptor, lateRelationsOf, relationWritten } from '@haddowg/json-api-client'
 import type { Query, QueryClient } from '@tanstack/query-core'
 import { bornOf, partsOf, recordSlot, targetOf, withMembers, writtenSlot } from './normalize'
 import { addresses, identityKey, identityOf, isRecord } from './identity'
@@ -384,7 +384,12 @@ export function propagateRelationships(
       if (typeof type !== 'string' || typeof id !== 'string') {
         return
       }
+      const late = lateRelationsOf(node)
       for (const [rel, cardinality] of relationsOf(descriptor, type)) {
+        // A back-reference's late relation reads another copy's slot: that copy carries it.
+        if (late?.has(rel) === true) {
+          continue
+        }
         const held = heldSlot(node, rel, cardinality)
         // Windowed linkage, or linkage the read's `relatedQuery` narrowed, isn't the whole list.
         if (held === undefined || !whole(held.linkage) || narrowed(sourceDescription, rel)) {
@@ -419,8 +424,8 @@ export function propagateRelationships(
         }
         const node = visit.node
         for (const [rel, current] of relations) {
-          // A copy that doesn't show the slot (a back-reference built mid-cycle) spreads nothing.
-          if (node[rel] === undefined) {
+          // A back-reference's late relation follows another copy, so it spreads nothing.
+          if (lateRelationsOf(node)?.has(rel) === true || node[rel] === undefined) {
             continue
           }
           const held = heldSlot(node, rel, current.cardinality)
@@ -613,6 +618,9 @@ function relink(
   rel: string,
   next: Incoming,
 ): 'changed' | 'unfit' | 'kept' {
+  if (lateRelationsOf(node)?.has(rel) === true) {
+    return 'kept'
+  }
   const slot = node[rel]
   if (linksOnly(node, rel, slot)) {
     return 'kept'
@@ -660,6 +668,7 @@ function relink(
     return 'unfit'
   }
   node[rel] = built.value
+  relationWritten(node, rel, built.value)
   touchNode(context.queryClient, node)
   recordSlot(node, rel, server)
   return 'changed'

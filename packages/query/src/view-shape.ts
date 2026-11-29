@@ -11,7 +11,11 @@
  *
  * @internal
  */
-import type { ApiDescriptor, RelationDescriptor } from '@haddowg/json-api-client'
+import {
+  type ApiDescriptor,
+  lateRelationsOf,
+  type RelationDescriptor,
+} from '@haddowg/json-api-client'
 import type { Query } from '@tanstack/query-core'
 import {
   INFINITE_SEGMENT,
@@ -482,7 +486,12 @@ export function walkGraph<T>(
     return
   }
   const token = visit(node, type, id, shape, from, rel)
+  // A back-reference's late relations read through to its node, outside the cached graph.
+  const late = lateRelationsOf(node)
   for (const name of relations(type)) {
+    if (late?.has(name) === true) {
+      continue
+    }
     const slot = node[name]
     if (slot !== undefined) {
       const below = shape === undefined ? undefined : slotShape(shape, type, name)

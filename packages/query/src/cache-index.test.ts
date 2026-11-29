@@ -334,6 +334,11 @@ describe('the cache index', () => {
     draft.attach('albums', '1', 'tracks', [{ type: 'tracks', id: 't6' }])
     expectConsistent(s.queryClient)
     const list = s.queryClient.getQueryCache().find({ queryKey: albumsList(s).queryKey })!
+    const backOf = () =>
+      (list.state.data as { tracks: { album: { tracks: unknown } }[] }[])[0]!.tracks[0]!.album
+        .tracks
+    // A back-reference to album 1 shows the prediction, and later its rollback.
+    expect(idsOf(backOf())).toEqual(['t1', 't2', 't6'])
     expect(cacheView(s.queryClient, undefined, descriptor).holding('tracks', 't6')).toContain(list)
 
     draft.detach('albums', '1', 'tracks', [{ type: 'tracks', id: 't1' }])
@@ -358,6 +363,7 @@ describe('the cache index', () => {
     expect(
       idsOf((s.queryClient.getQueryData(albumsList(s).queryKey) as never[])[0]!['tracks']),
     ).toEqual(['t1', 't2'])
+    expect(idsOf(backOf())).toEqual(['t1', 't2'])
     s.stop()
   })
 
@@ -406,6 +412,10 @@ describe('the cache index', () => {
     const list = s.queryClient.getQueryCache().find({ queryKey: albumsList(s).queryKey })!
     const first = (list.state.data as { tracks: unknown }[])[0]!
     expect(idsOf(first.tracks)).toEqual(['t1', 't3'])
+    // So does each track's back-reference to album 1, as linkage, without a refetch.
+    const back = (first.tracks as { album: { tracks: unknown } }[])[0]!.album
+    expect(idsOf(back.tracks)).toEqual(['t1', 't3'])
+    expect(list.state.isInvalidated).toBe(false)
     // The propagated relink of album 1's slot in the list didn't drop t2 from what the index finds there.
     expect(cacheView(s.queryClient, undefined, descriptor).holding('tracks', 't2')).not.toContain(
       list,
