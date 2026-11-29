@@ -634,12 +634,11 @@ function buildEdgeView(
   for (const k of ['$meta', '$links', '$self', '$document', '$raw', '$nestedFieldset'] as const) {
     delegate(view, node, k)
   }
-  const rel = (node as { $rel?: unknown }).$rel
-  define(
-    view,
-    '$rel',
-    typeof rel === 'function' ? rel.bind(node) : (): RelationView | undefined => undefined,
-  )
+  // Looked up at the call: a relation cycle copies a node before its `$rel` is defined.
+  define(view, '$rel', (name: string): RelationView | undefined => {
+    const rel = (node as { $rel?: (name: string) => RelationView | undefined }).$rel
+    return typeof rel === 'function' ? rel.call(node, name) : undefined
+  })
   // Its own overlay accessors, which ask about this view and then the node it reads through to.
   attachOverlayAccessors(view)
   // A full-resource member's own `links` is its self-link (already on `$links`/`$self`), so a
