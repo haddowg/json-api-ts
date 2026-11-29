@@ -419,6 +419,10 @@ export function propagateRelationships(
         }
         const node = visit.node
         for (const [rel, current] of relations) {
+          // A copy that doesn't show the slot (a back-reference built mid-cycle) spreads nothing.
+          if (node[rel] === undefined) {
+            continue
+          }
           const held = heldSlot(node, rel, current.cardinality)
           if (held !== undefined && whole(held.linkage) && held.stamp > current.stamp) {
             relations.set(rel, { ...current, ...held, incoming: false, copy: node })
