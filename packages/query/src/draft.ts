@@ -49,6 +49,8 @@ import {
   type RelationFilterQuery,
   type RelationName,
   type RelationSortQuery,
+  lateRelationsOf,
+  relationWritten,
   setMaterialisedOverlay,
   type SortQuery,
   type TypeName,
@@ -953,6 +955,7 @@ class Draft implements OptimisticDraft, DraftLifecycle {
   private write(loc: Loc, value: unknown): void {
     if (loc.kind === 'slot') {
       loc.node[loc.rel] = value
+      relationWritten(loc.node, loc.rel, value)
       touchNode(this.queryClient, loc.node)
       this.stage(loc.query).nodes.add(targetOf(loc.node))
       return
@@ -1170,7 +1173,8 @@ class Draft implements OptimisticDraft, DraftLifecycle {
     for (const { candidate, each } of this.holders(type, id)) {
       each((node) => {
         this.register(candidate.query, node, mark)
-        const slot = rel === undefined ? undefined : node[rel]
+        const slot =
+          rel === undefined || lateRelationsOf(node)?.has(rel) === true ? undefined : node[rel]
         if (Array.isArray(slot)) {
           this.register(candidate.query, slot, mark, rel)
         }
@@ -1387,6 +1391,10 @@ class Draft implements OptimisticDraft, DraftLifecycle {
       })
       for (const [node, at] of copies) {
         this.consider(query)
+        // A back-reference's late relation follows its node, which its own copies' writes update.
+        if (lateRelationsOf(node)?.has(rel) === true) {
+          continue
+        }
         const slot = node[rel]
         if (linksOnly(node, rel, slot)) {
           continue
@@ -2036,7 +2044,11 @@ class Draft implements OptimisticDraft, DraftLifecycle {
               return
             }
             const nodeType = node['type'] as string
+            const late = lateRelationsOf(node)
             for (const rel of Object.keys(this.descriptor[nodeType]?.relations ?? {})) {
+              if (late?.has(rel) === true) {
+                continue
+              }
               const slot = node[rel]
               if (
                 (Array.isArray(slot) && slot.some((member) => addresses(member, evicted))) ||
