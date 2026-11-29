@@ -182,6 +182,24 @@ expect(reads.albums.get(albumId ?? skipToken).queryKey).toEqual([
 
 A singleton takes `skipToken` in place of its query (`reads.inboxes.get(skipToken)`). A skipped read's key carries the object segment `{ $skip: true }` (exported as `SKIPPED_SEGMENT`) where the id would go, `[type, operation, { $skip: true }, rel?]`, with no params, so it is deterministic and never matches a real read: no id or relation name equals an object, and no params object a read builds has a `$skip` member. TanStack and `keyHasPrefix` compare it by value. `useSuspenseQuery` doesn't accept `skipToken`, as TanStack documents.
 
+### Showing a cached copy while a read loads
+
+A detail page opened from a list already has the resource in the cache, as a member of that list. `withCachedPlaceholder` gives a single-resource read a `placeholderData` that shows that copy until the read's own response lands:
+
+```ts
+import { withCachedPlaceholder } from '@haddowg/json-api-query'
+
+const albumQuery = useQuery(
+  withCachedPlaceholder(queryClient, reads.albums.get(id, { include: ['artist'] })),
+)
+// From the album list's copy, at once: albumQuery.isPlaceholderData is true until the read lands.
+albumQuery.data?.artist?.name
+```
+
+A copy is used only when it holds every attribute the read's `fields` select and hydrates every relation its `include` names, so the placeholder has the read's type. The album list above must have included `artist`, or the read waits with no placeholder. When several cached queries hold a fitting copy, the most recently updated one is used. The placeholder keeps only the members the read selects, so spreading it gives the same keys the read's own data will have. Its `$count` answers only for relations the copy it came from counted, and its `$document` is that copy's.
+
+It searches the cache through normalisation, so the read's scope needs `installNormalization`. It works for `get` reads only: a list's membership, or a related read's, can't be told from other copies. The placeholder function is generic, as TanStack's `keepPreviousData` is, so the query's data stays typed by the read's key and `queryFn`.
+
 ## Infinite queries
 
 `reads.<type>.infinite(query)` returns options for TanStack's infinite queries. Spread them into `useInfiniteQuery`, and each page is the typed `Collection` that `list(query)` resolves:
