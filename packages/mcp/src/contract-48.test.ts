@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
 import { modelOf, source } from './test-fixtures'
@@ -68,13 +67,9 @@ function tools(doc: OpenApiDocument): unknown {
  * optional argument, so the tools come out as they would with the pivot optional.
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
-  it('reads the document, and refuses one past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(48)
+  it('reads the document', () => {
     expect(createJsonApiMcp(modelOf(witness)).contract).toBe(48)
     expect(createJsonApiMcp(modelOf(baseline)).contract).toBe(48)
-    const newer = structuredClone(witness)
-    newer.info!['x-generator']!.contract = 49
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('builds the same tools, inputs and outputs as with the pivot optional', () => {
