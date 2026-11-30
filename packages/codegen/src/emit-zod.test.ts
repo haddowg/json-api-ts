@@ -139,6 +139,32 @@ describe('ZodMapper', () => {
     )
   })
 
+  it('intersects an enum $ref with the keywords beside it that rule out values', () => {
+    const status = '#/components/schemas/Status'
+    const priority = '#/components/schemas/Priority'
+    expect(map({ $ref: status, enum: ['draft'], minLength: 6 }).source).toBe(
+      'z.intersection(z.string().min(6), z.literal("draft"))',
+    )
+    expect(accepts({ $ref: status, enum: ['draft'], minLength: 6 }, 'draft')).toBe(false)
+    expect(map({ $ref: status, pattern: '^p' }).source).toBe(
+      'z.intersection(z.string().regex(new RegExp("^p", \'u\')), z.enum(["draft", "published"]))',
+    )
+    expect(accepts({ $ref: status, pattern: '^p' }, 'published')).toBe(true)
+    expect(accepts({ $ref: status, pattern: '^p' }, 'draft')).toBe(false)
+    expect(map({ $ref: priority, minimum: 2, maximum: 2 }).source).toBe(
+      'z.intersection(z.int().gte(2).lte(2), z.literal([1, 2]))',
+    )
+    expect(accepts({ $ref: priority, minimum: 2, maximum: 2 }, 2)).toBe(true)
+    expect(accepts({ $ref: priority, minimum: 2, maximum: 2 }, 1)).toBe(false)
+    const atLeastOneOf = { $ref: status, anyOf: [{ minLength: 10 }, { maxLength: 5 }] }
+    expect(map(atLeastOneOf).source).toBe(
+      'z.intersection(z.union([z.string().min(10), z.string().max(5)]), z.enum(["draft", "published"]))',
+    )
+    expect(accepts(atLeastOneOf, 'draft')).toBe(true)
+    expect(accepts(atLeastOneOf, 'published')).toBe(false)
+    expect(map({ $ref: status, enum: [] }).source).toBe('z.never()')
+  })
+
   it('stops at a self-referential $ref with a warning', () => {
     const { source, warnings } = map({ $ref: '#/components/schemas/Node' })
     expect(source).toBe('z.looseObject({ child: z.exactOptional(z.unknown()) })')
