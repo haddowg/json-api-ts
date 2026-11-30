@@ -413,6 +413,28 @@ describe('emitZod', () => {
     expect(source).toContain('const nonEmpty = <T extends z.ZodType>(item: T) =>')
   })
 
+  it('maps $pivot and $meta from their schemas, and $pivot from the descriptor when inlined', () => {
+    const doc = load('music-catalog.openapi.json')
+    const source = emitZod(doc, buildDescriptor(doc), () => {})
+    const pivot = 'z.strictObject({ position: z.int().gte(1), weight: z.exactOptional(z.int()) })'
+    expect(source).toContain(`$pivot: z.exactOptional(${pivot})`)
+    expect(source).toContain(
+      '$meta: z.exactOptional(z.strictObject({ editorNote: z.exactOptional(z.string().max(500)) })),',
+    )
+    // An older document inlines the write pivot, so only the descriptor's hints describe it.
+    const older = load('music-catalog.openapi.json')
+    const schemas = older.components!.schemas!
+    const write = schemas['PlaylistsOrderedTracksWriteRelationship']!
+    const meta = (write.properties!['data'] as SchemaObject).items as SchemaObject
+    const narrowing = meta.allOf![1]!.properties!['meta'] as SchemaObject
+    narrowing.properties!['pivot'] = schemas['PlaylistsOrderedTracksWritePivot']!
+    const inlined = emitZod(older, buildDescriptor(older), () => {})
+    expect(inlined).not.toContain(pivot)
+    expect(inlined).toContain(
+      '$pivot: z.exactOptional(z.strictObject({ position: z.int(), weight: z.exactOptional(z.int()) }))',
+    )
+  })
+
   it('maps the contract witness without warnings', () => {
     const doc = load('contract-witness.json')
     const warnings: string[] = []

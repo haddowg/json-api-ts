@@ -643,15 +643,11 @@ export class DescriptorBuilder {
    */
   private resourceMeta(base: string, resource: SchemaObject): ResourceMetaDescriptor | undefined {
     const read = (node: SchemaOrBool | undefined): PivotDescriptor | undefined => {
-      const schema = isSchema(node) ? this.resolveSchema(node) : undefined
-      return schema?.['x-resource-meta'] === true
-        ? this.metaDescriptor(schema, [], true)
-        : undefined
+      const schema = this.resourceMetaNode(node)
+      return schema === undefined ? undefined : this.metaDescriptor(schema, [], true)
     }
-    const dataMeta = (component: string): PivotDescriptor | undefined => {
-      const data = this.schemas[component]?.properties?.['data']
-      return read(isSchema(data) ? data.properties?.['meta'] : undefined)
-    }
+    const dataMeta = (component: string): PivotDescriptor | undefined =>
+      read(this.dataMetaNode(component))
     const out: ResourceMetaDescriptor = {}
     const entries: [keyof ResourceMetaDescriptor, PivotDescriptor | undefined][] = [
       ['read', read(resource.properties?.['meta'])],
@@ -674,6 +670,56 @@ export class DescriptorBuilder {
       }
     }
     return Object.keys(out).length === 0 ? undefined : out
+  }
+
+  /** A `meta` node the server marks `x-resource-meta`, resolved, else `undefined`. */
+  private resourceMetaNode(node: SchemaOrBool | undefined): SchemaObject | undefined {
+    const schema = isSchema(node) ? this.resolveSchema(node) : undefined
+    return schema?.['x-resource-meta'] === true ? schema : undefined
+  }
+
+  /** The `data.meta` node of a request document component. */
+  private dataMetaNode(component: string): SchemaObject | undefined {
+    const data = this.schemas[component]?.properties?.['data']
+    const meta = isSchema(data) ? data.properties?.['meta'] : undefined
+    return isSchema(meta) ? meta : undefined
+  }
+
+  /**
+   * The schemas behind the `resourceMeta` and `writePivot` a type's create and update take, for
+   * the Zod input schemas to map in full: each write's `data.meta`, and each relation's write
+   * pivot component, its `readOnly` members left out. A relation whose write pivot is the shared
+   * inline schema an older document writes, or the rendered pivot standing in for one, has no
+   * entry.
+   */
+  writeSchemas(wireType: string): WriteSchemas {
+    const base = this.bases().get(wireType)
+    if (base === undefined) {
+      return { meta: {}, pivots: {} }
+    }
+    const meta: WriteSchemas['meta'] = {}
+    for (const [write, component] of [
+      ['create', `${base}CreateRequest`],
+      ['update', `${base}UpdateRequest`],
+    ] as const) {
+      const node = this.resourceMetaNode(this.dataMetaNode(component))
+      if (node !== undefined) {
+        meta[write] = node
+      }
+    }
+    const writes = this.writeRelationships(base)
+    const endpoints = this.relationEndpoints(wireType)
+    const pivots: Record<string, SchemaObject> = {}
+    for (const name of new Set([...writes.keys(), ...endpoints.keys()])) {
+      const ref = writes.get(name)?.ref ?? endpoints.get(name)?.requestRef
+      const component = ref === undefined ? undefined : this.schemas[refName(ref) ?? '']
+      const node = component === undefined ? undefined : pivotNodeOf(component, this.schemas)
+      const resolved = typeof node?.$ref === 'string' ? this.resolveSchema(node) : undefined
+      if (resolved !== undefined && resolved !== node) {
+        pivots[name] = withoutReadOnly(resolved)
+      }
+    }
+    return { meta, pivots }
   }
 
   /** Whether a document `$ref` names a meta-only document, through any per-operation narrowing. */
@@ -2909,6 +2955,31 @@ function locationMediaType(schema: SchemaObject): string | undefined {
     }
   }
   return 'application/octet-stream'
+}
+
+/** The schemas {@link DescriptorBuilder.writeSchemas} reads for a type's writes. */
+export interface WriteSchemas {
+  /** The `data.meta` each write takes, where the type declares it. */
+  meta: Partial<Record<'create' | 'update', SchemaObject>>
+  /** Each to-many relation's write pivot, by relation name. */
+  pivots: Record<string, SchemaObject>
+}
+
+/** An object schema without its `readOnly` members, which a write doesn't send. */
+function withoutReadOnly(schema: SchemaObject): SchemaObject {
+  const props = Object.entries(schema.properties ?? {})
+  const sent = props.filter(([, prop]) => !(isSchema(prop) && prop['readOnly'] === true))
+  if (sent.length === props.length) {
+    return schema
+  }
+  const names = new Set(sent.map(([name]) => name))
+  return {
+    ...schema,
+    properties: Object.fromEntries(sent),
+    ...(schema.required === undefined
+      ? {}
+      : { required: schema.required.filter((name) => names.has(name)) }),
+  }
 }
 
 /** Build the {@link ApiDescriptor} from a parsed OpenAPI document. */

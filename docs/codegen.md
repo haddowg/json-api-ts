@@ -321,12 +321,15 @@ Each schema checks the flat input `client.<type>.create(input)` or
 - One key per relation, required on create for a relation `requiredOnCreate` marks and
   optional otherwise. A to-one takes a `{ type, id }` or `{ type, lid }` reference, or
   `null` unless the write is in its `nonNullOn`. A to-many takes a list of references,
-  each of which may carry `$pivot`, and the list must be non-empty where the write is in
+  each of which may carry `$pivot`, checked against the relation's write pivot schema, and
+  the list must be non-empty where the write is in
   its `nonEmptyOn` or the relation is required on create. The reference's `type` must be
   one of the relation's types; the rest of a reference is only checked loosely.
 - `id` on create, required, optional or rejected by the type's client-id policy. A
   singleton's update requires it too.
-- An optional `$meta`, with the members the type declares for that write.
+- `$meta`, checked against the resource meta schema the type declares for that write. It
+  is required when that schema has a required member, since the server then requires
+  `data.meta`, and optional otherwise.
 
 The parsed value has the type the client's write takes, so it goes straight to the
 call. Each issue's `path` is the flat input key, such as `['title']` or
@@ -372,8 +375,11 @@ A keyword not in the table, such as `not` or `patternProperties`, a `format` not
 listed, and a `pattern` JavaScript can't compile are left out of the schema, and the
 codegen warns about each one. Annotations such as `description` and `default` are
 ignored. Zod doesn't make `oneOf` exclusive, so a value that matches two branches
-passes. `$meta` and `$pivot` members are checked by type and listed values only,
-from the descriptor, without the length or range constraints.
+passes. `$meta` and `$pivot` map from their schemas through the same table, so their
+lengths, ranges and narrowed cases are checked too, and an object that doesn't say what
+other members it takes is closed, as the client types it. An older document whose write
+pivot is the read pivot inlined has no schema of its own for it, so `$pivot` there is
+checked by type and listed values only, from the descriptor.
 
 ### Multiple servers
 
