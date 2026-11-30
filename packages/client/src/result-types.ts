@@ -1606,6 +1606,26 @@ export type ResourceWriteMeta<
   : Record<string, unknown>
 
 /**
+ * The `$meta` key of a write input, sent as `data.meta`: required when the members the type
+ * declares for `Op` include a required one, since the server then requires `data.meta`, else
+ * optional.
+ */
+export type ResourceWriteMetaInput<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  Op extends ResourceWriteOperation,
+> =
+  RequiresRequestMeta<ResourceWriteMeta<D, T, Op>> extends true
+    ? {
+        /** The resource object's `meta`, sent as `data.meta`. */
+        $meta: ResourceWriteMeta<D, T, Op>
+      }
+    : {
+        /** The resource object's `meta`, sent as `data.meta`. */
+        $meta?: ResourceWriteMeta<D, T, Op>
+      }
+
+/**
  * The top-level `meta` write `Op` of type `T` takes: the members its `requestMeta` declares, or,
  * with `Atomic`, its `atomicRequestMeta`'s. `never` when it declares none.
  */
@@ -2195,10 +2215,8 @@ export type CreateInput<
   Op extends 'create' | 'atomicCreate' = 'create',
 > = CreateAttributesOf<W, T> &
   RelationInputs<D, T, 'create'> &
-  CreateId<D, T> & {
-    /** The resource object's `meta`, sent as `data.meta`. */
-    $meta?: ResourceWriteMeta<D, T, Op>
-  }
+  CreateId<D, T> &
+  ResourceWriteMetaInput<D, T, Op>
 
 /**
  * The flat input to `client.<type>.id(id).update(patch)`: the type's update attributes (all
@@ -2209,11 +2227,7 @@ export type UpdateInput<
   W,
   T extends TypeName<D>,
   Op extends 'update' | 'atomicUpdate' = 'update',
-> = UpdateAttributesOf<W, T> &
-  RelationInputs<D, T, 'update'> & {
-    /** The resource object's `meta`, sent as `data.meta`. */
-    $meta?: ResourceWriteMeta<D, T, Op>
-  }
+> = UpdateAttributesOf<W, T> & RelationInputs<D, T, 'update'> & ResourceWriteMetaInput<D, T, Op>
 
 /**
  * The flat input to a singleton's `client.<type>.update(input)`: the {@link UpdateInput} plus the

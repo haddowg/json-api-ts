@@ -457,3 +457,48 @@ describe('typed request meta', () => {
     ).toEqual(['title'])
   })
 })
+
+// A type whose create requires a resource meta member and whose update doesn't.
+const originDescriptor = {
+  notes: {
+    attributes: { body: 'string' },
+    relations: {},
+    paths: { create: '/notes', update: '/notes/{id}', fetchOne: '/notes/{id}' },
+    paginator: 'none',
+    clientId: 'forbidden',
+    resourceMeta: {
+      create: { fields: { origin: 'string', channel: 'string' }, required: ['origin'] },
+      update: { fields: { origin: 'string' }, required: [] },
+    },
+  },
+} as const satisfies ApiDescriptor
+
+describe('required resource meta', () => {
+  it('requires $meta on a write whose resource meta has a required member', () => {
+    const client = createClient<
+      typeof originDescriptor,
+      { notes: { body: string } },
+      { notes: { create: { body: string }; update: { body?: string } } }
+    >(originDescriptor, {
+      baseUrl: BASE,
+      transport: async () => ({ status: 204, headers: {}, body: '' }),
+      atomic: { path: '/operations' },
+    })
+    void client.notes.create({ body: 'x', $meta: { origin: 'web' } }).catch(() => undefined)
+    // @ts-expect-error -- the create must send its resource meta.
+    void client.notes.create({ body: 'x' }).catch(() => undefined)
+    // @ts-expect-error -- the create resource meta requires its origin.
+    void client.notes.create({ body: 'x', $meta: { channel: 'app' } }).catch(() => undefined)
+    void client.notes
+      .id('n-1')
+      .update({ body: 'y' })
+      .catch(() => undefined)
+    void client
+      .atomic((tx) => {
+        tx.create({ type: 'notes', body: 'x', $meta: { origin: 'web' } })
+        // @ts-expect-error -- an atomic create falls back to the create's resource meta.
+        tx.create({ type: 'notes', body: 'x' })
+      })
+      .catch(() => undefined)
+  })
+})
