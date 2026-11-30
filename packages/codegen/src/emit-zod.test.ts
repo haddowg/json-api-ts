@@ -9,6 +9,7 @@ import { documentPath } from '../test/documents'
 const COMPONENTS: Record<string, SchemaObject> = {
   Status: { enum: ['draft', 'published'] },
   Priority: { enum: [1, 2] },
+  Stage: { type: ['string', 'null'], enum: ['draft', 'published', null] },
   Reviewer: {
     type: 'object',
     properties: { name: { type: 'string', minLength: 1 } },
@@ -163,6 +164,82 @@ describe('ZodMapper', () => {
     expect(accepts(atLeastOneOf, 'draft')).toBe(true)
     expect(accepts(atLeastOneOf, 'published')).toBe(false)
     expect(map({ $ref: status, enum: [] }).source).toBe('z.never()')
+    // The keywords don't apply to a null case, so null stays outside the intersection.
+    const stage = { $ref: '#/components/schemas/Stage', minLength: 6 }
+    expect(map(stage).source).toBe(
+      'z.intersection(z.string().min(6), z.enum(["draft", "published"])).nullable()',
+    )
+    expect(accepts(stage, null)).toBe(true)
+    expect(accepts(stage, 'draft')).toBe(false)
+  })
+
+  it('intersects an inline enum or const with the keywords beside it that rule out values', () => {
+    const short = { type: 'string', enum: ['ab', 'c'], minLength: 2 }
+    expect(map(short).source).toBe('z.intersection(z.string().min(2), z.enum(["ab", "c"]))')
+    expect(accepts(short, 'ab')).toBe(true)
+    expect(accepts(short, 'c')).toBe(false)
+
+    const nullableShort = { type: ['string', 'null'], enum: ['ab', 'c', null], minLength: 2 }
+    expect(map(nullableShort).source).toBe(
+      'z.intersection(z.string().min(2), z.enum(["ab", "c"])).nullable()',
+    )
+    expect(accepts(nullableShort, null)).toBe(true)
+    expect(accepts(nullableShort, 'ab')).toBe(true)
+    expect(accepts(nullableShort, 'c')).toBe(false)
+
+    const single = { type: 'string', enum: ['c'], minLength: 2 }
+    expect(map(single).source).toBe('z.intersection(z.string().min(2), z.literal("c"))')
+    expect(accepts(single, 'c')).toBe(false)
+    const constant = { type: 'string', const: 'vinyl', pattern: '^v' }
+    expect(map(constant).source).toBe(
+      'z.intersection(z.string().regex(new RegExp("^v", \'u\')), z.literal("vinyl"))',
+    )
+    expect(accepts({ type: 'string', const: 'cd', pattern: '^v' }, 'cd')).toBe(false)
+
+    const levels = { type: 'integer', enum: [1, 2, 3], minimum: 2, multipleOf: 3 }
+    expect(map(levels).source).toBe(
+      'z.intersection(z.int().gte(2).multipleOf(3), z.literal([1, 2, 3]))',
+    )
+    expect(accepts(levels, 3)).toBe(true)
+    expect(accepts(levels, 2)).toBe(false)
+    // With no type declared, the checks take the cases' type.
+    expect(map({ enum: [1, 2], maximum: 1 }).source).toBe(
+      'z.intersection(z.int().lte(1), z.literal([1, 2]))',
+    )
+
+    const either = {
+      type: 'string',
+      enum: ['draft', 'archive'],
+      anyOf: [{ minLength: 8 }, { maxLength: 5 }],
+    }
+    expect(map(either).source).toBe(
+      'z.intersection(z.union([z.string().min(8), z.string().max(5)]), z.enum(["draft", "archive"]))',
+    )
+    expect(accepts(either, 'draft')).toBe(true)
+    expect(accepts(either, 'archive')).toBe(false)
+
+    const list = { type: 'array', items: short }
+    expect(map(list).source).toBe('z.array(z.intersection(z.string().min(2), z.enum(["ab", "c"])))')
+    expect(accepts(list, ['ab'])).toBe(true)
+    expect(accepts(list, ['ab', 'c'])).toBe(false)
+    const nested = {
+      type: 'object',
+      properties: { inner: { type: 'object', properties: { code: short }, required: ['code'] } },
+      required: ['inner'],
+    }
+    expect(accepts(nested, { inner: { code: 'ab' } })).toBe(true)
+    expect(accepts(nested, { inner: { code: 'c' } })).toBe(false)
+  })
+
+  it('maps an inline enum as before when nothing beside it rules out a value', () => {
+    expect(map({ type: 'string', enum: ['ab', 'c'], description: 'x' }).source).toBe(
+      'z.enum(["ab", "c"])',
+    )
+    // Length keywords don't apply to integers, so they check nothing.
+    expect(map({ type: 'integer', enum: [1, 2], minLength: 2 }).source).toBe('z.literal([1, 2])')
+    const { source, warnings } = map({ type: 'string', enum: ['ab'], format: 'iban' })
+    expect(source).toBe('z.literal("ab")')
+    expect(warnings).toEqual([])
   })
 
   it('stops at a self-referential $ref with a warning', () => {
