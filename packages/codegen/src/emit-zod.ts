@@ -99,10 +99,7 @@ function onlyConstraints(branches: unknown): boolean {
   )
 }
 
-/**
- * Splits an enum or `const` node into the keywords that rule out some of its values and the rest.
- * A `format` Zod can't check stays with the rest, which skips it without a warning.
- */
+/** Splits an enum or `const` node into the keywords that rule out some of its values and the rest. */
 function splitValueKeywords(schema: Record<string, unknown>): {
   constraints: Record<string, unknown>
   rest: Record<string, unknown>
@@ -110,11 +107,7 @@ function splitValueKeywords(schema: Record<string, unknown>): {
   const constraints: Record<string, unknown> = {}
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(schema)) {
-    const isConstraint =
-      key === 'format'
-        ? typeof value === 'string' && FORMATS[value] !== undefined
-        : VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))
-    if (isConstraint) {
+    if (VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))) {
       constraints[key] = value
     } else {
       rest[key] = value
@@ -329,7 +322,8 @@ export class ZodMapper {
     const declared = schemaTypes(schema).filter((entry) => entry !== 'null')
     const type = declared.length > 0 ? declared : casesType(nonNull)
     const checks = this.map({ type, ...constraints }, path)
-    // A keyword of another JSON type, such as minLength beside integers, checks nothing.
+    // A keyword of another JSON type, such as minLength beside integers, or a format Zod can't
+    // check, which mapping the checks warned about, leaves the cases alone.
     if (checks === this.map({ type }, path)) {
       return nullable(values, isNullable)
     }
