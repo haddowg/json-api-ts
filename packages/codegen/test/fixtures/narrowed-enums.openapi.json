@@ -97,6 +97,8 @@
                   "either",
                   "nullableMin",
                   "nullableMinWhole",
+                  "ibanStage",
+                  "ibanCode",
                   "priorityHigh",
                   "priorityBounded",
                   "priorityBoundedHigh",
@@ -243,6 +245,8 @@
                   "either",
                   "nullableMin",
                   "nullableMinWhole",
+                  "ibanStage",
+                  "ibanCode",
                   "priorityHigh",
                   "priorityBounded",
                   "priorityBoundedHigh",
@@ -488,6 +492,8 @@
                   "either",
                   "nullableMin",
                   "nullableMinWhole",
+                  "ibanStage",
+                  "ibanCode",
                   "priorityHigh",
                   "priorityBounded",
                   "priorityBoundedHigh",
@@ -645,6 +651,8 @@
                   "either",
                   "nullableMin",
                   "nullableMinWhole",
+                  "ibanStage",
+                  "ibanCode",
                   "priorityHigh",
                   "priorityBounded",
                   "priorityBoundedHigh",
@@ -670,7 +678,7 @@
           "content": {
             "application/vnd.api+json": {
               "schema": {
-                "$ref": "#/components/schemas/ArticlesUpdateRequest"
+                "$ref": "#/components/schemas/ArticlesUpdateRequestDocument"
               }
             }
           },
@@ -3661,6 +3669,24 @@
               }
             ]
           },
+          "ibanStage": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status",
+                "format": "iban",
+                "enum": ["draft"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ibanCode": {
+            "type": ["string", "null"],
+            "format": "iban",
+            "enum": ["GB82", "DE89", null]
+          },
           "priorityHigh": {
             "type": ["integer", "null"],
             "anyOf": [
@@ -3927,6 +3953,8 @@
           "either",
           "nullableMin",
           "nullableMinWhole",
+          "ibanStage",
+          "ibanCode",
           "priorityHigh",
           "priorityBounded",
           "priorityBoundedHigh",
@@ -4327,6 +4355,21 @@
               }
             ]
           },
+          "ibanStage": {
+            "type": "string",
+            "format": "iban",
+            "enum": ["draft"],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              }
+            ]
+          },
+          "ibanCode": {
+            "type": "string",
+            "format": "iban",
+            "enum": ["GB82", "DE89"]
+          },
           "priorityHigh": {
             "type": "integer",
             "enum": [2],
@@ -4586,9 +4629,12 @@
                     "$ref": "#/components/schemas/ArticlesSponsorsWriteRelationship"
                   }
                 }
+              },
+              "meta": {
+                "$ref": "#/components/schemas/ArticlesCreateResourceMeta"
               }
             },
-            "required": ["type", "attributes"]
+            "required": ["type", "attributes", "meta"]
           }
         },
         "required": ["data"]
@@ -4622,6 +4668,28 @@
           }
         ],
         "x-request-meta": true
+      },
+      "ArticlesCreateResourceMeta": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "enum": ["draft", "published"],
+            "minLength": 3,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              }
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 5
+          }
+        },
+        "required": ["origin"],
+        "additionalProperties": false,
+        "x-resource-meta": true
       },
       "ArticlesDelete404": {
         "type": "object",
@@ -7177,6 +7245,21 @@
               }
             ]
           },
+          "ibanStage": {
+            "type": "string",
+            "format": "iban",
+            "enum": ["draft"],
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              }
+            ]
+          },
+          "ibanCode": {
+            "type": "string",
+            "format": "iban",
+            "enum": ["GB82", "DE89"]
+          },
           "priorityHigh": {
             "type": "integer",
             "enum": [2],
@@ -7430,12 +7513,70 @@
                     "$ref": "#/components/schemas/ArticlesSponsorsWriteRelationship"
                   }
                 }
+              },
+              "meta": {
+                "$ref": "#/components/schemas/ArticlesUpdateResourceMeta"
               }
             },
             "required": ["type", "id"]
           }
         },
         "required": ["data"]
+      },
+      "ArticlesUpdateRequestDocument": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ArticlesUpdateRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": ["archived"],
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Status"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 3
+                  }
+                },
+                "required": ["reason"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["meta"]
+          }
+        ],
+        "x-request-meta": true
+      },
+      "ArticlesUpdateResourceMeta": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "enum": ["draft", "published"],
+            "minLength": 3,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              }
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "maxLength": 5
+          }
+        },
+        "additionalProperties": false,
+        "x-resource-meta": true
       },
       "CollectionLinks": {
         "type": "object",

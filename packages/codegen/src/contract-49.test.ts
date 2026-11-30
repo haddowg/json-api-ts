@@ -17,7 +17,8 @@ import type { OpenApiDocument } from './openapi'
  * `Priority` (`1`, `2`), each whole and narrowed with `in()`, optional, required and nullable,
  * narrowed on one write only, beside keywords declared before and after the `in()`, as list items
  * and `each()` items, in structured list elements, nested objects and union variants, as pivot
- * fields, identifier meta, document and request meta, and as filter values.
+ * fields, identifier meta, document, request and resource meta, and as filter values. A custom
+ * constraint puts an `iban` format, which Zod can't check, beside a referenced and an inline enum.
  */
 const doc = JSON.parse(
   readFileSync(
@@ -160,6 +161,13 @@ const FIELDS: Record<string, [read: string, create: string, update: string]> = {
     'Extract<Status, "draft" | "published">',
   ],
   nullableMinWhole: ['Status | null', 'Status | null', 'Status | null'],
+  // A format Zod can't check beside the cases.
+  ibanStage: [
+    'Extract<Status, "draft"> | null',
+    'Extract<Status, "draft">',
+    'Extract<Status, "draft">',
+  ],
+  ibanCode: ['"GB82" | "DE89" | null', '"GB82" | "DE89"', '"GB82" | "DE89"'],
   // Int-backed.
   priorityHigh: ['Extract<Priority, 2> | null', 'Extract<Priority, 2>', 'Extract<Priority, 2>'],
   priorityBounded: ['Priority', 'Priority', 'Priority'],
@@ -253,6 +261,21 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     expect(articles.requestMeta!['create']!.values).toEqual({ intent: ['published'] })
   })
 
+  it('records which request and resource meta members a write requires', () => {
+    const articles = descriptor['articles']!
+    // Every member is required, which a descriptor records by leaving out the list.
+    expect(articles.requestMeta).toEqual({
+      create: { fields: { intent: 'string' }, values: { intent: ['published'] } },
+      update: {
+        fields: { note: 'string', reason: 'string' },
+        required: ['reason'],
+        values: { reason: ['archived'] },
+      },
+    })
+    expect(articles.resourceMeta!.create!.required).toEqual(['origin'])
+    expect(articles.resourceMeta!.update!.required).toEqual([])
+  })
+
   it('hints an int-backed enum as an integer', () => {
     const articles = descriptor['articles']!
     for (const field of ['priority', 'priorityHigh', 'priorityBounded', 'priorityBoundedHigh']) {
@@ -304,8 +327,55 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     expect(createSchema).toContain('reviewStage: z.enum(["draft", "published", "archived"])')
     expect(updateSchema).toContain('reviewStage: z.exactOptional(z.literal("archived"))')
     expect(updateSchema).toContain('priorityLowOnUpdate: z.exactOptional(z.literal(1))')
-    expect(zod).toContain('tier: z.enum(["published", "draft"])')
-    expect(warnings).toEqual([])
+    // The pivot and the resource meta map from their schemas, keywords and all.
+    expect(zod).toContain(
+      '$pivot: z.exactOptional(z.strictObject({ tier: z.intersection(z.string().min(2), z.enum(["published", "draft"])), rank: z.exactOptional(z.literal(1)) }))',
+    )
+    const origin = 'z.intersection(z.string().min(3), z.enum(["draft", "published"]))'
+    expect(createSchema).toContain(
+      `$meta: z.strictObject({ origin: ${origin}, channel: z.exactOptional(z.string().max(5)) }),`,
+    )
+    expect(updateSchema).toContain(
+      `$meta: z.exactOptional(z.strictObject({ origin: z.exactOptional(${origin}), channel: z.exactOptional(z.string().max(5)) })),`,
+    )
+    // A format Zod can't check leaves the cases alone, with a warning, inline or referenced.
+    expect(createSchema).toContain('ibanStage: z.exactOptional(z.literal("draft"))')
+    expect(createSchema).toContain('ibanCode: z.exactOptional(z.enum(["GB82", "DE89"]))')
+    expect(warnings).toEqual(
+      ['articlesCreateSchema', 'articlesUpdateSchema'].flatMap((name) =>
+        ['ibanCode', 'ibanStage'].map(
+          (field) =>
+            `zod: ${name}.${field} has format "iban", which has no Zod mapping; the schema skips it.`,
+        ),
+      ),
+    )
+  })
+
+  it('refuses in Zod a resource meta or pivot the keywords refuse', () => {
+    const { create, update } = zodSchemas()['articles']!
+    const required = {
+      statusRequired: 'archived',
+      stageRequired: 'draft',
+      reviewStage: 'published',
+      draftStage: 'draft',
+      priorityBounded: 1,
+    }
+    const accepts = (schema: z.ZodType, input: Record<string, unknown>) =>
+      schema.safeParse(input).success
+    expect(accepts(create!, { ...required, $meta: { origin: 'draft' } })).toBe(true)
+    expect(accepts(create!, required)).toBe(false)
+    expect(accepts(create!, { ...required, $meta: { origin: 'archived' } })).toBe(false)
+    expect(accepts(create!, { ...required, $meta: { origin: 'draft', channel: 'social' } })).toBe(
+      false,
+    )
+    expect(accepts(create!, { ...required, $meta: { origin: 'draft', other: 1 } })).toBe(false)
+    expect(accepts(update, {})).toBe(true)
+    expect(accepts(update, { $meta: { channel: 'web' } })).toBe(true)
+    const sponsor = (pivot: Record<string, unknown>) =>
+      accepts(update, { sponsors: [{ type: 'people', id: 'p-1', $pivot: pivot }] })
+    expect(sponsor({ tier: 'draft', rank: 1 })).toBe(true)
+    expect(sponsor({ tier: 'archived' })).toBe(false)
+    expect(sponsor({ rank: 1 })).toBe(false)
   })
 
   it('refuses in Zod what a keyword beside the reference refuses', () => {
@@ -328,22 +398,23 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
       "const api = createClient({ baseUrl: 'https://api.example' })",
       'export async function probe(): Promise<void> {',
       "  const article = await api.articles.get('a-1')",
+      "  const reason = { meta: { reason: 'archived' } } as const",
       '  const whole: Status | null = article.minBefore',
       '  if (article.stage !== null) {',
       '    // @ts-expect-error -- the read stage is never archived.',
       "    const archived: typeof article.stage = 'archived'",
       '    void archived',
       '  }',
-      "  await api.articles.id('a-1').update({ stage: 'draft', minBefore: 'published', either: 'archived', priorityBoundedHigh: 2, reviewStage: 'archived' })",
+      "  await api.articles.id('a-1').update({ stage: 'draft', minBefore: 'published', either: 'archived', priorityBoundedHigh: 2, reviewStage: 'archived' }, reason)",
       "  // @ts-expect-error -- a keyword beside the reference doesn't widen it.",
-      "  await api.articles.id('a-1').update({ minAfter: 'archived' })",
+      "  await api.articles.id('a-1').update({ minAfter: 'archived' }, reason)",
       '  // @ts-expect-error -- an alternative constraint keeps the narrowing.',
-      "  await api.articles.id('a-1').update({ either: 'published' })",
+      "  await api.articles.id('a-1').update({ either: 'published' }, reason)",
       '  // @ts-expect-error -- bounds beside the int enum keep it narrowed to 2.',
-      "  await api.articles.id('a-1').update({ priorityBoundedHigh: 1 })",
-      "  await api.articles.id('a-1').update({ denied: 'published' })",
+      "  await api.articles.id('a-1').update({ priorityBoundedHigh: 1 }, reason)",
+      "  await api.articles.id('a-1').update({ denied: 'published' }, reason)",
       '  // @ts-expect-error -- the not beside the reference refuses archived.',
-      "  await api.articles.id('a-1').update({ denied: 'archived' })",
+      "  await api.articles.id('a-1').update({ denied: 'archived' }, reason)",
       '  if (article.denied !== null) {',
       '    // @ts-expect-error -- the read denied is never archived.',
       "    const refusedCase: typeof article.denied = 'archived'",
@@ -351,18 +422,46 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
       '    void [refusedCase, named]',
       '  }',
       '  // @ts-expect-error -- the update takes archived only.',
-      "  await api.articles.id('a-1').update({ reviewStage: 'draft' })",
+      "  await api.articles.id('a-1').update({ reviewStage: 'draft' }, reason)",
       '  // @ts-expect-error -- each keyed status is draft.',
-      "  await api.articles.id('a-1').update({ keyedStatuses: ['published'] })",
+      "  await api.articles.id('a-1').update({ keyedStatuses: ['published'] }, reason)",
       '  // @ts-expect-error -- a history entry is a draft.',
-      "  await api.articles.id('a-1').update({ history: [{ status: 'published' }] })",
+      "  await api.articles.id('a-1').update({ history: [{ status: 'published' }] }, reason)",
       '  // @ts-expect-error -- the nested level is 2.',
-      "  await api.articles.id('a-1').update({ review: { inner: { level: 1 } } })",
+      "  await api.articles.id('a-1').update({ review: { inner: { level: 1 } } }, reason)",
       "  const pivot: WritePivot<'articles', 'sponsors'> = { tier: 'draft', rank: 1 }",
       "  // @ts-expect-error -- a sponsor's tier is never archived.",
       "  const refused: WritePivot<'articles', 'sponsors'> = { tier: 'archived' }",
       "  const created: ArticlesCreateAttributes = { statusRequired: 'archived', stageRequired: 'draft', reviewStage: 'published', draftStage: 'draft', priorityBounded: 1 }",
       '  void [whole, pivot, refused, created]',
+      '}',
+    ]
+    expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
+  })
+
+  it('compiles to a client requiring the meta members a write requires', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      "const fields = { statusRequired: 'archived', stageRequired: 'draft', reviewStage: 'published', draftStage: 'draft', priorityBounded: 1 } as const",
+      "const input = { ...fields, $meta: { origin: 'draft' } } as const",
+      'export async function probe(): Promise<void> {',
+      "  await api.articles.create(input, { meta: { intent: 'published' } })",
+      '  // @ts-expect-error -- the create must send its meta.',
+      '  await api.articles.create(input)',
+      '  // @ts-expect-error -- the create meta requires its intent.',
+      '  await api.articles.create(input, { meta: {} })',
+      '  // @ts-expect-error -- the intent is published.',
+      "  await api.articles.create(input, { meta: { intent: 'draft' } })",
+      '  // @ts-expect-error -- the create must send its resource meta.',
+      "  await api.articles.create(fields, { meta: { intent: 'published' } })",
+      '  // @ts-expect-error -- the create resource meta requires its origin.',
+      "  await api.articles.create({ ...fields, $meta: { channel: 'web' } }, { meta: { intent: 'published' } })",
+      "  await api.articles.id('a-1').update({}, { meta: { reason: 'archived', note: 'late' } })",
+      "  await api.articles.id('a-1').update({ $meta: { channel: 'web' } }, { meta: { reason: 'archived' } })",
+      '  // @ts-expect-error -- the update must send its meta.',
+      "  await api.articles.id('a-1').update({})",
+      '  // @ts-expect-error -- the update meta requires its reason.',
+      "  await api.articles.id('a-1').update({}, { meta: { note: 'late' } })",
       '}',
     ]
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])

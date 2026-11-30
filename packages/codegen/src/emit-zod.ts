@@ -1,4 +1,5 @@
 import type { ApiDescriptor, PivotDescriptor, RelationDescriptor } from '@haddowg/json-api-client'
+import { DescriptorBuilder } from './build-descriptor'
 import { indexBases, isSchema, refName, schemaTypes, typeStem, writeComponents } from './emit'
 import type { OpenApiDocument, SchemaObject, SchemaOrBool } from './openapi'
 import { deriveProvenance, provenanceLines } from './provenance'
@@ -619,6 +620,21 @@ function hintValue(hint: string, values: readonly unknown[] | undefined): string
 }
 
 /**
+ * A meta or pivot object schema, closed unless it says what other members it takes, as the
+ * client types an object whose descriptor records no `additional`.
+ */
+function closedObject(schema: SchemaObject): SchemaObject {
+  return schema['additionalProperties'] === undefined
+    ? { ...schema, additionalProperties: false }
+    : schema
+}
+
+/** Whether a meta descriptor requires a member, so the object carrying it must be sent. */
+function requiresMember(descriptor: PivotDescriptor): boolean {
+  return (descriptor.required ?? Object.keys(descriptor.fields)).length > 0
+}
+
+/**
  * The object a meta or pivot descriptor describes, as the client types it: each declared field,
  * required when listed (every field when `required` is absent), and the undeclared members an
  * open object takes. Anything else closes the object.
@@ -644,10 +660,21 @@ function descriptorObject(descriptor: PivotDescriptor): string {
 
 const LOOSE_RECORD = 'z.record(z.string(), z.unknown())'
 
-/** The `$pivot` a to-many member may carry, typed as the client's `WritePivotOf`. */
-function pivotSchema(relation: RelationDescriptor): string {
+/**
+ * The `$pivot` a to-many member may carry, typed as the client's `WritePivotOf`: its write pivot
+ * component mapped in full, else, for an older document that has none, the descriptor's hints
+ * and listed values.
+ */
+function pivotSchema(
+  relation: RelationDescriptor,
+  schema: SchemaObject | undefined,
+  mapper: ZodMapper,
+  path: string,
+): string {
   if (relation.writePivot !== undefined) {
-    return descriptorObject(relation.writePivot)
+    return schema === undefined
+      ? descriptorObject(relation.writePivot)
+      : mapper.map(closedObject(schema), path)
   }
   const legacy = relation.pivotFields
   if (legacy !== undefined) {
@@ -735,6 +762,7 @@ export function emitZod(
   const schemas = doc.components?.schemas ?? {}
   const bases = indexBases(schemas)
   const mapper = new ZodMapper(schemas, warn)
+  const builder = new DescriptorBuilder(source)
   const known = new Set(Object.keys(descriptor))
 
   const declarations: string[] = []
@@ -749,6 +777,7 @@ export function emitZod(
     if (writes.length === 0) {
       continue
     }
+    const writeSchemas = builder.writeSchemas(type)
     // Each relation's ref union, declared once for the type's create and update schemas.
     const refsName = `${schemaStem(type)}Refs`
     const refs: string[] = []
@@ -756,7 +785,15 @@ export function emitZod(
     for (const [relation, spec] of Object.entries(resource.relations)) {
       const types = spec.types.filter((related) => known.has(related))
       if (types.length > 0) {
-        const pivot = spec.cardinality === 'many' ? pivotSchema(spec) : undefined
+        const pivot =
+          spec.cardinality === 'many'
+            ? pivotSchema(
+                spec,
+                writeSchemas.pivots[relation],
+                mapper,
+                `${refsName}.${relation}.$pivot`,
+              )
+            : undefined
         refs.push(`  ${propertyKey(relation)}: ${refSchema(types, pivot)},`)
         refOf.set(relation, `${refsName}[${stringLiteral(relation)}]`)
       }
@@ -788,7 +825,14 @@ export function emitZod(
         lines.push('id: z.string()')
       }
       const meta = resource.resourceMeta?.[write]
-      lines.push(member('$meta', meta === undefined ? LOOSE_RECORD : descriptorObject(meta), false))
+      const metaSchema = writeSchemas.meta[write]
+      const metaValue =
+        meta === undefined
+          ? LOOSE_RECORD
+          : metaSchema === undefined
+            ? descriptorObject(meta)
+            : mapper.map(closedObject(metaSchema), `${name}.$meta`)
+      lines.push(member('$meta', metaValue, meta !== undefined && requiresMember(meta)))
       declarations.push(
         `export const ${name} = z.object({\n${lines.map((line) => `  ${line},`).join('\n')}\n})`,
       )
