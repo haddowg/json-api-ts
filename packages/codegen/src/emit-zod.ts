@@ -53,8 +53,8 @@ const MAPPED = new Set([
 ])
 
 /**
- * The keywords beside an enum reference that rule out some of its values. An `anyOf` there holds
- * constraints a value must meet one of.
+ * The keywords beside an enum or `const`, inline or referenced, that rule out some of its values.
+ * An `anyOf` there holds constraints a value must meet one of.
  */
 const VALUE_KEYWORDS = new Set([
   'minLength',
@@ -97,6 +97,30 @@ function onlyConstraints(branches: unknown): boolean {
         ),
     )
   )
+}
+
+/**
+ * Splits an enum or `const` node into the keywords that rule out some of its values and the rest.
+ * A `format` Zod can't check stays with the rest, which skips it without a warning.
+ */
+function splitValueKeywords(schema: Record<string, unknown>): {
+  constraints: Record<string, unknown>
+  rest: Record<string, unknown>
+} {
+  const constraints: Record<string, unknown> = {}
+  const rest: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(schema)) {
+    const isConstraint =
+      key === 'format'
+        ? typeof value === 'string' && FORMATS[value] !== undefined
+        : VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))
+    if (isConstraint) {
+      constraints[key] = value
+    } else {
+      rest[key] = value
+    }
+  }
+  return { constraints, rest }
 }
 
 /** The Zod v4 schema each mapped string `format` starts from. */
@@ -199,25 +223,8 @@ export class ZodMapper {
     if (typeof schema.$ref === 'string') {
       return this.reference(schema, path)
     }
-    if ('const' in schema) {
-      const value = schema['const']
-      if (!isLiteralValue(value)) {
-        this.warn(`zod: ${path} has a non-scalar "const"; the schema accepts any value there.`)
-        return 'z.unknown()'
-      }
-      return value === null ? 'z.null()' : literals([value])
-    }
-    if (Array.isArray(schema.enum) && schema.enum.length > 0) {
-      const scalar = schema.enum.filter(isLiteralValue)
-      if (scalar.length !== schema.enum.length) {
-        this.warn(`zod: ${path} has non-scalar "enum" values; the schema skips them.`)
-      }
-      const nonNull = scalar.filter((value) => value !== null)
-      const isNullable = scalar.includes(null) || schemaTypes(schema).includes('null')
-      if (nonNull.length === 0) {
-        return isNullable ? 'z.null()' : 'z.never()'
-      }
-      return nullable(literals(nonNull), isNullable)
+    if ('const' in schema || (Array.isArray(schema.enum) && schema.enum.length > 0)) {
+      return this.cases(schema, path)
     }
 
     const branches = schema.anyOf ?? schema.oneOf
@@ -275,7 +282,8 @@ export class ZodMapper {
       ),
     )
     if (Array.isArray(resolved.enum)) {
-      return this.enumReference(resolved, siblings, path)
+      const cases = (siblings['enum'] ?? resolved.enum) as unknown[]
+      return cases.length === 0 ? 'z.never()' : this.map({ ...resolved, ...siblings }, path)
     }
     this.expanding.add(target)
     const expression = this.map({ ...resolved, ...siblings }, path)
@@ -284,34 +292,48 @@ export class ZodMapper {
   }
 
   /**
-   * A reference to an enum component: its cases, or the narrowed ones beside it, intersected with
-   * the keywords beside it that rule out values, as a whole schema checks both.
+   * An enum or `const`, inline or merged from a reference: its cases intersected with the keywords
+   * beside them that rule out values, as JSON Schema checks both. A `null` case stays outside the
+   * intersection, since those keywords don't apply to it.
    */
-  private enumReference(
-    resolved: SchemaObject,
-    siblings: Record<string, unknown>,
-    path: string,
-  ): string {
-    const constraints: Record<string, unknown> = {}
-    const rest: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(siblings)) {
-      if (VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))) {
-        constraints[key] = value
-      } else {
-        rest[key] = value
+  private cases(schema: SchemaObject, path: string): string {
+    const { constraints, rest } = splitValueKeywords(schema)
+    let nonNull: unknown[]
+    let isNullable = false
+    if ('const' in rest) {
+      const value = rest['const']
+      if (!isLiteralValue(value)) {
+        this.warn(`zod: ${path} has a non-scalar "const"; the schema accepts any value there.`)
+        return 'z.unknown()'
+      }
+      if (value === null) {
+        return 'z.null()'
+      }
+      nonNull = [value]
+    } else {
+      const values = rest['enum'] as unknown[]
+      const scalar = values.filter(isLiteralValue)
+      if (scalar.length !== values.length) {
+        this.warn(`zod: ${path} has non-scalar "enum" values; the schema skips them.`)
+      }
+      nonNull = scalar.filter((value) => value !== null)
+      isNullable = scalar.includes(null) || schemaTypes(schema).includes('null')
+      if (nonNull.length === 0) {
+        return isNullable ? 'z.null()' : 'z.never()'
       }
     }
-    const cases = (rest['enum'] ?? resolved.enum) as unknown[]
-    const values = cases.length === 0 ? 'z.never()' : this.map({ ...resolved, ...rest }, path)
+    const values = literals(nonNull)
     if (Object.keys(constraints).length === 0) {
-      return values
+      return nullable(values, isNullable)
     }
-    const type = schemaTypes(resolved).filter((entry) => entry !== 'null')
-    const checks = this.map(
-      { type: type.length > 0 ? type : casesType(cases), ...constraints },
-      path,
-    )
-    return `z.intersection(${checks}, ${values})`
+    const declared = schemaTypes(schema).filter((entry) => entry !== 'null')
+    const type = declared.length > 0 ? declared : casesType(nonNull)
+    const checks = this.map({ type, ...constraints }, path)
+    // A keyword of another JSON type, such as minLength beside integers, checks nothing.
+    if (checks === this.map({ type }, path)) {
+      return nullable(values, isNullable)
+    }
+    return nullable(`z.intersection(${checks}, ${values})`, isNullable)
   }
 
   /** A branch with no type of its own takes its parent's, as JSON Schema applies both. */

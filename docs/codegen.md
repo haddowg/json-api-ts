@@ -358,7 +358,7 @@ The attribute schemas map to Zod like this:
 | `minLength`, `maxLength`, `pattern` | `.min()`, `.max()`, `.regex()` |
 | `format` | `email`, `uri`, `uuid`, `date-time`, `date`, `time`, `duration`, `ipv4` and `ipv6` start from `z.email()`, `z.url()`, `z.uuid()`, `z.iso.datetime({ offset: true })`, `z.iso.date()`, `z.iso.time()`, `z.iso.duration()`, `z.ipv4()` and `z.ipv6()`. |
 | `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf` | `.gte()`, `.lte()`, `.gt()`, `.lt()`, `.multipleOf()` |
-| `enum`, `const` | `z.enum()` for strings, `z.literal()` otherwise |
+| `enum`, `const` | `z.enum()` for strings, `z.literal()` otherwise. Length, `pattern`, `format`, range and `multipleOf` keywords beside the cases, or an `anyOf` of them, make it a `z.intersection()` of those checks and the cases, so `{ type: "string", enum: ["ab", "c"], minLength: 2 }` refuses `"c"`. A `null` case adds `.nullable()` outside the intersection. |
 | `items`, `maxItems`, `uniqueItems` | `z.array()`, `.max()`, and a refinement for unique items |
 | `minItems` of 1 or more | `nonEmpty(item)`, a `z.tuple([item], item)` helper the module declares, for the `[T, ...T[]]` the client types it as, with `z.minLength()` above 1 |
 | `properties`, `required`, `additionalProperties` | `z.strictObject()` when `additionalProperties` is `false`, `.catchall()` or `z.record()` when it is a schema, and `z.looseObject()` otherwise. A member not in `required` is `z.exactOptional()`. |
@@ -478,11 +478,11 @@ A field can also keep keywords beside an enum's `$ref`, such as `minLength`, `pa
 `format`, `minimum` and `maximum`, a `not`, or an `anyOf` of constraints that a value must meet
 at least one of. None of them admits a value the enum doesn't list, so the field is still typed
 as the enum, whole or narrowed. The Zod schema intersects the enum's cases with those keywords,
-so a value has to pass both. A `not` holding an `enum` refuses those cases, as a server writes a
-value that mustn't be one of them, and the codegen reads it as the cases left: a status that is
-never `archived` is typed `Extract<Status, "draft" | "published">`, and its Zod schema and the
-descriptor's literal values list the same two cases. The descriptor hints an enum whose cases
-are all integers as `integer`.
+so a value has to pass both, the same way it treats an inline `enum`. A `not` holding an `enum`
+refuses those cases, as a server writes a value that mustn't be one of them, and the codegen
+reads it as the cases left: a status that is never `archived` is typed
+`Extract<Status, "draft" | "published">`, and its Zod schema and the descriptor's literal values
+list the same two cases. The descriptor hints an enum whose cases are all integers as `integer`.
 
 Values pass through as the wire carries them: a `date` or `date-time` is an ISO `string`
 and a decimal a `number`, with no coercion, so a result serialises and caches unchanged.
