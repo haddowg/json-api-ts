@@ -192,11 +192,21 @@ const jsonText = (description: string | undefined): Portable => ({
   decoder: { kind: 'json' },
 })
 
-function joinText(...parts: (string | undefined)[]): string {
-  return parts
+/**
+ * Sentences joined into one description. A part that starts or ends with a markdown table, such
+ * as an enum's value table, is set apart by a blank line so the table still renders.
+ */
+export function joinText(...parts: (string | undefined)[]): string {
+  const kept = parts
     .filter((part): part is string => part !== undefined && part.trim() !== '')
     .map((part) => part.trim())
-    .join(' ')
+  if (kept.length === 0) {
+    return ''
+  }
+  return kept.reduce((text, part) => {
+    const table = text.split('\n').at(-1)!.startsWith('|') || part.startsWith('|')
+    return `${text}${table ? '\n\n' : ' '}${part}`
+  })
 }
 
 /** The non-null `type` keys a schema names. */
@@ -257,8 +267,68 @@ function constraintNote(schema: JsonSchema): string | undefined {
     schema['default'] === undefined
       ? undefined
       : `Defaults to ${JSON.stringify(schema['default'])}.`,
+    alternativesNote(schema['anyOf']),
   ].filter((note): note is string => note !== undefined)
   return notes.length === 0 ? undefined : notes.join(' ')
+}
+
+/** The keywords that only rule out some values of a type, and a `not` beside them. */
+const VALUE_KEYWORDS: ReadonlySet<string> = new Set([
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'minItems',
+  'maxItems',
+  'minProperties',
+  'maxProperties',
+  'not',
+])
+
+/**
+ * Whether an `anyOf` lists alternative constraints on one value rather than a union of values:
+ * each branch holds only keywords that rule out values, as a value that must meet at least one of
+ * several constraints is written.
+ */
+function isAlternatives(branches: unknown): branches is JsonSchema[] {
+  return (
+    Array.isArray(branches) &&
+    branches.length > 0 &&
+    branches.every(
+      (branch) =>
+        isObject(branch) &&
+        Object.keys(branch).length > 0 &&
+        Object.keys(branch).every((key) => VALUE_KEYWORDS.has(key) || key === 'description'),
+    )
+  )
+}
+
+/** Alternative constraints as one sentence, such as `Meets at least one of: at least 8 characters; at most 5 characters.` */
+function alternativesNote(branches: unknown): string | undefined {
+  if (!isAlternatives(branches)) {
+    return undefined
+  }
+  const notes = branches
+    .map((branch) => constraintNote(branch))
+    .filter((note): note is string => note !== undefined)
+    .map((note) => `${note.charAt(0).toLowerCase()}${note.slice(1, -1)}`)
+  return notes.length === 0 ? undefined : `Meets at least one of: ${notes.join('; ')}.`
+}
+
+/** An enum's cases without those a `not: { enum }` beside them refuses. */
+function withoutRefused(node: JsonSchema): JsonSchema {
+  const refused = isObject(node['not']) ? node['not']['enum'] : undefined
+  if (!Array.isArray(node['enum']) || !Array.isArray(refused)) {
+    return node
+  }
+  const { not: _not, ...rest } = node
+  const cases = (node['enum'] as unknown[]).filter((value) => !refused.includes(value))
+  return narrowCases(rest, cases)
 }
 
 const ARTICLES: Readonly<Record<string, string>> = {
@@ -460,16 +530,16 @@ function mergeAllOf(
 }
 
 /**
- * The keywords a use of a named shape (generator contract 32) carries beside its `$ref` that
- * constrain the value: a required use's non-empty keyword, such as `minLength: 1` on a union
- * with a string member.
+ * The keywords a use carries beside its `$ref` that constrain the value: a required use's
+ * non-empty keyword, such as `minLength: 1` on a union with a string member, or any keyword that
+ * only rules out values beside a reference to an enum component.
  */
-const USE_KEYWORDS = ['minLength', 'minItems', 'minProperties'] as const
+const USE_KEYWORDS = [...VALUE_KEYWORDS] as const
 
 /**
  * Follow a node's `$ref`s, keeping the outermost description and the {@link USE_KEYWORDS} beside
- * each `$ref`, the outermost first. `undefined` on a cycle, which the caller then takes as JSON
- * text.
+ * each `$ref`, the outermost first, and an `anyOf` of alternative constraints. `undefined` on a
+ * cycle, which the caller then takes as JSON text.
  */
 function follow(
   doc: OpenApiDocument,
@@ -494,6 +564,9 @@ function follow(
         use[keyword] = node[keyword]
       }
     }
+    if (!('anyOf' in use) && isAlternatives(node['anyOf'])) {
+      use['anyOf'] = node['anyOf']
+    }
     if (path.includes(ref)) {
       return undefined
     }
@@ -508,6 +581,9 @@ function follow(
   }
   const target =
     listed !== undefined && Array.isArray(node['enum']) ? narrowCases(node, listed) : node
+  if ('anyOf' in target || 'oneOf' in target) {
+    delete use['anyOf']
+  }
   return {
     node: { ...target, ...use, ...(description === undefined ? {} : { description }) },
     stack: path,
@@ -705,9 +781,12 @@ export function toPortable(
     }
     node = merged
   }
+  node = withoutRefused(node)
   const description = typeof node['description'] === 'string' ? node['description'] : undefined
 
-  const branches = (node['oneOf'] ?? node['anyOf']) as unknown[] | undefined
+  // An `anyOf` of alternative constraints on one value is a note, not a union of values.
+  const branches = (node['oneOf'] ??
+    (isAlternatives(node['anyOf']) ? undefined : node['anyOf'])) as unknown[] | undefined
   if (Array.isArray(branches)) {
     const { oneOf: _oneOf, anyOf: _anyOf, ...rest } = node
     const others = branches.filter((b) => !isNull(b))
