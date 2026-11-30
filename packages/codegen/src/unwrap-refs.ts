@@ -36,6 +36,10 @@ const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
  * as `{ type, allOf: [{ $ref }] }` or, nullable, `{ type: [..., 'null'], anyOf: [{ $ref },
  * { type: 'null' }] }`. That `type` repeats the component's, so it is dropped and the node reads
  * as the reference. It stays when it disagrees with the component's own `type`.
+ *
+ * A reference to an enum component may carry an `enum` beside it, which narrows the value to
+ * those of the component's cases. It reads as `{ $ref, enum }`, the `enum` cut to the cases the
+ * component lists, or as the bare `$ref` when it keeps every case.
  */
 export function unwrapRefs(doc: OpenApiDocument): OpenApiDocument {
   let out = unwrapped.get(doc)
@@ -61,6 +65,13 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
   for (const [key, value] of Object.entries(node)) {
     out[key] = unwrapNode(value, schemas)
   }
+  if (typeof out['$ref'] === 'string' && 'enum' in out) {
+    const types = typeList(out['type'])
+    const typed =
+      types !== undefined && !types.includes('null') && agrees(types, out['$ref'], schemas)
+    const { type: _type, ...rest } = out
+    return narrowed(typed ? rest : out, out['$ref'], schemas)
+  }
   if (nullableTypedRef(out, schemas)) {
     const { type: _type, ...rest } = out
     return rest
@@ -70,7 +81,39 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
     return out
   }
   const { allOf: _allOf, type: _type, ...annotations } = out
-  return { $ref: ref, ...annotations }
+  return 'enum' in annotations
+    ? narrowed({ $ref: ref, ...annotations }, ref, schemas)
+    : { $ref: ref, ...annotations }
+}
+
+/**
+ * A reference whose sibling `enum` narrows an enum component: the `enum` cut to the values the
+ * component lists, in the sibling's order, or dropped when it keeps every one of them.
+ */
+function narrowed(
+  node: Record<string, unknown>,
+  ref: string,
+  schemas: Schemas,
+): Record<string, unknown> {
+  const cases = enumCases(ref, schemas)
+  const listed = node['enum']
+  if (cases === undefined || !Array.isArray(listed)) {
+    return node
+  }
+  const kept = [...new Set(listed)].filter((value) => cases.includes(value))
+  const { enum: _enum, ...rest } = node
+  return cases.every((value) => kept.includes(value)) ? rest : { ...rest, enum: kept }
+}
+
+/** The cases of the enum component a local `$ref` names, or undefined when it names no enum. */
+function enumCases(ref: string, schemas: Schemas): unknown[] | undefined {
+  const prefix = '#/components/schemas/'
+  const component = ref.startsWith(prefix) ? schemas[ref.slice(prefix.length)] : undefined
+  if (typeof component !== 'object' || component === null) {
+    return undefined
+  }
+  const cases = (component as Record<string, unknown>)['enum']
+  return Array.isArray(cases) ? cases : undefined
 }
 
 /** Whether a key only annotates or narrows a reference, leaving its type alone. */
@@ -88,8 +131,9 @@ function wrappedRef(node: Record<string, unknown>, schemas: Schemas): string | u
   if (ref === undefined) {
     return undefined
   }
+  const narrows = enumCases(ref, schemas) !== undefined
   const annotationsOnly = Object.keys(node).every(
-    (key) => key === 'allOf' || key === 'type' || annotates(key),
+    (key) => key === 'allOf' || key === 'type' || annotates(key) || (narrows && key === 'enum'),
   )
   if (!annotationsOnly) {
     return undefined
@@ -120,7 +164,7 @@ function nullableTypedRef(node: Record<string, unknown>, schemas: Schemas): bool
   ) {
     return false
   }
-  const ref = bareRef(anyOf[0])
+  const ref = bareRef(anyOf[0]) ?? narrowedRef(anyOf[0])
   if (ref === undefined || !isNullSchema(anyOf[1])) {
     return false
   }
@@ -138,6 +182,17 @@ function bareRef(entry: unknown): string | undefined {
   }
   const ref = (entry as Record<string, unknown>)['$ref']
   return Object.keys(entry).length === 1 && typeof ref === 'string' ? ref : undefined
+}
+
+/** The `$ref` of an entry holding it and the `enum` that narrows it, nothing else. */
+function narrowedRef(entry: unknown): string | undefined {
+  if (typeof entry !== 'object' || entry === null) {
+    return undefined
+  }
+  const { $ref: ref, enum: listed, ...rest } = entry as Record<string, unknown>
+  return typeof ref === 'string' && Array.isArray(listed) && Object.keys(rest).length === 0
+    ? ref
+    : undefined
 }
 
 function isNullSchema(entry: unknown): boolean {

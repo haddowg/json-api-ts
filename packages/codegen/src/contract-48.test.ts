@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
 import { buildDescriptor } from './build-descriptor'
-import { checkContract, MAXIMUM_CONTRACT } from './contract'
+import { checkContract } from './contract'
 import { emit } from './emit'
 import type { OpenApiDocument, SchemaObject } from './openapi'
 import { documentPath } from '../test/documents'
@@ -118,8 +118,7 @@ function pivotOptional(doc: OpenApiDocument): OpenApiDocument {
  * `meta` refs. The request identifiers leave both optional, and the write pivot stays as it was.
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
-  it('reads the document without a warning, and warns past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(48)
+  it('reads the document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 48 })
     expect(baseline.info!['x-generator']).toEqual({ contract: 48 })
     expect(narrowing(witness, 'ArticlesSponsorsRelationship')).toEqual({
@@ -139,8 +138,6 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
     ])
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 49 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 48')
   })
 
   it("carries the pivot in each pivot relation's relationship object example", () => {

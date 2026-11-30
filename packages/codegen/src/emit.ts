@@ -269,6 +269,7 @@ const MODULE_NAMES = [
   'ErrorCodes',
   'ErrorFinder',
   'ErrorMetaByCode',
+  'Extract',
   'Included',
   'IncludedResource',
   'Links',
@@ -1980,7 +1981,13 @@ export class Emitter {
       const resolved = target ? this.schemas[target] : undefined
       if (target && resolved && Array.isArray(resolved.enum)) {
         this.usedEnums.set(target, resolved)
-        return this.enumName(target)
+        const name = this.enumName(target)
+        // A sibling `enum` keeps some of the component's cases: the alias stays the named type.
+        if (Array.isArray(schema.enum)) {
+          const kept = [...new Set(schema.enum.map(enumLiteral))]
+          return kept.length === 0 ? 'never' : `Extract<${name}, ${kept.join(' | ')}>`
+        }
+        return name
       }
       if (target && this.emittedInterfaces.has(target)) {
         return target
