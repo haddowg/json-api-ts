@@ -257,4 +257,20 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     const meta = (toolOf('articles_list').outputSchema as Schema).properties!['meta']!
     expect(meta.properties!['mode']).toEqual({ ...narrowed('draft'), type: 'string' })
   })
+
+  it('requires the resource meta a write requires, and leaves the rest nullable', () => {
+    const create = toolOf('articles_create').inputSchema as unknown as Schema & {
+      required: string[]
+    }
+    const update = toolOf('articles_update').inputSchema as unknown as Schema & {
+      required: string[]
+    }
+    expect(create.properties!['resourceMeta']!.type).toBe('object')
+    expect(create.properties!['resourceMeta']!.required).toEqual(['origin', 'channel'])
+    expect(update.properties!['resourceMeta']!.type).toEqual(['object', 'null'])
+    expect(create.required).toContain('resourceMeta')
+    expect(create.properties!['meta']!.required).toEqual(['intent'])
+    expect(update.properties!['meta']!.required).toEqual(['reason', 'note'])
+    expect(update.properties!['meta']!.properties!['note']!.type).toEqual(['string', 'null'])
+  })
 })

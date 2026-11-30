@@ -924,10 +924,17 @@ function writeInput(
       )
     }
     const portable = toPortable(doc, metaNode, [], 1)
-    properties['resourceMeta'] = nullable({
+    const argument = {
       ...portable.schema,
       description: describe(RESOURCE_META_DESCRIPTION, portable),
-    })
+    }
+    // A write whose resource meta has a required member requires `data.meta`.
+    if (Array.isArray(data?.['required']) && data['required'].includes('meta')) {
+      properties['resourceMeta'] = argument
+      required.push('resourceMeta')
+    } else {
+      properties['resourceMeta'] = nullable(argument)
+    }
     resourceMeta = portable.decoder
   }
 
