@@ -2025,7 +2025,10 @@ export class Emitter {
     if (types.length === 1 && types[0] === 'null') {
       return 'null'
     }
-    const nullable = types.includes('null')
+    // An inline enum listing `null` already ends its literals with it.
+    const listsNull =
+      schema['const'] === undefined && Array.isArray(schema.enum) && schema.enum.includes(null)
+    const nullable = types.includes('null') && !listsNull
     const base = this.baseTsType(
       schema,
       types.filter((t) => t !== 'null'),
