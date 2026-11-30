@@ -23,6 +23,24 @@ const ANNOTATIONS = new Set([
  */
 const NON_EMPTY = new Set(['minLength', 'minItems', 'minProperties'])
 
+/**
+ * The keywords that only rule out some values of a type. Beside a reference to an enum component
+ * they can't admit a value the component doesn't list, so the node still reads as the reference
+ * and keeps them for the Zod schemas.
+ */
+const VALUE_KEYWORDS = new Set([
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'not',
+])
+
 const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
 
 /**
@@ -39,7 +57,9 @@ const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
  *
  * A reference to an enum component may carry an `enum` beside it, which narrows the value to
  * those of the component's cases. It reads as `{ $ref, enum }`, the `enum` cut to the cases the
- * component lists, or as the bare `$ref` when it keeps every case.
+ * component lists, or as the bare `$ref` when it keeps every case. Keywords that only rule out
+ * values, such as `minLength`, `pattern`, `minimum` or `not`, and an `anyOf` of them, stay beside
+ * such a reference without stopping it from reading as one.
  */
 export function unwrapRefs(doc: OpenApiDocument): OpenApiDocument {
   let out = unwrapped.get(doc)
@@ -133,7 +153,11 @@ function wrappedRef(node: Record<string, unknown>, schemas: Schemas): string | u
   }
   const narrows = enumCases(ref, schemas) !== undefined
   const annotationsOnly = Object.keys(node).every(
-    (key) => key === 'allOf' || key === 'type' || annotates(key) || (narrows && key === 'enum'),
+    (key) =>
+      key === 'allOf' ||
+      key === 'type' ||
+      annotates(key) ||
+      (narrows && (key === 'enum' || rulesOut(key, node[key]))),
   )
   if (!annotationsOnly) {
     return undefined
@@ -164,7 +188,7 @@ function nullableTypedRef(node: Record<string, unknown>, schemas: Schemas): bool
   ) {
     return false
   }
-  const ref = bareRef(anyOf[0]) ?? narrowedRef(anyOf[0])
+  const ref = bareRef(anyOf[0]) ?? narrowedRef(anyOf[0], schemas)
   if (ref === undefined || !isNullSchema(anyOf[1])) {
     return false
   }
@@ -184,15 +208,45 @@ function bareRef(entry: unknown): string | undefined {
   return Object.keys(entry).length === 1 && typeof ref === 'string' ? ref : undefined
 }
 
-/** The `$ref` of an entry holding it and the `enum` that narrows it, nothing else. */
-function narrowedRef(entry: unknown): string | undefined {
+/**
+ * The `$ref` of an entry naming an enum component beside nothing but an `enum` narrowing it, the
+ * keywords that only rule out values and annotations.
+ */
+function narrowedRef(entry: unknown, schemas: Schemas): string | undefined {
   if (typeof entry !== 'object' || entry === null) {
     return undefined
   }
-  const { $ref: ref, enum: listed, ...rest } = entry as Record<string, unknown>
-  return typeof ref === 'string' && Array.isArray(listed) && Object.keys(rest).length === 0
+  const { $ref: ref, ...rest } = entry as Record<string, unknown>
+  if (typeof ref !== 'string' || enumCases(ref, schemas) === undefined) {
+    return undefined
+  }
+  return Object.entries(rest).every(
+    ([key, value]) => key === 'enum' || annotates(key) || rulesOut(key, value),
+  )
     ? ref
     : undefined
+}
+
+/**
+ * Whether a keyword only rules out values: one of {@link VALUE_KEYWORDS}, or an `anyOf` whose
+ * every branch holds nothing else, as a value that must meet one of several constraints is written.
+ */
+function rulesOut(key: string, value: unknown): boolean {
+  if (VALUE_KEYWORDS.has(key)) {
+    return true
+  }
+  return (
+    key === 'anyOf' &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (branch) =>
+        typeof branch === 'object' &&
+        branch !== null &&
+        Object.keys(branch).length > 0 &&
+        Object.entries(branch).every(([inner, v]) => annotates(inner) || rulesOut(inner, v)),
+    )
+  )
 }
 
 function isNullSchema(entry: unknown): boolean {

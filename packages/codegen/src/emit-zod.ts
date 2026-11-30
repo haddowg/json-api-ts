@@ -220,7 +220,13 @@ export class ZodMapper {
       )
       return 'z.unknown()'
     }
-    const { $ref: _ref, ...siblings } = schema
+    // map() already warned about the siblings it can't map, so they don't reach it twice.
+    const siblings = Object.fromEntries(
+      Object.entries(schema).filter(
+        ([key]) =>
+          key !== '$ref' && (MAPPED.has(key) || ANNOTATIONS.has(key) || key.startsWith('x-')),
+      ),
+    )
     this.expanding.add(target)
     const expression = this.map({ ...resolved, ...siblings }, path)
     this.expanding.delete(target)
