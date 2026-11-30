@@ -1139,6 +1139,37 @@ describe('unwrapRefs (generator contract 38)', () => {
     expect(read(shape)).toEqual(shape)
   })
 
+  it('keeps the keywords that rule out values beside a reference to an enum component', () => {
+    const anyOf = [{ minLength: 8 }, { maxLength: 5 }]
+    expect(read({ type: 'string', allOf: [ref('Status')], maxLength: 3 })).toEqual({
+      ...ref('Status'),
+      maxLength: 3,
+    })
+    expect(
+      read({ type: 'string', enum: ['draft'], pattern: '^d', allOf: [ref('Status')], anyOf }),
+    ).toEqual({ ...ref('Status'), enum: ['draft'], pattern: '^d', anyOf })
+    expect(read({ type: 'string', allOf: [ref('Status')], not: { enum: ['draft'] } })).toEqual({
+      ...ref('Status'),
+      not: { enum: ['draft'] },
+    })
+    expect(read({ type: 'integer', minimum: 1, maximum: 2, allOf: [ref('Priority')] })).toEqual({
+      ...ref('Priority'),
+      minimum: 1,
+      maximum: 2,
+    })
+    expect(
+      read({
+        type: ['string', 'null'],
+        anyOf: [{ ...ref('Status'), enum: ['draft'], minLength: 2, format: 'uuid' }, NULL],
+      }),
+    ).toEqual({
+      anyOf: [{ ...ref('Status'), enum: ['draft'], minLength: 2, format: 'uuid' }, NULL],
+    })
+    expect(read({ type: ['string', 'null'], anyOf: [{ ...ref('Status'), anyOf }, NULL] })).toEqual({
+      anyOf: [{ ...ref('Status'), anyOf }, NULL],
+    })
+  })
+
   it('keeps a type that disagrees with the component', () => {
     for (const schema of [
       { type: 'string', allOf: [ref('Reviewer')] },
@@ -1167,7 +1198,8 @@ describe('unwrapRefs (generator contract 38)', () => {
       { type: 'object', allOf: [ref('Reviewer')], properties: { extra: { type: 'string' } } },
       { type: 'string', allOf: [ref('Status'), ref('Status')] },
       { type: 'string', allOf: [{ ...ref('Status'), description: 'Inner.' }] },
-      { type: 'string', allOf: [ref('Status')], maxLength: 3 },
+      { type: 'object', allOf: [ref('Reviewer')], maxProperties: 3 },
+      { type: 'string', allOf: [ref('Status')], anyOf: [{ maxLength: 3 }, { type: 'integer' }] },
       { type: ['string', 'null'], anyOf: [NULL, ref('Status')] },
       { type: ['string', 'null'], anyOf: [ref('Status'), { type: 'null', description: 'None.' }] },
       { type: ['string', 'null'], anyOf: [ref('Status'), NULL, { type: 'integer' }] },

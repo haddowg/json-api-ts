@@ -8,11 +8,21 @@ import { buildDescriptor } from './build-descriptor'
 import { checkContract, MAXIMUM_CONTRACT } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
-import type { OpenApiDocument, SchemaObject } from './openapi'
-import { documentPath } from '../test/documents'
+import type { OpenApiDocument } from './openapi'
 
-const witness = JSON.parse(
-  readFileSync(documentPath('contract-witness.json'), 'utf8'),
+/**
+ * A document core projected from a server declaring every way a field can take some of an enum's
+ * cases: `Status` (`draft`, `published`, `archived`, the last undescribed) and the int-backed
+ * `Priority` (`1`, `2`), each whole and narrowed with `in()`, optional, required and nullable,
+ * narrowed on one write only, beside keywords declared before and after the `in()`, as list items
+ * and `each()` items, in structured list elements, nested objects and union variants, as pivot
+ * fields, identifier meta, document and request meta, and as filter values.
+ */
+const doc = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('../test/fixtures/narrowed-enums.openapi.json', import.meta.url)),
+    'utf8',
+  ),
 ) as OpenApiDocument
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-narrowed-enum-'))
@@ -44,167 +54,265 @@ function typecheck(code: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
 }
 
-/** A use of an enum component that accepts only `cases`, as the projector writes one. */
-const narrowed = (component: string, type: string, cases: unknown[]): SchemaObject =>
-  ({ type, enum: cases, allOf: [{ $ref: `#/components/schemas/${component}` }] }) as SchemaObject
+const descriptor = buildDescriptor(doc)
+const source = emit(doc, descriptor)
 
-/** The same use, nullable, as a read attribute carries it: the `enum` beside a bare `$ref`. */
-const nullable = (node: SchemaObject): SchemaObject =>
-  ({
-    type: [node.type, 'null'],
-    anyOf: [{ $ref: node.allOf![0]!.$ref, enum: node.enum }, { type: 'null' }],
-  }) as SchemaObject
-
-/**
- * The pinned witness with fields accepting only some of an enum's cases, stamped 49:
- * - `articles.status` takes `draft` or `published` on every read and write;
- * - `articles.priority`, an integer enum, takes `2` only;
- * - each of `articles.priorities` takes `1` only;
- * - the nested `articles.address.state` takes `published` only;
- * - `people.role` takes `draft` or `archived` on update only, and every case on read and create;
- * - the tags linkage's identifier meta `state` takes `published` only;
- * - `articles.reviewStatus` takes `published` or `draft`, as core's own witness declares it.
- * `articles.level` keeps its whole-enum string branch.
- */
-function narrowedWitness(): OpenApiDocument {
-  const doc = structuredClone(witness)
-  doc.info!['x-generator'] = { contract: 49 }
-  const schemas = doc.components!.schemas!
-  const props = (name: string) => schemas[name]!.properties!
-  const status = narrowed('Status', 'string', ['draft', 'published'])
-  const priority = narrowed('Priority', 'integer', [2])
-  const state = narrowed('Status', 'string', ['published'])
-  for (const write of ['ArticlesCreateAttributes', 'ArticlesUpdateAttributes']) {
-    props(write)['status'] = { description: 'Publication status.', ...status }
-    props(write)['priority'] = priority
-    ;(props(write)['priorities'] as SchemaObject).items = narrowed('Priority', 'integer', [1])
-    ;(props(write)['address'] as SchemaObject).properties!['state'] = state
-  }
-  const read = props('ArticlesAttributes')
-  read['status'] = { description: 'Publication status.', ...nullable(status) }
-  read['priority'] = nullable(priority)
-  ;(read['priorities'] as SchemaObject).items = narrowed('Priority', 'integer', [1])
-  const address = read['address'] as SchemaObject
-  address.properties!['state'] = nullable(state)
-  address.required = [...(address.required ?? []), 'state']
-  props('PeopleUpdateAttributes')['role'] = narrowed('Status', 'string', ['draft', 'archived'])
-  // Core's own witness field, as core main projects it.
-  const review = narrowed('Status', 'string', ['published', 'draft'])
-  props('ArticlesCreateAttributes')['reviewStatus'] = review
-  props('ArticlesUpdateAttributes')['reviewStatus'] = review
-  read['reviewStatus'] = nullable(review)
-  const articles = schemas['ArticlesAttributes']!
-  articles.required = [...(articles.required ?? []), 'reviewStatus']
-  props('ArticlesTagsIdentifierMeta')['state'] = state
-  return doc
-}
-
-const doc = narrowedWitness()
-const source = emit(doc, buildDescriptor(doc))
-
-/** The members of a generated interface, one line each. */
-function members(name: string): string[] {
+/** The members of a generated interface by name, comments left out. */
+function members(name: string): Record<string, string> {
   const body = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(source)
   expect(body, name).not.toBeNull()
-  return body![1]!
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => !line.startsWith('/**') && !line.startsWith('*'))
+  const out: Record<string, string> = {}
+  for (const line of body![1]!.split('\n').map((entry) => entry.trim())) {
+    const member = /^(\w+)\??: (.*)$/.exec(line)
+    if (member !== null) {
+      out[member[1]!] = line
+    }
+  }
+  return out
+}
+
+const read = members('ArticlesAttributes')
+const create = members('ArticlesCreateAttributes')
+const update = members('ArticlesUpdateAttributes')
+
+/**
+ * Each field and its type on the read, the create and the update, as the codegen emits them from
+ * core's document.
+ */
+const FIELDS: Record<string, [read: string, create: string, update: string]> = {
+  // Whole enums stay the named type.
+  status: ['Status | null', 'Status', 'Status'],
+  statusRequired: ['Status', 'Status', 'Status'],
+  priority: ['Priority | null', 'Priority', 'Priority'],
+  stageEvery: ['Status | null', 'Status', 'Status'],
+  allStatuses: ['Status[] | null', 'Status[]', 'Status[]'],
+  // Narrowed, optional, required and nullable.
+  stage: [
+    'Extract<Status, "published" | "draft"> | null',
+    'Extract<Status, "published" | "draft">',
+    'Extract<Status, "published" | "draft">',
+  ],
+  stageRequired: [
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+  ],
+  stageNullable: [
+    'Extract<Status, "draft"> | null',
+    'Extract<Status, "draft"> | null',
+    'Extract<Status, "draft"> | null',
+  ],
+  // Narrowed on one write only.
+  reviewStage: ['Status', 'Status', 'Extract<Status, "archived">'],
+  draftStage: ['Status', 'Extract<Status, "draft">', 'Status'],
+  priorityLowOnUpdate: ['Priority | null', 'Priority', 'Extract<Priority, 1>'],
+  // Keywords beside the reference, declared before or after the in().
+  minBefore: [
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+  ],
+  minAfter: [
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+  ],
+  patterned: [
+    'Extract<Status, "draft"> | null',
+    'Extract<Status, "draft">',
+    'Extract<Status, "draft">',
+  ],
+  formatted: [
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+  ],
+  either: [
+    'Extract<Status, "draft" | "archived"> | null',
+    'Extract<Status, "draft" | "archived">',
+    'Extract<Status, "draft" | "archived">',
+  ],
+  nullableMin: [
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published"> | null',
+  ],
+  wholeKeywords: ['Status | null', 'Status', 'Status'],
+  denied: ['Status | null', 'Status', 'Status'],
+  nullableMinWhole: ['Status | null', 'Status | null', 'Status | null'],
+  // Int-backed.
+  priorityHigh: ['Extract<Priority, 2> | null', 'Extract<Priority, 2>', 'Extract<Priority, 2>'],
+  priorityBounded: ['Priority', 'Priority', 'Priority'],
+  priorityBoundedHigh: [
+    'Extract<Priority, 2> | null',
+    'Extract<Priority, 2>',
+    'Extract<Priority, 2>',
+  ],
+  // Plain values with no enum component.
+  mood: ['"calm" | "busy" | null', '"calm" | "busy"', '"calm" | "busy"'],
+  // List items.
+  statuses: [
+    'Extract<Status, "published">[] | null',
+    'Extract<Status, "published">[]',
+    'Extract<Status, "published">[]',
+  ],
+  priorities: ['Extract<Priority, 1>[] | null', 'Extract<Priority, 1>[]', 'Extract<Priority, 1>[]'],
+  keyedStatuses: [
+    'Extract<Status, "draft">[] | null',
+    'Extract<Status, "draft">[]',
+    'Extract<Status, "draft">[]',
+  ],
+  // Structured list elements, nested objects and union variants.
+  history: [
+    '{ status: Extract<Status, "draft">; priority: Extract<Priority, 1> | null; whole: Status | null }[] | null',
+    '{ status: Extract<Status, "draft">; priority?: Extract<Priority, 1>; whole?: Status }[]',
+    '{ status: Extract<Status, "draft">; priority?: Extract<Priority, 1>; whole?: Status }[]',
+  ],
+  review: [
+    '{ state: Extract<Status, "archived">; maybe: Extract<Status, "published" | "draft"> | null; whole: Status | null; inner: { level: Extract<Priority, 2> } | null } | null',
+    '{ state: Extract<Status, "archived">; maybe?: Extract<Status, "published" | "draft"> | null; whole?: Status; inner?: { level: Extract<Priority, 2> } }',
+    '{ state?: Extract<Status, "archived">; maybe?: Extract<Status, "published" | "draft"> | null; whole?: Status; inner?: { level?: Extract<Priority, 2> } }',
+  ],
+  block: [
+    '{ status: Extract<Status, "published">; kind: "note" } | { status: Status; kind: "memo" } | null',
+    '{ status: Extract<Status, "published">; kind: "note" } | { status: Status; kind: "memo" }',
+    '{ status?: Extract<Status, "published">; kind: "note" } | { status?: Status; kind: "memo" }',
+  ],
 }
 
 /**
- * A field accepting only some of an enum component's cases carries them in an `enum` beside the
- * `$ref`. The codegen types it as the named enum narrowed to those cases, so the type still names
- * the enum, and the Zod schemas and the descriptor's literal values take the same cases.
+ * Core projects a field accepting only some of an enum component's cases as a reference to the
+ * component with those cases in an `enum` beside it, and keeps any keyword the field declares
+ * beside the reference too. The codegen types such a field as the named enum narrowed with
+ * `Extract`, whatever else sits beside the reference, and the Zod schemas and the descriptor's
+ * literal values take the same cases.
  */
 describe('generator contract 49 (a field accepting some of an enum’s cases)', () => {
-  it('reads the document without a warning, and warns past it', () => {
+  it('reads core’s document without a warning, and warns past it', () => {
     expect(MAXIMUM_CONTRACT).toBe(49)
+    expect(doc.info!['x-generator']).toEqual({ contract: 49 })
     expect(checkContract(doc)).toBeUndefined()
     const newer = { ...doc, info: { ...doc.info!, 'x-generator': { contract: 50 } } }
     expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 49')
   })
 
-  it('types a narrowed read attribute as the named enum narrowed, nullable as declared', () => {
-    const read = members('ArticlesAttributes')
-    expect(read).toContain('status: Extract<Status, "draft" | "published"> | null')
-    expect(read).toContain('priority: Extract<Priority, 2> | null')
-    expect(read).toContain('priorities: Extract<Priority, 1>[] | null')
-    expect(read).toContain('level: Status | number | null')
-    expect(read).toContain('reviewStatus: Extract<Status, "published" | "draft"> | null')
-    expect(read.find((line) => line.startsWith('address:'))).toBe(
-      'address: { street: string; city: string | null; state: Extract<Status, "published"> | null } | null',
-    )
-  })
-
-  it('types each write with the narrowing its own schema carries', () => {
-    for (const write of ['ArticlesCreateAttributes', 'ArticlesUpdateAttributes']) {
-      const lines = members(write)
-      expect(lines).toContain('status?: Extract<Status, "draft" | "published">')
-      expect(lines).toContain('priority?: Extract<Priority, 2>')
-      expect(lines).toContain('priorities?: Extract<Priority, 1>[]')
-      expect(lines).toContain('reviewStatus?: Extract<Status, "published" | "draft">')
-      expect(lines.find((line) => line.startsWith('address?:'))).toContain(
-        'state?: Extract<Status, "published">',
+  it('types every field on the read, the create and the update as core narrows it', () => {
+    for (const [field, [onRead, onCreate, onUpdate]] of Object.entries(FIELDS)) {
+      expect(read[field], `read ${field}`).toBe(`${field}: ${onRead}`)
+      expect(create[field], `create ${field}`).toMatch(
+        new RegExp(`^${field}\\??: ${escape(onCreate)}$`),
       )
+      expect(update[field], `update ${field}`).toBe(`${field}?: ${onUpdate}`)
     }
-    expect(members('PeopleAttributes')).toContain('role: Status | null')
-    expect(members('PeopleCreateAttributes')).toContain('role?: Status')
-    expect(members('PeopleUpdateAttributes')).toContain(
-      'role?: Extract<Status, "draft" | "archived">',
-    )
+    expect(new Set(Object.keys(read))).toEqual(new Set(Object.keys(FIELDS)))
   })
 
-  it('keeps the enum alias whole', () => {
+  it('keeps each enum alias whole', () => {
     expect(source).toContain('export type Status = "draft" | "published" | "archived"')
     expect(source).toContain('export type Priority = 1 | 2')
   })
 
-  it('lists only the narrowed cases among the descriptor literal values', () => {
-    const meta = buildDescriptor(doc)['articles']!.relations['tags']!.identifierMeta!
-    expect(meta.fields['state']).toBe('string')
-    expect(meta.values).toEqual({ state: ['published'] })
+  it('lists only the narrowed cases among the descriptor’s literal values', () => {
+    const articles = descriptor['articles']!
+    const tags = articles.relations['tags']!
+    expect(tags.readPivot!.values).toEqual({
+      state: ['published'],
+      weight: [2],
+      whole: ['draft', 'published', 'archived'],
+    })
+    expect(tags.writePivot!.values).toEqual(tags.readPivot!.values)
+    expect(tags.identifierMeta!.values).toEqual({ source: ['draft', 'archived'] })
+    expect(articles.relations['sponsors']!.writePivot!.values).toEqual({
+      tier: ['published', 'draft'],
+      rank: [1],
+    })
+    expect(articles.documentMeta!['fetchMany']!.values).toEqual({ mode: ['draft'] })
+    expect(articles.documentMeta!['fetchOne']!.values).toEqual({
+      mode: ['draft', 'published', 'archived'],
+    })
+    expect(articles.requestMeta!['create']!.values).toEqual({ intent: ['published'] })
+  })
+
+  it('hints an int-backed enum as an integer', () => {
+    const articles = descriptor['articles']!
+    for (const field of ['priority', 'priorityHigh', 'priorityBounded', 'priorityBoundedHigh']) {
+      expect(articles.attributes[field], field).toBe('integer')
+    }
+    expect(articles.relations['tags']!.readPivot!.fields['weight']).toBe('integer')
+    expect(articles.attributes['stage']).toBe('string')
   })
 
   it('validates only the narrowed cases in the Zod schemas', () => {
-    const zod = emitZod(doc, buildDescriptor(doc), () => {})
-    const update = /export const peopleUpdateSchema = [\s\S]*?\n\}\)/.exec(zod)![0]
-    expect(update).toContain('role: z.exactOptional(z.enum(["draft", "archived"]))')
-    const create = /export const peopleCreateSchema = [\s\S]*?\n\}\)/.exec(zod)![0]
-    expect(create).toContain('z.enum(["draft", "published", "archived"])')
-    const articles = /export const articlesUpdateSchema = [\s\S]*?\n\}\)/.exec(zod)![0]
-    expect(articles).toContain('status: z.exactOptional(z.enum(["draft", "published"]))')
-    expect(articles).toContain('priority: z.exactOptional(z.literal(2))')
+    const warnings: string[] = []
+    const zod = emitZod(doc, descriptor, (message) => warnings.push(message))
+    const schema = (name: string) =>
+      new RegExp(`export const ${name} = [\\s\\S]*?\\n\\}\\)`).exec(zod)![0]
+    const createSchema = schema('articlesCreateSchema')
+    const updateSchema = schema('articlesUpdateSchema')
+    for (const write of [createSchema, updateSchema]) {
+      expect(write).toContain('stage: z.exactOptional(z.enum(["published", "draft"]))')
+      expect(write).toContain('minBefore: z.exactOptional(z.enum(["draft", "published"]))')
+      expect(write).toContain('patterned: z.exactOptional(z.literal("draft"))')
+      expect(write).toContain('either: z.exactOptional(z.enum(["draft", "archived"]))')
+      expect(write).toContain('formatted: z.exactOptional(z.enum(["draft", "published"]))')
+      expect(write).toContain(
+        'nullableMin: z.exactOptional(z.enum(["draft", "published"]).nullable())',
+      )
+      expect(write).toContain('priorityBoundedHigh: z.exactOptional(z.literal(2))')
+      expect(write).toContain('keyedStatuses: z.exactOptional(z.array(z.literal("draft")))')
+      expect(write).toContain(
+        'wholeKeywords: z.exactOptional(z.enum(["draft", "published", "archived"]))',
+      )
+    }
+    expect(createSchema).toContain('draftStage: z.literal("draft")')
+    expect(createSchema).toContain('reviewStage: z.enum(["draft", "published", "archived"])')
+    expect(updateSchema).toContain('reviewStage: z.exactOptional(z.literal("archived"))')
+    expect(updateSchema).toContain('priorityLowOnUpdate: z.exactOptional(z.literal(1))')
+    expect(zod).toContain('tier: z.enum(["published", "draft"])')
+    // Each write warns once about the `not` it can't map, and about nothing else.
+    expect(warnings).toEqual([
+      'zod: articlesCreateSchema.denied uses "not", which has no Zod mapping; the schema skips it.',
+      'zod: articlesUpdateSchema.denied uses "not", which has no Zod mapping; the schema skips it.',
+    ])
   })
 
-  it('compiles to a client refusing a case the field excludes', () => {
+  it('compiles to a client refusing a case a field excludes', () => {
     const probes = [
       "const api = createClient({ baseUrl: 'https://api.example' })",
       'export async function probe(): Promise<void> {',
       "  const article = await api.articles.get('a-1')",
-      '  const status: Status | null = article.status',
-      '  if (article.status !== null) {',
-      '    // @ts-expect-error -- the read status is never archived.',
-      "    const archived: typeof article.status = 'archived'",
+      '  const whole: Status | null = article.minBefore',
+      '  if (article.stage !== null) {',
+      '    // @ts-expect-error -- the read stage is never archived.',
+      "    const archived: typeof article.stage = 'archived'",
       '    void archived',
       '  }',
-      "  await api.articles.id('a-1').update({ status: 'draft', priority: 2, priorities: [1] })",
-      "  // @ts-expect-error -- an article's status can't be set to archived.",
-      "  await api.articles.id('a-1').update({ status: 'archived' })",
-      '  // @ts-expect-error -- an article takes priority 2 only.',
-      "  await api.articles.id('a-1').update({ priority: 1 })",
-      '  // @ts-expect-error -- each of the priorities is 1.',
-      "  await api.articles.id('a-1').update({ priorities: [2] })",
-      "  await api.articles.id('a-1').update({ address: { street: 'High St', state: 'published' } })",
-      '  // @ts-expect-error -- the nested state is published only.',
-      "  await api.articles.id('a-1').update({ address: { street: 'High St', state: 'draft' } })",
-      "  const created: PeopleCreateAttributes = { name: 'Ada', role: 'published' }",
-      "  const updated: PeopleUpdateAttributes = { role: 'archived' }",
-      "  // @ts-expect-error -- a person's role can't be updated to published.",
-      "  const refused: PeopleUpdateAttributes = { role: 'published' }",
-      '  void [status, created, updated, refused]',
+      "  await api.articles.id('a-1').update({ stage: 'draft', minBefore: 'published', either: 'archived', priorityBoundedHigh: 2, reviewStage: 'archived' })",
+      "  // @ts-expect-error -- a keyword beside the reference doesn't widen it.",
+      "  await api.articles.id('a-1').update({ minAfter: 'archived' })",
+      '  // @ts-expect-error -- an alternative constraint keeps the narrowing.',
+      "  await api.articles.id('a-1').update({ either: 'published' })",
+      '  // @ts-expect-error -- bounds beside the int enum keep it narrowed to 2.',
+      "  await api.articles.id('a-1').update({ priorityBoundedHigh: 1 })",
+      '  // @ts-expect-error -- the update takes archived only.',
+      "  await api.articles.id('a-1').update({ reviewStage: 'draft' })",
+      '  // @ts-expect-error -- each keyed status is draft.',
+      "  await api.articles.id('a-1').update({ keyedStatuses: ['published'] })",
+      '  // @ts-expect-error -- a history entry is a draft.',
+      "  await api.articles.id('a-1').update({ history: [{ status: 'published' }] })",
+      '  // @ts-expect-error -- the nested level is 2.',
+      "  await api.articles.id('a-1').update({ review: { inner: { level: 1 } } })",
+      "  const pivot: WritePivot<'articles', 'sponsors'> = { tier: 'draft', rank: 1 }",
+      "  // @ts-expect-error -- a sponsor's tier is never archived.",
+      "  const refused: WritePivot<'articles', 'sponsors'> = { tier: 'archived' }",
+      "  const created: ArticlesCreateAttributes = { statusRequired: 'archived', stageRequired: 'draft', reviewStage: 'published', draftStage: 'draft', priorityBounded: 1 }",
+      '  void [whole, pivot, refused, created]',
       '}',
     ]
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })
+
+function escape(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
