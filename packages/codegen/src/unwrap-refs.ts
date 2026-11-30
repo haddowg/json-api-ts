@@ -59,8 +59,9 @@ const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
  * those of the component's cases. It reads as `{ $ref, enum }`, the `enum` cut to the cases the
  * component lists, or as the bare `$ref` when it keeps every case. A `not` refusing some of the
  * cases folds into that `enum`. Keywords that only rule out values, such as `minLength`, `pattern`,
- * `minimum` or another `not`, and an `anyOf` of them, stay beside such a reference without stopping
- * it from reading as one.
+ * `minimum` or another `not`, and an `anyOf`, `oneOf` or `allOf` of them, stay beside such a
+ * reference without stopping it from reading as one. A reference sharing an `allOf` with such
+ * entries reads the same way, the other entries left in an `allOf` beside it.
  */
 export function unwrapRefs(doc: OpenApiDocument): OpenApiDocument {
   let out = unwrapped.get(doc)
@@ -97,6 +98,10 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
     const { type: _type, ...rest } = out
     return narrowed(typed ? rest : out, out['$ref'], schemas)
   }
+  const shared = sharedRef(out, schemas)
+  if (shared !== undefined) {
+    return narrowed(shared, shared['$ref'] as string, schemas)
+  }
   if (nullableTypedRef(out, schemas)) {
     const { type: _type, ...rest } = out
     return rest
@@ -109,6 +114,45 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
   return 'enum' in annotations || refusedCases(annotations) !== undefined
     ? narrowed({ $ref: ref, ...annotations }, ref, schemas)
     : { $ref: ref, ...annotations }
+}
+
+/**
+ * A node whose `allOf` lists a reference to an enum component beside entries that only rule out
+ * values, such as `{ type, allOf: [{ $ref: Status }, { pattern }] }`, read as the reference with
+ * the other entries in an `allOf` beside it. Its own keywords must also only rule out values or
+ * narrow the enum.
+ */
+function sharedRef(
+  node: Record<string, unknown>,
+  schemas: Schemas,
+): Record<string, unknown> | undefined {
+  const allOf = node['allOf']
+  if (!Array.isArray(allOf) || allOf.length < 2 || '$ref' in node) {
+    return undefined
+  }
+  const refs = allOf.map(bareRef)
+  const at = refs.findIndex((ref) => ref !== undefined && enumCases(ref, schemas) !== undefined)
+  const ref = refs[at]
+  if (ref === undefined || refs.filter((entry) => entry !== undefined).length > 1) {
+    return undefined
+  }
+  const others = allOf.filter((_, index) => index !== at)
+  if (!rulesOut('allOf', others)) {
+    return undefined
+  }
+  const { allOf: _allOf, type, ...rest } = node
+  const keeps = Object.entries(rest).every(
+    ([key, value]) => key === 'enum' || annotates(key) || rulesOut(key, value),
+  )
+  const types = typeList(type)
+  if (
+    !keeps ||
+    (type !== undefined &&
+      (types === undefined || types.includes('null') || !agrees(types, ref, schemas)))
+  ) {
+    return undefined
+  }
+  return { $ref: ref, ...rest, allOf: others }
 }
 
 /**
@@ -255,15 +299,17 @@ function narrowedRef(entry: unknown, schemas: Schemas): string | undefined {
 }
 
 /**
- * Whether a keyword only rules out values: one of {@link VALUE_KEYWORDS}, or an `anyOf` whose
- * every branch holds nothing else, as a value that must meet one of several constraints is written.
+ * Whether a keyword only rules out values: one of {@link VALUE_KEYWORDS}, or an `anyOf`, `oneOf`
+ * or `allOf` whose every entry holds nothing else, as a value that must meet one, exactly one or
+ * all of several constraints is written. An entry of an `anyOf` or `oneOf` may list the values
+ * that meet it in an `enum`.
  */
 function rulesOut(key: string, value: unknown): boolean {
   if (VALUE_KEYWORDS.has(key)) {
     return true
   }
   return (
-    key === 'anyOf' &&
+    (key === 'anyOf' || key === 'oneOf' || key === 'allOf') &&
     Array.isArray(value) &&
     value.length > 0 &&
     value.every(
@@ -271,7 +317,12 @@ function rulesOut(key: string, value: unknown): boolean {
         typeof branch === 'object' &&
         branch !== null &&
         Object.keys(branch).length > 0 &&
-        Object.entries(branch).every(([inner, v]) => annotates(inner) || rulesOut(inner, v)),
+        Object.entries(branch).every(
+          ([inner, v]) =>
+            annotates(inner) ||
+            rulesOut(inner, v) ||
+            (key !== 'allOf' && inner === 'enum' && Array.isArray(v)),
+        ),
     )
   )
 }

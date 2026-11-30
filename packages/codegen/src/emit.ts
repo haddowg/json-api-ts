@@ -348,25 +348,30 @@ function tagValue(keyword: string, value: unknown): string {
  * The TSDoc for an attribute: its description, then a tag per constraint the schema declares
  * (`@minLength 1`, `@pattern …`), its `@defaultValue`, any `@example` and `@deprecated`. Each
  * schema states the constraints of the context it describes, so a read member and its create
- * and update counterparts can document different bounds. The keywords are read off the member
- * and any inline `anyOf`/`oneOf` branch; a `$ref`'d component documents itself.
+ * and update counterparts can document different bounds. The keywords are read off the member and
+ * each inline `allOf` entry, all of which apply, so a repeated keyword gets a tag per value. Failing
+ * those, they're read off the first typed inline `anyOf`/`oneOf` branch that has one. A branch with
+ * no type of its own is one of several constraints a value meets at least one of, so it's left out.
+ * A `$ref`'d component documents itself.
  */
 function memberDoc(schema: SchemaObject): string | undefined {
-  const layers = [
-    schema,
-    ...[...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].filter(
-      (branch) => branch.$ref === undefined,
-    ),
-  ]
+  const layers = [schema, ...(schema.allOf ?? []).filter((entry) => entry.$ref === undefined)]
+  const branches = [...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].filter(
+    (branch) => branch.$ref === undefined && branch.type !== undefined,
+  )
   const tags: string[] = []
   for (const keyword of CONSTRAINT_KEYWORDS) {
-    for (const layer of layers) {
-      const value = layer[keyword]
-      if (value === undefined || value === false) {
-        continue
-      }
+    const stated = (layer: SchemaObject): boolean =>
+      layer[keyword] !== undefined && layer[keyword] !== false
+    const values = [
+      ...new Set(
+        (layers.some(stated) ? layers.filter(stated) : branches.filter(stated).slice(0, 1)).map(
+          (layer) => layer[keyword],
+        ),
+      ),
+    ]
+    for (const value of values) {
       tags.push(value === true ? `@${keyword}` : `@${keyword} ${tagValue(keyword, value)}`)
-      break
     }
   }
   if ('default' in schema) {

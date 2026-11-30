@@ -367,15 +367,18 @@ The attribute schemas map to Zod like this:
 | `properties`, `required`, `additionalProperties` | `z.strictObject()` when `additionalProperties` is `false`, `.catchall()` or `z.record()` when it is a schema, and `z.looseObject()` otherwise. A member not in `required` is `z.exactOptional()`. |
 | `minProperties`, `maxProperties` | a refinement on the key count |
 | `oneOf` with a `discriminator` | `z.discriminatedUnion()`, and `.nullable()` for a `null` branch |
-| any other `oneOf`, `anyOf` | `z.union()` |
-| `allOf` | `z.intersection()` |
+| any other `oneOf`, `anyOf` | `z.union()`. An `anyOf` and a `oneOf` side by side are each a union, intersected. |
+| `allOf` | `z.intersection()` of every entry and the node's own keywords |
 | `$ref` | the component, expanded in place |
 
 A keyword not in the table, such as `not` or `patternProperties`, a `format` not
 listed, and a `pattern` JavaScript can't compile are left out of the schema, and the
 codegen warns about each one. Annotations such as `description` and `default` are
 ignored. Zod doesn't make `oneOf` exclusive, so a value that matches two branches
-passes. `$meta` and `$pivot` map from their schemas through the same table, so their
+passes. A branch with no `type` of its own takes its parent's, down through nested `anyOf`,
+`oneOf` and `allOf`, so `{ type: "string", allOf: [{ anyOf: [{ maxLength: 1 }, { enum: ["y"] }] }] }`
+checks the length on a string. Beside a `null` branch the other branches take the parent's type
+without `null`, and the union adds `.nullable()` once. `$meta` and `$pivot` map from their schemas through the same table, so their
 lengths, ranges and narrowed cases are checked too, and an object that doesn't say what
 other members it takes is closed, as the client types it. An older document whose write
 pivot is the read pivot inlined has no schema of its own for it, so `$pivot` there is
@@ -490,6 +493,11 @@ reads it as the cases left: a status that is never `archived` is typed
 `Extract<Status, "draft" | "published">`, and its Zod schema and the descriptor's literal values
 list the same two cases. The descriptor hints an enum whose cases are all integers as `integer`.
 
+A server that applies the same kind of constraint twice writes the second one in an `allOf`
+beside the first, and an enum's `$ref` then sits in that `allOf` too, as in
+`allOf: [{ $ref: Status }, { pattern: "d$" }]`. The field is still typed as the enum, narrowed
+by any `enum` beside it, and its Zod schema intersects the cases with every condition.
+
 Values pass through as the wire carries them: a `date` or `date-time` is an ISO `string`
 and a decimal a `number`, with no coercion, so a result serialises and caches unchanged.
 
@@ -599,7 +607,9 @@ on hover: `@format`, `@pattern`, `@minLength`/`@maxLength`,
 `@minimum`/`@maximum`, `@exclusiveMinimum`/`@exclusiveMaximum`, `@multipleOf`,
 `@minItems`/`@maxItems`, `@uniqueItems`, `@minProperties`/`@maxProperties`, plus
 `@defaultValue`, `@example` and `@deprecated`. An `@example` comes from the schema's `examples`
-list, one tag per value, or from a singular `example`. The tags document the rule; the
+list, one tag per value, or from a singular `example`. A keyword repeated in an `allOf` gets a
+tag per value, such as two `@pattern` tags. The branches of an `anyOf` or `oneOf` of
+constraints, any one of which a value may meet, get no tags. The tags document the rule; the
 client doesn't enforce them (use [validation](validation.md) for that). One
 constraint changes the type: an array with `minItems` of 1 or more is a non-empty
 tuple, `[T, ...T[]]`, on reads and writes alike, so a create can't send an empty

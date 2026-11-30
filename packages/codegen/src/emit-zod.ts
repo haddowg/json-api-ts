@@ -84,21 +84,31 @@ function casesType(cases: readonly unknown[]): string[] {
   return [...types]
 }
 
-/** Whether an `anyOf` holds only branches of {@link VALUE_KEYWORDS}, one of which a value meets. */
-function onlyConstraints(branches: unknown): boolean {
+/**
+ * Whether an `anyOf`, `oneOf` or `allOf` holds only entries of {@link VALUE_KEYWORDS} and further
+ * such combinators, as a value that must meet one, exactly one or all of several constraints is
+ * written. An `anyOf` or `oneOf` entry may list the values that meet it in an `enum`.
+ */
+function onlyConstraints(entries: unknown, keyword: string): boolean {
   return (
-    Array.isArray(branches) &&
-    branches.length > 0 &&
-    branches.every(
-      (branch) =>
-        isSchema(branch as SchemaOrBool) &&
-        Object.keys(branch as object).length > 0 &&
-        Object.keys(branch as object).every(
-          (key) => VALUE_KEYWORDS.has(key) || ANNOTATIONS.has(key),
+    Array.isArray(entries) &&
+    entries.length > 0 &&
+    entries.every(
+      (entry) =>
+        isSchema(entry as SchemaOrBool) &&
+        Object.keys(entry as object).length > 0 &&
+        Object.entries(entry as object).every(
+          ([key, value]) =>
+            VALUE_KEYWORDS.has(key) ||
+            ANNOTATIONS.has(key) ||
+            (keyword !== 'allOf' && key === 'enum' && Array.isArray(value)) ||
+            (COMBINATORS.has(key) && onlyConstraints(value, key)),
         ),
     )
   )
 }
+
+const COMBINATORS = new Set(['anyOf', 'oneOf', 'allOf'])
 
 /** Splits an enum or `const` node into the keywords that rule out some of its values and the rest. */
 function splitValueKeywords(schema: Record<string, unknown>): {
@@ -108,7 +118,7 @@ function splitValueKeywords(schema: Record<string, unknown>): {
   const constraints: Record<string, unknown> = {}
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(schema)) {
-    if (VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))) {
+    if (VALUE_KEYWORDS.has(key) || (COMBINATORS.has(key) && onlyConstraints(value, key))) {
       constraints[key] = value
     } else {
       rest[key] = value
@@ -221,10 +231,13 @@ export class ZodMapper {
       return this.cases(schema, path)
     }
 
-    const branches = schema.anyOf ?? schema.oneOf
+    // An `anyOf` and a `oneOf` side by side both apply, as does each `allOf` entry.
     const combined: string[] = []
-    if (branches !== undefined && branches.length > 0) {
-      combined.push(this.union(schema, branches, path))
+    for (const keyword of ['anyOf', 'oneOf'] as const) {
+      const branches = schema[keyword]
+      if (branches !== undefined && branches.length > 0) {
+        combined.push(this.union(schema, branches, keyword, path))
+      }
     }
     for (const [i, entry] of (schema.allOf ?? []).entries()) {
       combined.push(this.map(this.inherit(schema, entry), `${path}.allOf[${i}]`))
@@ -331,17 +344,17 @@ export class ZodMapper {
     return nullable(`z.intersection(${checks}, ${values})`, isNullable)
   }
 
-  /** A branch with no type of its own takes its parent's, as JSON Schema applies both. */
+  /**
+   * A branch with no type of its own takes its parent's, as JSON Schema applies both, and passes
+   * it on to the entries of its own `anyOf`, `oneOf` or `allOf`.
+   */
   private inherit(parent: SchemaObject, branch: SchemaObject): SchemaObject {
     if (
       parent.type === undefined ||
       branch.type !== undefined ||
       branch.$ref !== undefined ||
       'const' in branch ||
-      branch.enum !== undefined ||
-      branch.anyOf !== undefined ||
-      branch.oneOf !== undefined ||
-      branch.allOf !== undefined
+      branch.enum !== undefined
     ) {
       return branch
     }
@@ -357,17 +370,31 @@ export class ZodMapper {
     )
   }
 
-  /** An `anyOf`/`oneOf`: a discriminated union when every branch carries the discriminator. */
-  private union(parent: SchemaObject, branches: readonly SchemaObject[], path: string): string {
-    const keyword = parent.anyOf !== undefined ? 'anyOf' : 'oneOf'
+  /**
+   * An `anyOf`/`oneOf`: a discriminated union when every branch carries the discriminator. With a
+   * `null` branch the others take the parent's type less `null`, which the union adds once.
+   */
+  private union(
+    parent: SchemaObject,
+    branches: readonly SchemaObject[],
+    keyword: 'anyOf' | 'oneOf',
+    path: string,
+  ): string {
     const isNullable = branches.some(isNullSchema)
     const rest = branches.filter((branch) => !isNullSchema(branch))
     if (rest.length === 0) {
       return 'z.null()'
     }
+    const types = schemaTypes(parent).filter((type) => type !== 'null')
+    const inherited: SchemaObject =
+      isNullable && types.length > 0
+        ? { ...parent, type: types.length === 1 ? types[0]! : types }
+        : parent
     const members = [
       ...new Set(
-        rest.map((branch, i) => this.map(this.inherit(parent, branch), `${path}.${keyword}[${i}]`)),
+        rest.map((branch, i) =>
+          this.map(this.inherit(inherited, branch), `${path}.${keyword}[${i}]`),
+        ),
       ),
     ]
     const discriminator = parent['discriminator'] as { propertyName?: unknown } | undefined
