@@ -7,7 +7,7 @@ import {
   type ApiDescriptor,
   isPolymorphic,
 } from '@haddowg/json-api-client'
-import { discriminate, unionNote } from './portable'
+import { discriminate, narrowCases, unionNote } from './portable'
 import {
   deref,
   isObject,
@@ -38,6 +38,11 @@ export function outputSchema(
     }
     const { $ref: _ref, ...siblings } = value
     const target = outputSchema(doc, resolvePointer(doc, ref), [...stack, ref])
+    const listed = siblings['enum']
+    if (Array.isArray(listed) && Array.isArray(target['enum'])) {
+      const { enum: _enum, ...rest } = siblings
+      return { ...narrowCases(target, listed), ...outputSchema(doc, rest, stack) }
+    }
     return withUnionNote({ ...target, ...outputSchema(doc, siblings, stack) })
   }
   const out: JsonSchema = {}
@@ -62,7 +67,23 @@ export function outputSchema(
       out[key] = member
     }
   }
-  return withUnionNote(out)
+  return withUnionNote(narrowedEnum(out))
+}
+
+/**
+ * An `enum` beside a lone `allOf` holding an enum, as a use of an enum component that accepts
+ * only some of its cases is written, read as that enum narrowed to those cases.
+ */
+function narrowedEnum(schema: JsonSchema): JsonSchema {
+  const listed = schema['enum']
+  const allOf = schema['allOf']
+  const wrapped = Array.isArray(allOf) && allOf.length === 1 ? allOf[0] : undefined
+  if (!Array.isArray(listed) || !isObject(wrapped) || !Array.isArray(wrapped['enum'])) {
+    return schema
+  }
+  const { allOf: _allOf, enum: _enum, ...own } = schema
+  const narrowed = narrowCases(wrapped, listed)
+  return { ...narrowed, ...own, enum: narrowed['enum'] }
 }
 
 /**

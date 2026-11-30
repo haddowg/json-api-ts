@@ -376,6 +376,33 @@ function memberNote(
   )
 }
 
+/**
+ * An enum component narrowed to the cases a use of it lists beside its `$ref`: its `enum` cut to
+ * those of `listed` it holds, its `x-enum-descriptions` kept in step, and the rows of the
+ * generated value table in its description for the dropped cases left out. A model reading the
+ * schema then never sees a case the server refuses there.
+ */
+export function narrowCases(component: JsonSchema, listed: readonly unknown[]): JsonSchema {
+  const cases = Array.isArray(component['enum']) ? (component['enum'] as unknown[]) : []
+  const kept = [...new Set(listed)].filter((value) => cases.includes(value))
+  const out: JsonSchema = { ...component, enum: kept }
+  const notes = component['x-enum-descriptions']
+  if (Array.isArray(notes) && notes.length === cases.length) {
+    out['x-enum-descriptions'] = kept.map((value) => notes[cases.indexOf(value)])
+  }
+  const description = component['description']
+  if (typeof description === 'string') {
+    const dropped = new Set(
+      cases.filter((value) => !kept.includes(value)).map((value) => `| \`${String(value)}\` |`),
+    )
+    const lines = description
+      .split('\n')
+      .filter((line) => ![...dropped].some((row) => line.startsWith(row)))
+    out['description'] = lines.join('\n')
+  }
+  return out
+}
+
 /** Merge an `allOf` into one schema: the members' keywords, then the outer node's own. */
 function mergeAllOf(
   doc: OpenApiDocument,
@@ -384,6 +411,7 @@ function mergeAllOf(
 ): JsonSchema | undefined {
   const members = node['allOf'] as unknown[]
   const merged: JsonSchema = {}
+  let narrowedTo: unknown[] | undefined
   const properties: Record<string, unknown> = {}
   const required = new Set<string>()
   for (const member of members) {
@@ -391,11 +419,19 @@ function mergeAllOf(
     if (resolved === undefined) {
       return undefined
     }
-    const inner = Array.isArray(resolved.node['allOf'])
+    const whole = Array.isArray(resolved.node['allOf'])
       ? mergeAllOf(doc, resolved.node, resolved.stack)
       : resolved.node
-    if (inner === undefined) {
+    if (whole === undefined) {
       return undefined
+    }
+    // An `enum` beside the `allOf` keeps some of the cases of the enum it wraps.
+    const inner =
+      Array.isArray(node['enum']) && Array.isArray(whole['enum'])
+        ? narrowCases(whole, node['enum'] as unknown[])
+        : whole
+    if (inner !== whole) {
+      narrowedTo = inner['enum'] as unknown[]
     }
     Object.assign(properties, isObject(inner['properties']) ? inner['properties'] : {})
     for (const key of Array.isArray(inner['required']) ? (inner['required'] as string[]) : []) {
@@ -405,6 +441,9 @@ function mergeAllOf(
   }
   const { allOf: _allOf, ...own } = node
   Object.assign(merged, own)
+  if (narrowedTo !== undefined) {
+    merged['enum'] = narrowedTo
+  }
   if (Object.keys(properties).length > 0) {
     merged['properties'] = {
       ...properties,
@@ -440,11 +479,15 @@ function follow(
   let node: unknown = value
   let description: string | undefined
   const use: JsonSchema = {}
+  let listed: unknown[] | undefined
   let path = stack
   while (isObject(node) && typeof node['$ref'] === 'string') {
     const ref = node['$ref']
     if (description === undefined && typeof node['description'] === 'string') {
       description = node['description']
+    }
+    if (listed === undefined && Array.isArray(node['enum'])) {
+      listed = node['enum'] as unknown[]
     }
     for (const keyword of USE_KEYWORDS) {
       if (!(keyword in use) && node[keyword] !== undefined) {
@@ -463,8 +506,10 @@ function follow(
   if (!isObject(node)) {
     return undefined
   }
+  const target =
+    listed !== undefined && Array.isArray(node['enum']) ? narrowCases(node, listed) : node
   return {
-    node: { ...node, ...use, ...(description === undefined ? {} : { description }) },
+    node: { ...target, ...use, ...(description === undefined ? {} : { description }) },
     stack: path,
   }
 }
