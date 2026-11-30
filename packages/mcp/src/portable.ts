@@ -267,9 +267,23 @@ function constraintNote(schema: JsonSchema): string | undefined {
     schema['default'] === undefined
       ? undefined
       : `Defaults to ${JSON.stringify(schema['default'])}.`,
-    alternativesNote(schema['anyOf']),
+    alternativesNote(schema['anyOf'], 'at least one'),
+    alternativesNote(schema['oneOf'], 'exactly one'),
+    ...(isConstraints(schema['allOf'], 'allOf')
+      ? schema['allOf'].map((entry) => constraintNote(entry))
+      : []),
   ].filter((note): note is string => note !== undefined)
   return notes.length === 0 ? undefined : notes.join(' ')
+}
+
+/** The values an alternative constraint lists, as a clause such as ``exactly `"x"` ``. */
+function valuesNote(schema: JsonSchema): string | undefined {
+  const values = Array.isArray(schema['enum']) ? (schema['enum'] as unknown[]) : undefined
+  if (values === undefined) {
+    return undefined
+  }
+  const listed = values.map((v) => `\`${JSON.stringify(v)}\``)
+  return listed.length === 1 ? `Exactly ${listed[0]!}.` : `One of ${orList(listed)}.`
 }
 
 /** The keywords that only rule out some values of a type, and a `not` beside them. */
@@ -291,33 +305,47 @@ const VALUE_KEYWORDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * Whether an `anyOf` lists alternative constraints on one value rather than a union of values:
- * each branch holds only keywords that rule out values, as a value that must meet at least one of
- * several constraints is written.
+ * Whether an `anyOf`, `oneOf` or `allOf` lists constraints on one value rather than a union of
+ * values: each entry holds only keywords that rule out values, further such lists, and, in an
+ * `anyOf` or `oneOf`, an `enum` of the values that meet it. That is how a value that must meet at
+ * least one, exactly one or all of several constraints is written.
  */
-function isAlternatives(branches: unknown): branches is JsonSchema[] {
+function isConstraints(entries: unknown, keyword: string): entries is JsonSchema[] {
   return (
-    Array.isArray(branches) &&
-    branches.length > 0 &&
-    branches.every(
-      (branch) =>
-        isObject(branch) &&
-        Object.keys(branch).length > 0 &&
-        Object.keys(branch).every((key) => VALUE_KEYWORDS.has(key) || key === 'description'),
+    Array.isArray(entries) &&
+    entries.length > 0 &&
+    entries.every(
+      (entry) =>
+        isObject(entry) &&
+        Object.keys(entry).length > 0 &&
+        Object.entries(entry).every(
+          ([key, value]) =>
+            VALUE_KEYWORDS.has(key) ||
+            key === 'description' ||
+            (keyword !== 'allOf' && key === 'enum' && Array.isArray(value)) ||
+            ((key === 'anyOf' || key === 'oneOf' || key === 'allOf') && isConstraints(value, key)),
+        ),
     )
   )
 }
 
-/** Alternative constraints as one sentence, such as `Meets at least one of: at least 8 characters; at most 5 characters.` */
-function alternativesNote(branches: unknown): string | undefined {
+/** Whether an `anyOf` or `oneOf` lists alternative constraints on one value. */
+const isAlternatives = (branches: unknown): branches is JsonSchema[] =>
+  isConstraints(branches, 'anyOf')
+
+/**
+ * Alternative constraints as one sentence, such as `Meets at least one of: at least 8
+ * characters; at most 5 characters.`, or `Meets exactly one of: …` for a `oneOf`.
+ */
+function alternativesNote(branches: unknown, quantity: string): string | undefined {
   if (!isAlternatives(branches)) {
     return undefined
   }
   const notes = branches
-    .map((branch) => constraintNote(branch))
-    .filter((note): note is string => note !== undefined)
+    .map((branch) => joinText(valuesNote(branch), constraintNote(branch)))
+    .filter((note) => note !== '')
     .map((note) => `${note.charAt(0).toLowerCase()}${note.slice(1, -1)}`)
-  return notes.length === 0 ? undefined : `Meets at least one of: ${notes.join('; ')}.`
+  return notes.length === 0 ? undefined : `Meets ${quantity} of: ${notes.join('; ')}.`
 }
 
 /** An enum's cases without those a `not: { enum }` beside them refuses. */
@@ -473,13 +501,19 @@ export function narrowCases(component: JsonSchema, listed: readonly unknown[]): 
   return out
 }
 
-/** Merge an `allOf` into one schema: the members' keywords, then the outer node's own. */
+/**
+ * Merge an `allOf` into one schema: the members' keywords, then the outer node's own. A member
+ * that only rules out values stays in an `allOf` beside them, so a keyword it repeats, such as a
+ * second `pattern`, isn't lost.
+ */
 function mergeAllOf(
   doc: OpenApiDocument,
   node: JsonSchema,
   stack: readonly string[],
 ): JsonSchema | undefined {
-  const members = node['allOf'] as unknown[]
+  const all = node['allOf'] as unknown[]
+  const kept = all.filter((member) => isConstraints([member], 'allOf'))
+  const members = all.filter((member) => !kept.includes(member))
   const merged: JsonSchema = {}
   let narrowedTo: unknown[] | undefined
   const properties: Record<string, unknown> = {}
@@ -511,6 +545,9 @@ function mergeAllOf(
   }
   const { allOf: _allOf, ...own } = node
   Object.assign(merged, own)
+  if (kept.length > 0) {
+    merged['allOf'] = kept
+  }
   if (narrowedTo !== undefined) {
     merged['enum'] = narrowedTo
   }
@@ -564,8 +601,10 @@ function follow(
         use[keyword] = node[keyword]
       }
     }
-    if (!('anyOf' in use) && isAlternatives(node['anyOf'])) {
-      use['anyOf'] = node['anyOf']
+    for (const keyword of ['anyOf', 'oneOf', 'allOf']) {
+      if (!(keyword in use) && isConstraints(node[keyword], keyword)) {
+        use[keyword] = node[keyword]
+      }
     }
     if (path.includes(ref)) {
       return undefined
@@ -581,8 +620,10 @@ function follow(
   }
   const target =
     listed !== undefined && Array.isArray(node['enum']) ? narrowCases(node, listed) : node
-  if ('anyOf' in target || 'oneOf' in target) {
-    delete use['anyOf']
+  for (const keyword of ['anyOf', 'oneOf', 'allOf']) {
+    if (keyword in target) {
+      delete use[keyword]
+    }
   }
   return {
     node: { ...target, ...use, ...(description === undefined ? {} : { description }) },
@@ -745,7 +786,7 @@ function describeUnion(
       ),
     }
   })
-  const exclusive = Array.isArray(node['oneOf'])
+  const exclusive = Array.isArray(node['oneOf']) && !isAlternatives(node['oneOf'])
   return {
     schemas,
     description: joinText(description, unionNote(discriminated, objects.length, exclusive)),
@@ -774,7 +815,7 @@ export function toPortable(
   }
   let node = followed.node
   const path = followed.stack
-  if (Array.isArray(node['allOf'])) {
+  if (Array.isArray(node['allOf']) && !isConstraints(node['allOf'], 'allOf')) {
     const merged = mergeAllOf(doc, node, path)
     if (merged === undefined) {
       return jsonText(outerDescription)
@@ -784,11 +825,13 @@ export function toPortable(
   node = withoutRefused(node)
   const description = typeof node['description'] === 'string' ? node['description'] : undefined
 
-  // An `anyOf` of alternative constraints on one value is a note, not a union of values.
-  const branches = (node['oneOf'] ??
-    (isAlternatives(node['anyOf']) ? undefined : node['anyOf'])) as unknown[] | undefined
-  if (Array.isArray(branches)) {
-    const { oneOf: _oneOf, anyOf: _anyOf, ...rest } = node
+  // An `anyOf` or `oneOf` of alternative constraints on one value is a note, not a union of values.
+  const keyword = (['oneOf', 'anyOf'] as const).find(
+    (key) => node[key] !== undefined && !isAlternatives(node[key]),
+  )
+  const branches = keyword === undefined ? undefined : (node[keyword] as unknown[])
+  if (keyword !== undefined && Array.isArray(branches)) {
+    const { [keyword]: _branches, ...rest } = node
     const others = branches.filter((b) => !isNull(b))
     const withNull = others.length < branches.length
     if (others.length === 1) {
