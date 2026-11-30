@@ -166,10 +166,11 @@ await client.bookings.id('bk-1').delete({ meta: { cancellationReason: 'ill' } })
 ```
 
 The client sends `meta` as the request document's top-level `meta` and `$meta` as its
-`data.meta`. Each is typed from what the server declares: a required member makes the options
-argument required, a member the server doesn't declare is a compile error, and an object the
-server opens to undeclared members takes them as typed. A delete declaring its `meta` sends a
-meta-only document, and a delete declaring none takes no options and no body. A type that
+`data.meta`. Each is typed from what the server declares: a required member of the top-level
+`meta` makes the options argument required, a required member of the resource object's `meta`
+makes `$meta` required, a member the server doesn't declare is a compile error, and an object
+the server opens to undeclared members takes them as typed. A delete declaring its `meta` sends
+a meta-only document, and a delete declaring none takes no options and no body. A type that
 declares nothing takes any `meta` and any `$meta` on a create or update, as its documents may
 carry them.
 
