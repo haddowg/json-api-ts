@@ -29,6 +29,7 @@ import {
   type Discriminated,
   discriminate,
   isDeprecated,
+  joinText,
   markDeprecated,
   nullable,
   type PropertyDecoder,
@@ -377,7 +378,7 @@ function filterInput(
     if (typeof param.description === 'string' && schema['description'] === undefined) {
       schema['description'] = param.description
     } else if (typeof param.description === 'string') {
-      schema['description'] = `${param.description} ${String(schema['description'])}`
+      schema['description'] = joinText(param.description, String(schema['description']))
     }
     const addNull = !allowsNull(schema)
     const property = addNull ? nullable(schema) : schema

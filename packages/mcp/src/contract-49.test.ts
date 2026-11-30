@@ -1,85 +1,71 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { modelOf, source } from './test-fixtures'
+import { modelOf } from './test-fixtures'
 
-const { document: witness } = source('contract-witness')
+/**
+ * The codegen's fixture: a document core projected from a server declaring every way a field can
+ * take some of an enum's cases, `Status` (`draft`, `published`, `archived`, the last undescribed)
+ * and the int-backed `Priority` (`1`, `2`), with keywords beside the narrowed references.
+ */
+const doc = JSON.parse(
+  readFileSync(
+    fileURLToPath(
+      new URL('../../codegen/test/fixtures/narrowed-enums.openapi.json', import.meta.url),
+    ),
+    'utf8',
+  ),
+) as OpenApiDocument
 
 type Schema = JsonSchema & {
-  type?: unknown
   properties?: Record<string, Schema>
   items?: Schema
   anyOf?: Schema[]
-  required?: string[]
 }
 
-const schemasOf = (doc: OpenApiDocument) =>
-  (doc as unknown as { components: { schemas: Record<string, Schema> } }).components.schemas
-
-/** A use of an enum component that accepts only `cases`, as the projector writes one. */
-const narrowed = (component: string, type: string, cases: unknown[]): Schema => ({
-  type,
-  enum: cases,
-  allOf: [{ $ref: `#/components/schemas/${component}` }],
-})
-
-/** The same use, nullable, as a read attribute carries it: the `enum` beside a bare `$ref`. */
-const nullable = (node: Schema): Schema => ({
-  type: [node.type, 'null'],
-  anyOf: [{ $ref: (node['allOf'] as Schema[])[0]!['$ref'], enum: node['enum'] }, { type: 'null' }],
-})
-
-/**
- * The pinned witness with fields accepting only some of an enum's cases, stamped 49: the
- * articles `status` everywhere, the integer `priority` and each of its `priorities`, and the
- * people `role` on update only, the last in the reference-beside form.
- */
-function narrowedWitness(): OpenApiDocument {
-  const doc = structuredClone(witness)
-  doc.info!['x-generator']!.contract = 49
-  const schemas = schemasOf(doc)
-  const props = (name: string) => schemas[name]!.properties!
-  const status = narrowed('Status', 'string', ['draft', 'published'])
-  for (const write of ['ArticlesCreateAttributes', 'ArticlesUpdateAttributes']) {
-    props(write)['status'] = { description: 'Publication status.', ...status }
-    props(write)['priority'] = narrowed('Priority', 'integer', [2])
-    props(write)['priorities']!.items = narrowed('Priority', 'integer', [1])
-  }
-  const read = props('ArticlesAttributes')
-  read['status'] = { description: 'Publication status.', ...nullable(status) }
-  read['priority'] = nullable(narrowed('Priority', 'integer', [2]))
-  read['priorities']!.items = narrowed('Priority', 'integer', [1])
-  props('PeopleUpdateAttributes')['role'] = {
-    $ref: '#/components/schemas/Status',
-    enum: ['draft', 'archived'],
-  }
-  return doc
-}
-
-const doc = narrowedWitness()
 const { model } = modelOf(doc)
 
 const toolOf = (name: string) => model.tools.find((entry) => entry.tool.name === name)!.tool
 
-const inputOf = (name: string, member: string): Schema =>
-  (toolOf(name).inputSchema as Schema).properties![member]!
+const inputOf = (name: string): Record<string, Schema> =>
+  (toolOf(name).inputSchema as Schema).properties!
 
 /** The schema an output gives an attribute of the resource it answers with. */
-function outputOf(name: string, type: string, member: string): Schema {
+function outputOf(name: string, member: string): Schema {
   const defs = (toolOf(name).outputSchema as unknown as { $defs: Record<string, Schema> }).$defs
-  return defs[type]!.properties![member]!
+  return defs['articles']!.properties![member]!
 }
 
-const TABLE_HEAD = '| Value | Description |\n| --- | --- |'
+/** Core's value table for `Status`, cut to the rows of `cases`, which keep the component's order. */
+function table(...cases: ('draft' | 'published' | 'archived')[]): string {
+  const rows = {
+    draft: '| `draft` | Not yet visible to readers |',
+    published: '| `published` | Live and public |',
+    archived: '| `archived` |  |',
+  }
+  const kept = Object.entries(rows).filter(([value]) => (cases as string[]).includes(value))
+  return ['| Value | Description |', '| --- | --- |', ...kept.map(([, row]) => row)].join('\n')
+}
+
+/** A narrowed `Status` input, as a write argument takes it. */
+const status = (description: string, cases: unknown[], nullable = true): Schema => ({
+  type: nullable ? ['string', 'null'] : 'string',
+  description,
+  enum: nullable ? [...cases, null] : cases,
+})
 
 /**
- * A field accepting only some of an enum component's cases carries them in an `enum` beside its
- * `$ref`. A tool's input and output schemas list just those cases, with the other cases' rows
- * left out of the enum's value table, so a model never sees a value the API refuses.
+ * Core projects a field accepting only some of an enum component's cases as a reference to the
+ * component with those cases in an `enum` beside it, and keeps any keyword the field declares
+ * beside the reference. A tool's input and output schemas list just those cases, with the other
+ * cases' rows left out of the enum's value table, and keep the keywords: as keywords in an output,
+ * as sentences after the table in an input.
  */
 describe('generator contract 49 (a field accepting some of an enum’s cases)', () => {
-  it('reads the document, and refuses one past it', () => {
+  it('reads core’s document, and refuses one past it', () => {
     expect(MAXIMUM_CONTRACT).toBe(49)
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(49)
     const newer = structuredClone(doc)
@@ -88,70 +74,187 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
   })
 
   it('takes only the narrowed cases as a write argument', () => {
-    for (const write of ['articles_create', 'articles_update']) {
-      expect(inputOf(write, 'status')).toEqual({
-        type: ['string', 'null'],
-        description: 'Publication status.',
-        enum: ['draft', 'published', null],
+    for (const tool of ['articles_create', 'articles_update']) {
+      const input = inputOf(tool)
+      expect(input['stage']).toEqual(status(table('draft', 'published'), ['published', 'draft']))
+      expect(input['stageNullable']).toEqual(status(table('draft'), ['draft']))
+      expect(input['priorityHigh']).toEqual({ type: ['integer', 'null'], enum: [2, null] })
+      expect(input['statuses']).toEqual({
+        type: ['array', 'null'],
+        items: { type: 'string', description: table('published'), enum: ['published'] },
       })
-      expect(inputOf(write, 'priority')).toEqual({ type: ['integer', 'null'], enum: [2, null] })
-      expect(inputOf(write, 'priorities')).toEqual({
+      expect(input['priorities']).toEqual({
         type: ['array', 'null'],
         items: { type: 'integer', enum: [1] },
       })
+      expect(input['history']!.items!.properties!['status']).toEqual(
+        status(table('draft'), ['draft'], false),
+      )
+      expect(input['review']!.properties!['inner']!.properties!['level']!.enum).toContain(2)
+      expect(input['review']!.properties!['inner']!.properties!['level']!.enum).not.toContain(1)
+      expect(input['block']!.anyOf![0]!.properties!['status']!.enum).toContain('published')
+      expect(input['block']!.anyOf![0]!.properties!['status']!.enum).not.toContain('draft')
+      // A whole enum keeps every case and its whole table.
+      expect(input['status']).toEqual(
+        status(table('draft', 'published', 'archived'), ['draft', 'published', 'archived']),
+      )
+      expect(input['priority']).toEqual({ type: ['integer', 'null'], enum: [1, 2, null] })
     }
-    expect(inputOf('people_update', 'role')).toEqual({
-      type: ['string', 'null'],
-      description: `${TABLE_HEAD}\n| \`draft\` | Not yet visible to readers |\n| \`archived\` |  |`,
-      enum: ['draft', 'archived', null],
-    })
-    // Create carries the whole enum.
-    expect(inputOf('people_create', 'role')['enum']).toEqual([
+  })
+
+  it('narrows each write by its own schema', () => {
+    expect(inputOf('articles_create')['reviewStage']!.enum).toEqual([
+      'draft',
+      'published',
+      'archived',
+    ])
+    expect(inputOf('articles_update')['reviewStage']).toEqual(
+      status(table('archived'), ['archived']),
+    )
+    expect(inputOf('articles_create')['draftStage']).toEqual(
+      status(table('draft'), ['draft'], false),
+    )
+    expect(inputOf('articles_update')['draftStage']!.enum).toEqual([
       'draft',
       'published',
       'archived',
       null,
     ])
+    expect(inputOf('articles_update')['priorityLowOnUpdate']).toEqual({
+      type: ['integer', 'null'],
+      enum: [1, null],
+    })
   })
 
-  it('answers with only the narrowed cases in the output schema', () => {
-    const narrowedStatus = {
-      description: `${TABLE_HEAD}\n| \`draft\` | Not yet visible to readers |\n| \`published\` | Live and public |`,
-      enum: ['draft', 'published'],
-      'x-enum-descriptions': ['Not yet visible to readers', 'Live and public'],
-    }
-    for (const tool of ['articles_get', 'articles_update']) {
-      expect(outputOf(tool, 'articles', 'status')).toEqual({
-        description: 'Publication status.',
-        type: ['string', 'null'],
-        anyOf: [narrowedStatus, { type: 'null' }],
+  it('keeps each keyword beside the reference as a sentence after the value table', () => {
+    for (const tool of ['articles_create', 'articles_update']) {
+      const input = inputOf(tool)
+      const minimum = `${table('draft', 'published')}\n\nAt least 2 characters.`
+      expect(input['minBefore']).toEqual(status(minimum, ['draft', 'published']))
+      expect(input['minAfter']).toEqual(input['minBefore'])
+      expect(input['nullableMin']).toEqual(input['minBefore'])
+      expect(input['patterned']).toEqual(
+        status(`${table('draft')}\n\nAt most 9 characters. Matches the pattern \`^[a-z]+$\`.`, [
+          'draft',
+        ]),
+      )
+      expect(input['formatted']).toEqual({
+        ...status(table('draft', 'published'), ['draft', 'published']),
+        format: 'uuid',
       })
-      expect(outputOf(tool, 'articles', 'priority')).toEqual({
+      expect(input['either']).toEqual(
+        status(
+          `${table('draft', 'archived')}\n\nMeets at least one of: at least 8 characters; at most 5 characters.`,
+          ['draft', 'archived'],
+        ),
+      )
+      expect(input['priorityBoundedHigh']).toEqual({
+        type: ['integer', 'null'],
+        description: 'Between 1 and 2.',
+        enum: [2, null],
+      })
+      expect(input['keyedStatuses']!.items).toEqual(
+        status(`${table('draft')}\n\nBetween 2 and 9 characters.`, ['draft'], false),
+      )
+      // A whole enum keeps every case beside its keywords, less the cases a `not` refuses.
+      expect(input['wholeKeywords']).toEqual(
+        status(
+          `${table('draft', 'published', 'archived')}\n\nAt most 9 characters. Matches the pattern \`^[a-z]+$\`.`,
+          ['draft', 'published', 'archived'],
+        ),
+      )
+      expect(input['denied']).toEqual(status(table('draft', 'published'), ['draft', 'published']))
+    }
+  })
+
+  it('narrows a pivot argument and the request meta', () => {
+    const create = inputOf('articles_create')
+    const pivot = create['sponsors']!.items!.properties!['pivot']!
+    expect(pivot.properties!['tier']).toEqual(
+      status(
+        `${table('draft', 'published')}\n\nAt least 2 characters.`,
+        ['published', 'draft'],
+        false,
+      ),
+    )
+    expect(pivot.properties!['rank']).toEqual({ type: ['integer', 'null'], enum: [1, null] })
+    expect(create['meta']!.properties!['intent']).toEqual(
+      status(table('published'), ['published'], false),
+    )
+  })
+
+  it('takes only the narrowed cases as a filter value, the table after the filter’s sentence', () => {
+    const filter = inputOf('articles_list')['filter']!.properties!
+    expect(filter['status']).toEqual(
+      status(`Filter the collection by \`status\`.\n\n${table('draft')}`, ['draft']),
+    )
+    expect(filter['priority']).toEqual({
+      type: ['integer', 'null'],
+      enum: [2, null],
+      description: 'Filter the collection by `priority`.',
+    })
+    expect(filter['stage']).toEqual(
+      status(
+        `Filter the collection by \`stage\`.\n\n${table('draft', 'published')}\n\nAt least 2 characters.`,
+        ['draft', 'published'],
+      ),
+    )
+    expect(filter['anyStatus']!.enum).toEqual(['draft', 'published', 'archived', null])
+  })
+
+  it('answers with only the narrowed cases, keeping the keywords beside them', () => {
+    const descriptions = {
+      draft: 'Not yet visible to readers',
+      published: 'Live and public',
+      archived: '',
+    }
+    const narrowed = (...cases: ('draft' | 'published' | 'archived')[]) => ({
+      description: table(...cases),
+      enum: cases,
+      'x-enum-descriptions': cases.map((value) => descriptions[value]),
+    })
+    for (const tool of ['articles_get', 'articles_list', 'articles_update']) {
+      expect(outputOf(tool, 'stage')).toEqual({
+        type: ['string', 'null'],
+        anyOf: [narrowed('published', 'draft'), { type: 'null' }],
+      })
+      expect(outputOf(tool, 'stageRequired')).toEqual({
+        ...narrowed('draft', 'published'),
+        type: 'string',
+      })
+      expect(outputOf(tool, 'minBefore')).toEqual({
+        type: ['string', 'null'],
+        anyOf: [{ ...narrowed('draft', 'published'), minLength: 2 }, { type: 'null' }],
+      })
+      expect(outputOf(tool, 'either')).toEqual({
+        type: ['string', 'null'],
+        anyOf: [
+          { ...narrowed('draft', 'archived'), anyOf: [{ minLength: 8 }, { maxLength: 5 }] },
+          { type: 'null' },
+        ],
+      })
+      expect(outputOf(tool, 'priorityHigh')).toEqual({
         type: ['integer', 'null'],
         anyOf: [{ enum: [2] }, { type: 'null' }],
       })
-      expect(outputOf(tool, 'articles', 'priorities')).toEqual({
-        type: ['array', 'null'],
-        items: { enum: [1], type: 'integer' },
+      expect(outputOf(tool, 'priorityBoundedHigh')).toEqual({
+        type: ['integer', 'null'],
+        anyOf: [{ enum: [2], minimum: 1, maximum: 2 }, { type: 'null' }],
       })
+      expect(outputOf(tool, 'keyedStatuses').items).toEqual({
+        ...narrowed('draft'),
+        type: 'string',
+        minLength: 2,
+        maxLength: 9,
+      })
+      expect(outputOf(tool, 'review').properties!['state']).toEqual({
+        ...narrowed('archived'),
+        type: 'string',
+      })
+      // A whole enum keeps every case.
+      expect(outputOf(tool, 'status').anyOf![0]!.enum).toEqual(['draft', 'published', 'archived'])
     }
-    // The people read carries the whole enum, narrowed on update only.
-    const role = outputOf('people_get', 'people', 'role')
-    expect(role.anyOf![0]!['enum']).toEqual(['draft', 'published', 'archived'])
-  })
-
-  it('narrows a reference written with its enum beside it in the output', () => {
-    const copy = structuredClone(doc)
-    schemasOf(copy)['PeopleAttributes']!.properties!['role'] = {
-      $ref: '#/components/schemas/Status',
-      enum: ['archived'],
-    }
-    const tool = modelOf(copy).model.tools.find((entry) => entry.tool.name === 'people_get')!.tool
-    const defs = (tool.outputSchema as unknown as { $defs: Record<string, Schema> }).$defs
-    expect(defs['people']!.properties!['role']).toEqual({
-      description: `${TABLE_HEAD}\n| \`archived\` |  |`,
-      enum: ['archived'],
-      'x-enum-descriptions': [''],
-    })
+    const meta = (toolOf('articles_list').outputSchema as Schema).properties!['meta']!
+    expect(meta.properties!['mode']).toEqual({ ...narrowed('draft'), type: 'string' })
   })
 })
