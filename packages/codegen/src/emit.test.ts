@@ -1111,6 +1111,34 @@ describe('unwrapRefs (generator contract 38)', () => {
     })
   })
 
+  it('reads an enum beside a $ref to an enum component as the cases it keeps', () => {
+    const narrowedStatus = { ...ref('Status'), enum: ['draft'] }
+    expect(read({ type: 'string', enum: ['draft'], allOf: [ref('Status')] })).toEqual(
+      narrowedStatus,
+    )
+    expect(read({ ...ref('Status'), type: 'string', enum: ['draft'] })).toEqual(narrowedStatus)
+    expect(read({ type: 'integer', enum: [2], allOf: [ref('Priority')] })).toEqual({
+      ...ref('Priority'),
+      enum: [2],
+    })
+    // Every case listed reads as the bare reference; a value the enum lacks is dropped.
+    expect(read({ type: 'string', enum: ['published', 'draft'], allOf: [ref('Status')] })).toEqual(
+      ref('Status'),
+    )
+    expect(read({ type: 'string', enum: ['draft', 'gone'], allOf: [ref('Status')] })).toEqual(
+      narrowedStatus,
+    )
+    expect(
+      read({
+        type: ['string', 'null'],
+        anyOf: [{ type: 'string', enum: ['draft'], allOf: [ref('Status')] }, NULL],
+      }),
+    ).toEqual({ anyOf: [narrowedStatus, NULL] })
+    // An `enum` beside a reference to a shape that isn't an enum still constrains the value.
+    const shape = { type: 'object', enum: [{}], allOf: [ref('Reviewer')] }
+    expect(read(shape)).toEqual(shape)
+  })
+
   it('keeps a type that disagrees with the component', () => {
     for (const schema of [
       { type: 'string', allOf: [ref('Reviewer')] },

@@ -62,7 +62,7 @@ document with no JSON:API resource types at all, which generates an empty client
 
 The document's `info.x-generator.contract` is a compatibility number the projector
 stamps, which moves only when the document's structure does. This codegen reads
-contracts 24 to 48. An older document is refused, because it describes its error codes in a form
+contracts 24 to 49. An older document is refused, because it describes its error codes in a form
 this codegen no longer reads: generate it with an older codegen release. A document with no
 contract is read as it is, and a newer one generates with a warning that the client may
 miss what the server added. What each server release added is in
@@ -460,6 +460,19 @@ export interface TracksAttributes {
 ```
 
 A nullable enum (`anyOf` of the enum and `null`) becomes `AlbumStatus | null`.
+
+A field that accepts only some of an enum's cases lists them in an `enum` beside the
+`$ref`. The codegen keeps the named alias and narrows it, so the type still points at the
+enum, and a case outside the list doesn't compile:
+
+```ts
+status: Extract<AlbumStatus, "draft" | "released">
+```
+
+The narrowing applies where the document puts it: on one write only, it types that write's
+attributes and leaves the read and the other write with the whole enum. It works the same on
+an integer enum, on a list's items and on a member of a nested object. The Zod schemas and
+the descriptor's literal values read the same narrowed cases.
 
 Values pass through as the wire carries them: a `date` or `date-time` is an ISO `string`
 and a decimal a `number`, with no coercion, so a result serialises and caches unchanged.
