@@ -2391,7 +2391,8 @@ function literalValues(
 }
 
 /**
- * A schema's wire format hint: explicit `format`, else the JSON type, else a ref-enum is `string`.
+ * A schema's wire format hint: explicit `format`, else the JSON type, else a ref-enum takes the
+ * type its cases share, `integer` for an int-backed enum and `string` otherwise.
  * A value of several JSON types, as a `type` list or a `oneOf` of them, has no one hint and is
  * `unknown`, since a `format` there scopes to its string member only. A `$ref` to a named shape
  * (generator contract 32) takes its component's hint.
@@ -2418,7 +2419,10 @@ function formatHint(
     if (target !== undefined && resolved !== undefined && !Array.isArray(resolved.enum)) {
       return formatHint(resolved, schemas, new Set([...seen, target]))
     }
-    return 'string'
+    const cases = (resolved?.enum ?? []).filter((value) => value !== null)
+    return cases.length > 0 && cases.every((value) => Number.isInteger(value))
+      ? 'integer'
+      : 'string'
   }
   // A nullable `$ref` is `anyOf: [{ $ref }, { type: 'null' }]`: hint the value branch.
   const isNullOnly = (branch: SchemaObject): boolean =>
