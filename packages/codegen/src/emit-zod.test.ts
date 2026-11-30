@@ -237,9 +237,30 @@ describe('ZodMapper', () => {
     )
     // Length keywords don't apply to integers, so they check nothing.
     expect(map({ type: 'integer', enum: [1, 2], minLength: 2 }).source).toBe('z.literal([1, 2])')
-    const { source, warnings } = map({ type: 'string', enum: ['ab'], format: 'iban' })
-    expect(source).toBe('z.literal("ab")')
-    expect(warnings).toEqual([])
+    // A number's format checks nothing in Zod either, as on a plain number.
+    expect(map({ type: 'integer', enum: [1, 2], format: 'int32' })).toMatchObject({
+      source: 'z.literal([1, 2])',
+      warnings: [],
+    })
+  })
+
+  it('skips a format with no Zod mapping beside an enum with a warning, inline or referenced', () => {
+    const warning = 'zod: field has format "iban", which has no Zod mapping; the schema skips it.'
+    expect(map({ type: 'string', enum: ['ab'], format: 'iban' })).toMatchObject({
+      source: 'z.literal("ab")',
+      warnings: [warning],
+    })
+    expect(map({ $ref: '#/components/schemas/Status', format: 'iban' })).toMatchObject({
+      source: 'z.enum(["draft", "published"])',
+      warnings: [warning],
+    })
+    expect(
+      map({ $ref: '#/components/schemas/Status', enum: ['draft'], format: 'iban', minLength: 2 }),
+    ).toMatchObject({
+      source: 'z.intersection(z.string().min(2), z.literal("draft"))',
+      warnings: [warning],
+    })
+    expect(map({ type: 'string', const: 'ab', format: 'iban' }).warnings).toEqual([warning])
   })
 
   it('stops at a self-referential $ref with a warning', () => {
