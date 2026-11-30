@@ -52,6 +52,53 @@ const MAPPED = new Set([
   'multipleOf',
 ])
 
+/**
+ * The keywords beside an enum reference that rule out some of its values. An `anyOf` there holds
+ * constraints a value must meet one of.
+ */
+const VALUE_KEYWORDS = new Set([
+  'minLength',
+  'maxLength',
+  'pattern',
+  'format',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+])
+
+/** The JSON type of an enum's cases, read from the cases when the component declares none. */
+function casesType(cases: readonly unknown[]): string[] {
+  const types = new Set(
+    cases
+      .filter((value) => value !== null)
+      .map((value) =>
+        typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'number') : typeof value,
+      ),
+  )
+  if (types.has('number')) {
+    types.delete('integer')
+  }
+  return [...types]
+}
+
+/** Whether an `anyOf` holds only branches of {@link VALUE_KEYWORDS}, one of which a value meets. */
+function onlyConstraints(branches: unknown): boolean {
+  return (
+    Array.isArray(branches) &&
+    branches.length > 0 &&
+    branches.every(
+      (branch) =>
+        isSchema(branch as SchemaOrBool) &&
+        Object.keys(branch as object).length > 0 &&
+        Object.keys(branch as object).every(
+          (key) => VALUE_KEYWORDS.has(key) || ANNOTATIONS.has(key),
+        ),
+    )
+  )
+}
+
 /** The Zod v4 schema each mapped string `format` starts from. */
 const FORMATS: Readonly<Record<string, string>> = {
   email: 'z.email()',
@@ -227,10 +274,44 @@ export class ZodMapper {
           key !== '$ref' && (MAPPED.has(key) || ANNOTATIONS.has(key) || key.startsWith('x-')),
       ),
     )
+    if (Array.isArray(resolved.enum)) {
+      return this.enumReference(resolved, siblings, path)
+    }
     this.expanding.add(target)
     const expression = this.map({ ...resolved, ...siblings }, path)
     this.expanding.delete(target)
     return expression
+  }
+
+  /**
+   * A reference to an enum component: its cases, or the narrowed ones beside it, intersected with
+   * the keywords beside it that rule out values, as a whole schema checks both.
+   */
+  private enumReference(
+    resolved: SchemaObject,
+    siblings: Record<string, unknown>,
+    path: string,
+  ): string {
+    const constraints: Record<string, unknown> = {}
+    const rest: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(siblings)) {
+      if (VALUE_KEYWORDS.has(key) || (key === 'anyOf' && onlyConstraints(value))) {
+        constraints[key] = value
+      } else {
+        rest[key] = value
+      }
+    }
+    const cases = (rest['enum'] ?? resolved.enum) as unknown[]
+    const values = cases.length === 0 ? 'z.never()' : this.map({ ...resolved, ...rest }, path)
+    if (Object.keys(constraints).length === 0) {
+      return values
+    }
+    const type = schemaTypes(resolved).filter((entry) => entry !== 'null')
+    const checks = this.map(
+      { type: type.length > 0 ? type : casesType(cases), ...constraints },
+      path,
+    )
+    return `z.intersection(${checks}, ${values})`
   }
 
   /** A branch with no type of its own takes its parent's, as JSON Schema applies both. */

@@ -477,9 +477,12 @@ the descriptor's literal values read the same narrowed cases.
 A field can also keep keywords beside an enum's `$ref`, such as `minLength`, `pattern`,
 `format`, `minimum` and `maximum`, a `not`, or an `anyOf` of constraints that a value must meet
 at least one of. None of them admits a value the enum doesn't list, so the field is still typed
-as the enum, whole or narrowed. The Zod schema checks the enum's values and skips the keywords,
-as it does beside an inline `enum`. The descriptor hints an enum whose cases are all integers
-as `integer`.
+as the enum, whole or narrowed. The Zod schema intersects the enum's cases with those keywords,
+so a value has to pass both. A `not` holding an `enum` refuses those cases, as a server writes a
+value that mustn't be one of them, and the codegen reads it as the cases left: a status that is
+never `archived` is typed `Extract<Status, "draft" | "published">`, and its Zod schema and the
+descriptor's literal values list the same two cases. The descriptor hints an enum whose cases
+are all integers as `integer`.
 
 Values pass through as the wire carries them: a `date` or `date-time` is an ISO `string`
 and a decimal a `number`, with no coercion, so a result serialises and caches unchanged.

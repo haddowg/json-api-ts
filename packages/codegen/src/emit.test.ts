@@ -1148,9 +1148,9 @@ describe('unwrapRefs (generator contract 38)', () => {
     expect(
       read({ type: 'string', enum: ['draft'], pattern: '^d', allOf: [ref('Status')], anyOf }),
     ).toEqual({ ...ref('Status'), enum: ['draft'], pattern: '^d', anyOf })
-    expect(read({ type: 'string', allOf: [ref('Status')], not: { enum: ['draft'] } })).toEqual({
+    expect(read({ type: 'string', allOf: [ref('Status')], not: { pattern: '^d' } })).toEqual({
       ...ref('Status'),
-      not: { enum: ['draft'] },
+      not: { pattern: '^d' },
     })
     expect(read({ type: 'integer', minimum: 1, maximum: 2, allOf: [ref('Priority')] })).toEqual({
       ...ref('Priority'),
@@ -1167,6 +1167,38 @@ describe('unwrapRefs (generator contract 38)', () => {
     })
     expect(read({ type: ['string', 'null'], anyOf: [{ ...ref('Status'), anyOf }, NULL] })).toEqual({
       anyOf: [{ ...ref('Status'), anyOf }, NULL],
+    })
+  })
+
+  it("reads a not refusing some of an enum reference's cases as the cases left", () => {
+    const denied = { not: { enum: ['draft'], description: 'Never a draft.' } }
+    expect(read({ type: 'string', allOf: [ref('Status')], ...denied })).toEqual({
+      ...ref('Status'),
+      enum: ['published'],
+    })
+    expect(
+      read({ type: 'string', enum: ['published', 'draft'], allOf: [ref('Status')], ...denied }),
+    ).toEqual({ ...ref('Status'), enum: ['published'] })
+    expect(read({ type: 'string', allOf: [ref('Status')], not: { enum: ['archived'] } })).toEqual(
+      ref('Status'),
+    )
+    expect(
+      read({ type: 'string', allOf: [ref('Status')], not: { enum: ['draft', 'published'] } }),
+    ).toEqual({ ...ref('Status'), enum: [] })
+    expect(
+      read({
+        type: ['string', 'null'],
+        anyOf: [{ ...ref('Status'), minLength: 2, ...denied }, NULL],
+      }),
+    ).toEqual({ anyOf: [{ ...ref('Status'), minLength: 2, enum: ['published'] }, NULL] })
+    expect(read({ allOf: [ref('Priority')], type: 'integer', not: { enum: [1] } })).toEqual({
+      ...ref('Priority'),
+      enum: [2],
+    })
+    // A component that isn't an enum keeps its not.
+    expect(read({ ...ref('Reviewer'), not: { enum: ['x'] } })).toEqual({
+      ...ref('Reviewer'),
+      not: { enum: ['x'] },
     })
   })
 

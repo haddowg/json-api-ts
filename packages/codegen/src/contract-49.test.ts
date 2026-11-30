@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
 import { checkContract, MAXIMUM_CONTRACT } from './contract'
 import { emit } from './emit'
@@ -56,6 +57,20 @@ function typecheck(code: string): string[] {
 
 const descriptor = buildDescriptor(doc)
 const source = emit(doc, descriptor)
+
+/** The generated Zod module's input schemas, evaluated against the real zod. */
+function zodSchemas(): Record<string, { create?: z.ZodType; update: z.ZodType }> {
+  const { outputText } = ts.transpileModule(
+    emitZod(doc, descriptor, () => {}),
+    {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    },
+  )
+  const exports: Record<string, unknown> = {}
+  // oxlint-disable-next-line no-new-func -- evaluating generated source against the real zod
+  new Function('require', 'exports', outputText)(() => ({ z }), exports)
+  return exports['inputSchemas'] as Record<string, { create?: z.ZodType; update: z.ZodType }>
+}
 
 /** The members of a generated interface by name, comments left out. */
 function members(name: string): Record<string, string> {
@@ -138,7 +153,12 @@ const FIELDS: Record<string, [read: string, create: string, update: string]> = {
     'Extract<Status, "draft" | "published"> | null',
   ],
   wholeKeywords: ['Status | null', 'Status', 'Status'],
-  denied: ['Status | null', 'Status', 'Status'],
+  // A `not` refusing some cases leaves the rest.
+  denied: [
+    'Extract<Status, "draft" | "published"> | null',
+    'Extract<Status, "draft" | "published">',
+    'Extract<Status, "draft" | "published">',
+  ],
   nullableMinWhole: ['Status | null', 'Status | null', 'Status | null'],
   // Int-backed.
   priorityHigh: ['Extract<Priority, 2> | null', 'Extract<Priority, 2>', 'Extract<Priority, 2>'],
@@ -242,38 +262,65 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     expect(articles.attributes['stage']).toBe('string')
   })
 
-  it('validates only the narrowed cases in the Zod schemas', () => {
+  it('validates the narrowed cases and the keywords beside them in the Zod schemas', () => {
     const warnings: string[] = []
     const zod = emitZod(doc, descriptor, (message) => warnings.push(message))
     const schema = (name: string) =>
       new RegExp(`export const ${name} = [\\s\\S]*?\\n\\}\\)`).exec(zod)![0]
     const createSchema = schema('articlesCreateSchema')
     const updateSchema = schema('articlesUpdateSchema')
+    const between = 'z.int().gte(1).lte(2)'
+    const lowerWord = 'z.string().max(9).regex(new RegExp("^[a-z]+$", \'u\'))'
     for (const write of [createSchema, updateSchema]) {
       expect(write).toContain('stage: z.exactOptional(z.enum(["published", "draft"]))')
-      expect(write).toContain('minBefore: z.exactOptional(z.enum(["draft", "published"]))')
-      expect(write).toContain('patterned: z.exactOptional(z.literal("draft"))')
-      expect(write).toContain('either: z.exactOptional(z.enum(["draft", "archived"]))')
-      expect(write).toContain('formatted: z.exactOptional(z.enum(["draft", "published"]))')
       expect(write).toContain(
-        'nullableMin: z.exactOptional(z.enum(["draft", "published"]).nullable())',
+        'minBefore: z.exactOptional(z.intersection(z.string().min(2), z.enum(["draft", "published"])))',
       )
-      expect(write).toContain('priorityBoundedHigh: z.exactOptional(z.literal(2))')
-      expect(write).toContain('keyedStatuses: z.exactOptional(z.array(z.literal("draft")))')
       expect(write).toContain(
-        'wholeKeywords: z.exactOptional(z.enum(["draft", "published", "archived"]))',
+        `patterned: z.exactOptional(z.intersection(${lowerWord}, z.literal("draft")))`,
       )
+      expect(write).toContain(
+        'either: z.exactOptional(z.intersection(z.union([z.string().min(8), z.string().max(5)]), z.enum(["draft", "archived"])))',
+      )
+      expect(write).toContain(
+        'formatted: z.exactOptional(z.intersection(z.uuid(), z.enum(["draft", "published"])))',
+      )
+      expect(write).toContain(
+        'nullableMin: z.exactOptional(z.intersection(z.string().min(2), z.enum(["draft", "published"])).nullable())',
+      )
+      expect(write).toContain(
+        `priorityBoundedHigh: z.exactOptional(z.intersection(${between}, z.literal(2)))`,
+      )
+      expect(write).toContain(
+        'keyedStatuses: z.exactOptional(z.array(z.intersection(z.string().min(2).max(9), z.literal("draft"))))',
+      )
+      expect(write).toContain(
+        `wholeKeywords: z.exactOptional(z.intersection(${lowerWord}, z.enum(["draft", "published", "archived"])))`,
+      )
+      expect(write).toContain('denied: z.exactOptional(z.enum(["draft", "published"]))')
     }
+    expect(createSchema).toContain(`priorityBounded: z.intersection(${between}, z.literal([1, 2]))`)
     expect(createSchema).toContain('draftStage: z.literal("draft")')
     expect(createSchema).toContain('reviewStage: z.enum(["draft", "published", "archived"])')
     expect(updateSchema).toContain('reviewStage: z.exactOptional(z.literal("archived"))')
     expect(updateSchema).toContain('priorityLowOnUpdate: z.exactOptional(z.literal(1))')
     expect(zod).toContain('tier: z.enum(["published", "draft"])')
-    // Each write warns once about the `not` it can't map, and about nothing else.
-    expect(warnings).toEqual([
-      'zod: articlesCreateSchema.denied uses "not", which has no Zod mapping; the schema skips it.',
-      'zod: articlesUpdateSchema.denied uses "not", which has no Zod mapping; the schema skips it.',
-    ])
+    expect(warnings).toEqual([])
+  })
+
+  it('refuses in Zod what a keyword beside the reference refuses', () => {
+    const update = zodSchemas()['articles']!.update
+    const accepts = (attributes: Record<string, unknown>) => update.safeParse(attributes).success
+    expect(accepts({ minBefore: 'draft', wholeKeywords: 'archived', priorityBounded: 2 })).toBe(
+      true,
+    )
+    expect(accepts({ denied: 'published' })).toBe(true)
+    expect(accepts({ denied: 'archived' })).toBe(false)
+    expect(accepts({ either: 'draft', nullableMin: null })).toBe(true)
+    // No case of Status is a uuid, so the field takes none of them.
+    expect(accepts({ formatted: 'draft' })).toBe(false)
+    expect(accepts({ priorityBoundedHigh: 2 })).toBe(true)
+    expect(accepts({ priorityBoundedHigh: 1 })).toBe(false)
   })
 
   it('compiles to a client refusing a case a field excludes', () => {
@@ -294,6 +341,15 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
       "  await api.articles.id('a-1').update({ either: 'published' })",
       '  // @ts-expect-error -- bounds beside the int enum keep it narrowed to 2.',
       "  await api.articles.id('a-1').update({ priorityBoundedHigh: 1 })",
+      "  await api.articles.id('a-1').update({ denied: 'published' })",
+      '  // @ts-expect-error -- the not beside the reference refuses archived.',
+      "  await api.articles.id('a-1').update({ denied: 'archived' })",
+      '  if (article.denied !== null) {',
+      '    // @ts-expect-error -- the read denied is never archived.',
+      "    const refusedCase: typeof article.denied = 'archived'",
+      '    const named: Status = article.denied',
+      '    void [refusedCase, named]',
+      '  }',
       '  // @ts-expect-error -- the update takes archived only.',
       "  await api.articles.id('a-1').update({ reviewStage: 'draft' })",
       '  // @ts-expect-error -- each keyed status is draft.',

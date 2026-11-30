@@ -57,9 +57,10 @@ const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
  *
  * A reference to an enum component may carry an `enum` beside it, which narrows the value to
  * those of the component's cases. It reads as `{ $ref, enum }`, the `enum` cut to the cases the
- * component lists, or as the bare `$ref` when it keeps every case. Keywords that only rule out
- * values, such as `minLength`, `pattern`, `minimum` or `not`, and an `anyOf` of them, stay beside
- * such a reference without stopping it from reading as one.
+ * component lists, or as the bare `$ref` when it keeps every case. A `not` refusing some of the
+ * cases folds into that `enum`. Keywords that only rule out values, such as `minLength`, `pattern`,
+ * `minimum` or another `not`, and an `anyOf` of them, stay beside such a reference without stopping
+ * it from reading as one.
  */
 export function unwrapRefs(doc: OpenApiDocument): OpenApiDocument {
   let out = unwrapped.get(doc)
@@ -85,7 +86,11 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
   for (const [key, value] of Object.entries(node)) {
     out[key] = unwrapNode(value, schemas)
   }
-  if (typeof out['$ref'] === 'string' && 'enum' in out) {
+  if (
+    typeof out['$ref'] === 'string' &&
+    ('enum' in out ||
+      (refusedCases(out) !== undefined && enumCases(out['$ref'], schemas) !== undefined))
+  ) {
     const types = typeList(out['type'])
     const typed =
       types !== undefined && !types.includes('null') && agrees(types, out['$ref'], schemas)
@@ -101,14 +106,15 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
     return out
   }
   const { allOf: _allOf, type: _type, ...annotations } = out
-  return 'enum' in annotations
+  return 'enum' in annotations || refusedCases(annotations) !== undefined
     ? narrowed({ $ref: ref, ...annotations }, ref, schemas)
     : { $ref: ref, ...annotations }
 }
 
 /**
- * A reference whose sibling `enum` narrows an enum component: the `enum` cut to the values the
- * component lists, in the sibling's order, or dropped when it keeps every one of them.
+ * A reference whose sibling `enum` or `not: { enum }` narrows an enum component: the `enum` cut to
+ * the values the component lists less those the `not` refuses, in the sibling's order, or dropped
+ * when it keeps every one of them.
  */
 function narrowed(
   node: Record<string, unknown>,
@@ -116,13 +122,34 @@ function narrowed(
   schemas: Schemas,
 ): Record<string, unknown> {
   const cases = enumCases(ref, schemas)
-  const listed = node['enum']
+  const refused = refusedCases(node)
+  const listed = node['enum'] ?? (refused === undefined ? undefined : cases)
   if (cases === undefined || !Array.isArray(listed)) {
     return node
   }
-  const kept = [...new Set(listed)].filter((value) => cases.includes(value))
+  const kept = [...new Set(listed)].filter(
+    (value) => cases.includes(value) && !(refused ?? []).includes(value),
+  )
   const { enum: _enum, ...rest } = node
+  if (refused !== undefined) {
+    delete rest['not']
+  }
   return cases.every((value) => kept.includes(value)) ? rest : { ...rest, enum: kept }
+}
+
+/**
+ * The cases a `not` holding only an `enum` refuses, as core writes a value that mustn't be one of
+ * them. Beside an enum reference they read as the reference narrowed to the cases left.
+ */
+function refusedCases(node: Record<string, unknown>): unknown[] | undefined {
+  const not = node['not']
+  if (typeof not !== 'object' || not === null) {
+    return undefined
+  }
+  const { enum: refused, ...rest } = not as Record<string, unknown>
+  return Array.isArray(refused) && Object.keys(rest).every((key) => ANNOTATIONS.has(key))
+    ? refused
+    : undefined
 }
 
 /** The cases of the enum component a local `$ref` names, or undefined when it names no enum. */
