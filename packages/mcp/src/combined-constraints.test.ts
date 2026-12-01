@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { modelOf } from './test-fixtures'
+import { fixture, modelOf } from './test-fixtures'
 
 /**
  * The codegen's fixture: a document core projected from a server whose fields repeat a
  * constraint, written as an `allOf` beside the first, an `anyOf` beside a `oneOf`, and the
  * `Status` enum (`draft`, `published`, `archived`, the last undescribed) referenced from an
- * `allOf` it shares with the other conditions.
+ * `allOf` it shares with the other conditions. The pinned witness carries two fractional
+ * `multipleOf`, `Status` beside two patterns, and two `atLeastOneOf` on a nullable field.
  */
 const doc = JSON.parse(
   readFileSync(
@@ -23,8 +24,8 @@ type Schema = JsonSchema & { properties?: Record<string, Schema> }
 
 const { model } = modelOf(doc)
 
-const inputOf = (name: string): Record<string, Schema> =>
-  (model.tools.find((entry) => entry.tool.name === name)!.tool.inputSchema as Schema).properties!
+const inputOf = (name: string, from = model): Record<string, Schema> =>
+  (from.tools.find((entry) => entry.tool.name === name)!.tool.inputSchema as Schema).properties!
 
 /** Core's value table for `Status`, cut to the rows of `cases`. */
 function table(...cases: ('draft' | 'published' | 'archived')[]): string {
@@ -51,7 +52,6 @@ const CREATE: Record<string, Schema> = {
     description:
       'At least 1 characters. Meets at least one of: at most 4 characters; exactly `"zzzzz"`. Meets exactly one of: at least 3 characters; exactly `"x"`.',
   },
-  nullableAlternatives: { type: ['string', 'null'], description: `${fives} ${ones}` },
   twoPatterns: {
     type: 'string',
     description: 'At least 1 characters. Matches the pattern `^a`. Matches the pattern `z$`.',
@@ -60,16 +60,10 @@ const CREATE: Record<string, Schema> = {
     type: ['string', 'null'],
     description: 'Matches the pattern `^a`. Matches the pattern `z$`.',
   },
-  twoMultiples: { type: 'number', description: 'A multiple of 0.5. A multiple of 0.3.' },
   integerMultiples: { type: 'integer', description: 'A multiple of 12.' },
   plainStatus: {
     type: 'string',
     description: `${table(...ALL)}\n\nMatches the pattern \`^[a-z]\`.`,
-    enum: [...ALL],
-  },
-  patternedStatus: {
-    type: 'string',
-    description: `${table(...ALL)}\n\n${patterns}`,
     enum: [...ALL],
   },
   alternativeStatus: {
@@ -131,6 +125,38 @@ describe('combined constraints in tool inputs', () => {
             ...(Array.isArray(schema['enum']) ? { enum: [...schema['enum'], null] } : {}),
           }
       expect(input[field], field).toEqual(nullable)
+    }
+  })
+})
+
+/**
+ * Core's witness repeats a constraint on `weight`, `stage` and `reference`. Each is optional on
+ * both writes, so each input takes `null` as an omitted value.
+ */
+describe('combined constraints in the pinned witness’s tool inputs', () => {
+  const witness = fixture('contract-witness').model
+
+  /** Each field's input on both writes. */
+  const INPUTS: Record<string, Schema> = {
+    weight: { type: ['number', 'null'], description: 'A multiple of 0.5. A multiple of 0.2.' },
+    stage: {
+      type: ['string', 'null'],
+      description: `${table(...ALL)}\n\nMatches the pattern \`^[a-z]\`. Matches the pattern \`[a-z]$\`.`,
+      enum: [...ALL, null],
+    },
+    reference: {
+      type: ['string', 'null'],
+      description:
+        'Matches the pattern `^[A-Z]`. Meets at least one of: at least 4 characters; exactly `"none"`. Matches the pattern `[0-9]$`. Meets at least one of: at most 8 characters; exactly `"unassigned"`.',
+    },
+  }
+
+  it('keeps the enum and states every condition on both writes', () => {
+    for (const tool of ['articles_create', 'articles_update']) {
+      const input = inputOf(tool, witness)
+      for (const [field, schema] of Object.entries(INPUTS)) {
+        expect(input[field], `${field} on ${tool}`).toEqual(schema)
+      }
     }
   })
 })
