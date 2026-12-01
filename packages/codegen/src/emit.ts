@@ -3,6 +3,7 @@ import {
   type ApiDescriptor,
   type AtomicDescriptor,
   HANDLE_RESERVED,
+  type PivotDescriptor,
   type ResourceDescriptor,
 } from '@haddowg/json-api-client'
 import {
@@ -247,12 +248,20 @@ function pivotNames(type: string, spec: ResourceDescriptor): RelationPivotNames[
     if (rel.pivotRendered === true && readRequired.some((f) => !writeRequired.includes(f))) {
       names.pending = `${stem}PendingPivot`
     }
-    if (rel.writePivot !== undefined || rel.pivotFields !== undefined) {
+    if (
+      (rel.writePivot !== undefined && takesAnyMember(rel.writePivot)) ||
+      rel.pivotFields !== undefined
+    ) {
       names.write = `${stem}WritePivot`
     }
     out.push({ type, relation, names })
   }
   return out
+}
+
+/** Whether a pivot descriptor takes some member: a field, or members it is open to. */
+function takesAnyMember(pivot: PivotDescriptor): boolean {
+  return Object.keys(pivot.fields).length > 0 || pivot.additional !== undefined
 }
 
 /** Names the generated module declares or imports, which an enum or named shape must not take. */
