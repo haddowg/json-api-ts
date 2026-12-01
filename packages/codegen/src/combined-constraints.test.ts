@@ -10,14 +10,17 @@ import { buildDescriptor } from './build-descriptor'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument } from './openapi'
+import { documentPath } from '../test/documents'
 
 /**
  * A document core projected from a server whose fields repeat a constraint: two `atLeastOneOf`,
- * an `anyOf` beside a `oneOf`, both on a nullable field, two patterns, two fractional
- * `multipleOf`, and the `Status` enum (`draft`, `published`, `archived`) referenced beside a second
- * pattern, a second `atLeastOneOf`, a nullable read and an `in()` narrowing, plus list items and a
- * nested object doing the same. Core writes a repeated keyword in an `allOf` beside the first, and
- * an enum reference sharing that `allOf` with the other conditions.
+ * an `anyOf` beside a `oneOf`, two patterns on a field and on a nullable one, an integer
+ * `multipleOf`, and the `Status` enum (`draft`, `published`, `archived`) referenced beside a
+ * pattern, a second `atLeastOneOf`, a nullable read and write and an `in()` narrowing, plus list
+ * items and a nested object doing the same. Core writes a repeated keyword in an `allOf` beside
+ * the first, and an enum reference sharing that `allOf` with the other conditions. The pinned
+ * witness carries the rest: two fractional `multipleOf`, `Status` beside a second pattern, and
+ * two `atLeastOneOf` on a nullable field.
  */
 const doc = JSON.parse(
   readFileSync(
@@ -62,8 +65,8 @@ const warnings: string[] = []
 const zodSource = emitZod(doc, descriptor, (message) => warnings.push(message))
 
 /** The generated Zod module's input schemas, evaluated against the real zod. */
-function zodSchemas(): { create: z.ZodType; update: z.ZodType } {
-  const { outputText } = ts.transpileModule(zodSource, {
+function zodSchemas(module = zodSource): { create: z.ZodType; update: z.ZodType } {
+  const { outputText } = ts.transpileModule(module, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   })
   const exports: Record<string, unknown> = {}
@@ -77,8 +80,8 @@ function zodSchemas(): { create: z.ZodType; update: z.ZodType } {
 }
 
 /** The members of a generated interface by name, each with the TSDoc above it. */
-function members(name: string): Record<string, { type: string; doc: string }> {
-  const body = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(source)
+function members(name: string, code = source): Record<string, { type: string; doc: string }> {
+  const body = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(code)
   expect(body, name).not.toBeNull()
   const out: Record<string, { type: string; doc: string }> = {}
   let comment: string[] = []
@@ -103,14 +106,11 @@ const TYPES: Record<string, [read: string, create: string, update: string]> = {
   oneAlternative: ['string', 'string', 'string'],
   twoAlternatives: ['string', 'string', 'string'],
   twoShapes: ['string', 'string', 'string'],
-  nullableAlternatives: ['string | null', 'string | null', 'string | null'],
   twoPatterns: ['string', 'string', 'string'],
   nullablePatterns: ['string | null', 'string | null', 'string | null'],
-  twoMultiples: ['number', 'number', 'number'],
   integerMultiples: ['number', 'number', 'number'],
   plainStatus: ['Status', 'Status', 'Status'],
   // An enum reference sharing its allOf with another condition stays the enum.
-  patternedStatus: ['Status', 'Status', 'Status'],
   alternativeStatus: ['Status', 'Status', 'Status'],
   nullableStatus: ['Status | null', 'Status | null', 'Status | null'],
   narrowedStatus: [
@@ -128,10 +128,8 @@ const VALID = {
   twoAlternatives: 'x',
   twoShapes: 'zzzzz',
   twoPatterns: 'abz',
-  twoMultiples: 1.5,
   integerMultiples: 24,
   plainStatus: 'draft',
-  patternedStatus: 'archived',
   alternativeStatus: 'draft',
   narrowedStatus: 'archived',
   words: ['az'],
@@ -146,14 +144,10 @@ const CHECKS: Record<string, { accepts: unknown[]; refuses: unknown[] }> = {
   // At most four characters or zzzzz, and exactly one of at least three characters or x. No
   // value meets both, and ab meets neither.
   twoShapes: { accepts: ['zzzzz', 'abc', 'x'], refuses: ['abcde', 'ab'] },
-  nullableAlternatives: { accepts: ['x', null], refuses: ['fives', 'y', 'anything'] },
   twoPatterns: { accepts: ['abz'], refuses: ['ab', 'bz'] },
   nullablePatterns: { accepts: ['az', null], refuses: ['a', 'z'] },
-  twoMultiples: { accepts: [1.5, 3], refuses: [0.5, 0.3, 1] },
   integerMultiples: { accepts: [12, 24], refuses: [4, 6] },
   plainStatus: { accepts: ['archived'], refuses: ['other'] },
-  // A Status starting with a lower-case letter and ending in d.
-  patternedStatus: { accepts: ['archived', 'published'], refuses: ['draft', 'abcd'] },
   // At least six characters or draft, at most five characters or archived, and a Status.
   alternativeStatus: { accepts: ['draft', 'archived'], refuses: ['published', 'abcdef'] },
   nullableStatus: { accepts: ['archived', null], refuses: ['draft', 'abcd'] },
@@ -180,8 +174,6 @@ describe('combined constraints', () => {
       create[field]!.doc.split('\n').flatMap((line) => /@\w+ .*?(?= \*\/|$)/.exec(line) ?? [])
     expect(tags('twoPatterns')).toEqual(['@pattern `^a`', '@pattern `z$`', '@minLength 1'])
     expect(tags('nullablePatterns')).toEqual(['@pattern `^a`', '@pattern `z$`'])
-    expect(tags('patternedStatus')).toEqual(['@pattern `^[a-z]`', '@pattern `d$`'])
-    expect(tags('twoMultiples')).toEqual(['@multipleOf 0.5', '@multipleOf 0.3'])
     // A length an alternative constraint names isn't one the value must meet.
     expect(tags('alternativeStatus')).toEqual([])
     expect(tags('twoShapes')).toEqual(['@minLength 1'])
@@ -204,12 +196,6 @@ describe('combined constraints', () => {
       'twoShapes: z.intersection(z.intersection(z.string().min(1), z.union([z.string().max(4), z.literal("zzzzz")])), exactlyOne(z.string().min(3), z.literal("x"))),',
     )
     expect(createSchema).toContain(
-      `nullableAlternatives: z.exactOptional(z.intersection(${fives}, ${ones}).nullable()),`,
-    )
-    expect(createSchema).toContain(
-      `patternedStatus: z.intersection(z.intersection(${lower}, ${endsD}), ${status}),`,
-    )
-    expect(createSchema).toContain(
       `alternativeStatus: z.intersection(z.intersection(z.union([z.string().min(6), z.literal("draft")]), z.union([z.string().max(5), z.literal("archived")])), ${status}),`,
     )
     expect(createSchema).toContain(
@@ -217,9 +203,6 @@ describe('combined constraints', () => {
     )
     expect(createSchema).toContain(
       `narrowedStatus: z.intersection(z.intersection(${lower}, ${endsD}), z.enum(["draft", "archived"])),`,
-    )
-    expect(createSchema).toContain(
-      'twoMultiples: z.intersection(z.number().multipleOf(0.5), z.number().multipleOf(0.3)),',
     )
   })
 
@@ -260,11 +243,11 @@ describe('combined constraints', () => {
       "const api = createClient({ baseUrl: 'https://api.example' })",
       'export async function probe(): Promise<void> {',
       "  const article = await api.articles.get('a-1')",
-      '  const statuses: Status[] = [article.patternedStatus, article.alternativeStatus]',
+      '  const statuses: Status[] = [article.plainStatus, article.alternativeStatus]',
       '  const nullable: Status | null = article.nullableStatus',
-      "  await api.articles.id('a-1').update({ patternedStatus: 'draft', alternativeStatus: 'archived', nullableStatus: null, narrowedStatus: 'draft' })",
-      '  // @ts-expect-error -- a second pattern beside the enum keeps it the enum.',
-      "  await api.articles.id('a-1').update({ patternedStatus: 'other' })",
+      "  await api.articles.id('a-1').update({ plainStatus: 'draft', alternativeStatus: 'archived', nullableStatus: null, narrowedStatus: 'draft' })",
+      '  // @ts-expect-error -- a pattern beside the enum keeps it the enum.',
+      "  await api.articles.id('a-1').update({ plainStatus: 'other' })",
       '  // @ts-expect-error -- an alternative constraint beside the enum keeps it the enum.',
       "  await api.articles.id('a-1').update({ alternativeStatus: 'other' })",
       '  // @ts-expect-error -- the nullable read is still the enum.',
@@ -275,5 +258,119 @@ describe('combined constraints', () => {
       '}',
     ]
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
+  })
+})
+
+/**
+ * Core's witness repeats a constraint on three of its article fields: `weight` takes two
+ * fractional `multipleOf`, `stage` references `Status` beside two patterns and reads nullable, and
+ * the nullable `reference` takes a pattern beside two `atLeastOneOf` and a second pattern.
+ */
+describe('combined constraints in the pinned witness', () => {
+  const witness = JSON.parse(
+    readFileSync(documentPath('contract-witness.json'), 'utf8'),
+  ) as OpenApiDocument
+  const witnessDescriptor = buildDescriptor(witness)
+  const witnessSource = emit(witness, witnessDescriptor)
+  const witnessWarnings: string[] = []
+  const witnessZod = emitZod(witness, witnessDescriptor, (message) => witnessWarnings.push(message))
+  const onRead = members('ArticlesAttributes', witnessSource)
+  const writes = {
+    create: members('ArticlesCreateAttributes', witnessSource),
+    update: members('ArticlesUpdateAttributes', witnessSource),
+  }
+
+  /** Each field's type on the read and on both writes. */
+  const WITNESS_TYPES: Record<string, [read: string, write: string]> = {
+    weight: ['number | null', 'number'],
+    stage: ['Status | null', 'Status'],
+    reference: ['string | null', 'string | null'],
+  }
+
+  /** Values each field takes on an update, and values it refuses. */
+  const WITNESS_CHECKS: Record<string, { accepts: unknown[]; refuses: unknown[] }> = {
+    // A multiple of 0.5 and of 0.2.
+    weight: { accepts: [1, 3], refuses: [1.5, 0.4, null] },
+    // Every Status starts and ends with a lower-case letter, and the write isn't nullable.
+    stage: { accepts: ['draft', 'published', 'archived'], refuses: ['other', null] },
+    // An upper-case start and a digit at the end, at least four characters or none, and at most
+    // eight or unassigned.
+    reference: {
+      accepts: ['AB12', 'ABCDEFG1', null],
+      refuses: ['ab12', 'AB1', 'ABCDEFGH1', 'ABCD'],
+    },
+  }
+
+  it('types each field on the read and both writes', () => {
+    for (const [field, [readType, write]] of Object.entries(WITNESS_TYPES)) {
+      expect(onRead[field]?.type, `${field} on read`).toBe(readType)
+      expect(writes.create[field]?.type, `${field} on create`).toBe(write)
+      expect(writes.update[field]?.type, `${field} on update`).toBe(write)
+    }
+  })
+
+  it('tags every repeated keyword on the writes, and none of the alternatives', () => {
+    for (const write of Object.values(writes)) {
+      const tags = (field: string) =>
+        write[field]!.doc.split('\n').flatMap((line) => /@\w+ .*?(?= \*\/|$)/.exec(line) ?? [])
+      expect(tags('weight')).toEqual(['@multipleOf 0.5', '@multipleOf 0.2'])
+      expect(tags('stage')).toEqual(['@pattern `^[a-z]`', '@pattern `[a-z]$`'])
+      expect(tags('reference')).toEqual(['@pattern `^[A-Z]`'])
+    }
+  })
+
+  it('maps every condition into the Zod schemas', () => {
+    expect(witnessWarnings).toEqual([])
+    const upper = 'z.string().regex(new RegExp("^[A-Z]", \'u\'))'
+    const digit = 'z.string().regex(new RegExp("[0-9]$", \'u\'))'
+    const lower = 'z.string().regex(new RegExp("^[a-z]", \'u\'))'
+    const endsLower = 'z.string().regex(new RegExp("[a-z]$", \'u\'))'
+    for (const name of ['articlesCreateSchema', 'articlesUpdateSchema']) {
+      const schema = new RegExp(`export const ${name} = [\\s\\S]*?\\n\\}\\)`).exec(witnessZod)![0]
+      expect(schema, name).toContain(
+        'weight: z.exactOptional(z.intersection(z.number().multipleOf(0.5), z.number().multipleOf(0.2))),',
+      )
+      expect(schema, name).toContain(
+        `stage: z.exactOptional(z.intersection(z.intersection(${lower}, ${endsLower}), z.enum(["draft", "published", "archived"]))),`,
+      )
+      expect(schema, name).toContain(
+        `reference: z.exactOptional(z.intersection(${upper}.nullable(), z.intersection(z.intersection(z.union([z.string().min(4), z.literal("none")]), ${digit}), z.union([z.string().max(8), z.literal("unassigned")])).nullable())),`,
+      )
+    }
+  })
+
+  it('refuses in Zod what any of the conditions refuses', () => {
+    const witnessUpdate = zodSchemas(witnessZod).update
+    for (const [field, { accepts, refuses }] of Object.entries(WITNESS_CHECKS)) {
+      for (const value of accepts) {
+        expect(
+          witnessUpdate.safeParse({ [field]: value }).success,
+          `${field} ${JSON.stringify(value)}`,
+        ).toBe(true)
+      }
+      for (const value of refuses) {
+        expect(
+          witnessUpdate.safeParse({ [field]: value }).success,
+          `${field} ${JSON.stringify(value)}`,
+        ).toBe(false)
+      }
+    }
+  })
+
+  it('compiles to a client typing the enum beside its patterns as the enum', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'export async function probe(): Promise<void> {',
+      "  const article = await api.articles.get('a-1')",
+      '  const stage: Status | null = article.stage',
+      "  await api.articles.id('a-1').update({ stage: 'archived', weight: 1, reference: null })",
+      '  // @ts-expect-error -- the patterns beside the enum keep it the enum.',
+      "  await api.articles.id('a-1').update({ stage: 'other' })",
+      '  // @ts-expect-error -- the write is not nullable, though the read is.',
+      "  await api.articles.id('a-1').update({ stage: null })",
+      '  void stage',
+      '}',
+    ]
+    expect(typecheck(`${witnessSource}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })

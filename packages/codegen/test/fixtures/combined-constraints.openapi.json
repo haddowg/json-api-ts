@@ -26,13 +26,10 @@
                   "oneAlternative",
                   "twoAlternatives",
                   "twoShapes",
-                  "nullableAlternatives",
                   "twoPatterns",
                   "nullablePatterns",
-                  "twoMultiples",
                   "integerMultiples",
                   "plainStatus",
-                  "patternedStatus",
                   "alternativeStatus",
                   "nullableStatus",
                   "narrowedStatus",
@@ -152,13 +149,10 @@
                   "oneAlternative",
                   "twoAlternatives",
                   "twoShapes",
-                  "nullableAlternatives",
                   "twoPatterns",
                   "nullablePatterns",
-                  "twoMultiples",
                   "integerMultiples",
                   "plainStatus",
-                  "patternedStatus",
                   "alternativeStatus",
                   "nullableStatus",
                   "narrowedStatus",
@@ -353,13 +347,10 @@
                   "oneAlternative",
                   "twoAlternatives",
                   "twoShapes",
-                  "nullableAlternatives",
                   "twoPatterns",
                   "nullablePatterns",
-                  "twoMultiples",
                   "integerMultiples",
                   "plainStatus",
-                  "patternedStatus",
                   "alternativeStatus",
                   "nullableStatus",
                   "narrowedStatus",
@@ -493,13 +484,10 @@
                   "oneAlternative",
                   "twoAlternatives",
                   "twoShapes",
-                  "nullableAlternatives",
                   "twoPatterns",
                   "nullablePatterns",
-                  "twoMultiples",
                   "integerMultiples",
                   "plainStatus",
-                  "patternedStatus",
                   "alternativeStatus",
                   "nullableStatus",
                   "narrowedStatus",
@@ -721,36 +709,6 @@
               }
             ]
           },
-          "nullableAlternatives": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "allOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "maxLength": 1
-                      },
-                      {
-                        "enum": ["yyyyy"]
-                      }
-                    ]
-                  }
-                ],
-                "anyOf": [
-                  {
-                    "minLength": 5
-                  },
-                  {
-                    "enum": ["x"]
-                  }
-                ]
-              }
-            ]
-          },
           "twoPatterns": {
             "type": "string",
             "minLength": 1,
@@ -770,15 +728,6 @@
               }
             ]
           },
-          "twoMultiples": {
-            "type": "number",
-            "multipleOf": 0.5,
-            "allOf": [
-              {
-                "multipleOf": 0.3
-              }
-            ]
-          },
           "integerMultiples": {
             "type": "integer",
             "multipleOf": 12
@@ -789,18 +738,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "patternedStatus": {
-            "type": "string",
-            "pattern": "^[a-z]",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              },
-              {
-                "pattern": "d$"
               }
             ]
           },
@@ -911,13 +848,10 @@
           "oneAlternative",
           "twoAlternatives",
           "twoShapes",
-          "nullableAlternatives",
           "twoPatterns",
           "nullablePatterns",
-          "twoMultiples",
           "integerMultiples",
           "plainStatus",
-          "patternedStatus",
           "alternativeStatus",
           "nullableStatus",
           "narrowedStatus",
@@ -1152,36 +1086,6 @@
               }
             ]
           },
-          "nullableAlternatives": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "allOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "maxLength": 1
-                      },
-                      {
-                        "enum": ["yyyyy"]
-                      }
-                    ]
-                  }
-                ],
-                "anyOf": [
-                  {
-                    "minLength": 5
-                  },
-                  {
-                    "enum": ["x"]
-                  }
-                ]
-              }
-            ]
-          },
           "twoPatterns": {
             "type": "string",
             "minLength": 1,
@@ -1201,15 +1105,6 @@
               }
             ]
           },
-          "twoMultiples": {
-            "type": "number",
-            "multipleOf": 0.5,
-            "allOf": [
-              {
-                "multipleOf": 0.3
-              }
-            ]
-          },
           "integerMultiples": {
             "type": "integer",
             "multipleOf": 12
@@ -1220,18 +1115,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "patternedStatus": {
-            "type": "string",
-            "pattern": "^[a-z]",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              },
-              {
-                "pattern": "d$"
               }
             ]
           },
@@ -1343,10 +1226,8 @@
           "twoAlternatives",
           "twoShapes",
           "twoPatterns",
-          "twoMultiples",
           "integerMultiples",
           "plainStatus",
-          "patternedStatus",
           "alternativeStatus",
           "narrowedStatus",
           "words",
@@ -1782,36 +1663,6 @@
               }
             ]
           },
-          "nullableAlternatives": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "allOf": [
-                  {
-                    "anyOf": [
-                      {
-                        "maxLength": 1
-                      },
-                      {
-                        "enum": ["yyyyy"]
-                      }
-                    ]
-                  }
-                ],
-                "anyOf": [
-                  {
-                    "minLength": 5
-                  },
-                  {
-                    "enum": ["x"]
-                  }
-                ]
-              }
-            ]
-          },
           "twoPatterns": {
             "type": "string",
             "minLength": 1,
@@ -1831,15 +1682,6 @@
               }
             ]
           },
-          "twoMultiples": {
-            "type": "number",
-            "multipleOf": 0.5,
-            "allOf": [
-              {
-                "multipleOf": 0.3
-              }
-            ]
-          },
           "integerMultiples": {
             "type": "integer",
             "multipleOf": 12
@@ -1850,18 +1692,6 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "patternedStatus": {
-            "type": "string",
-            "pattern": "^[a-z]",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              },
-              {
-                "pattern": "d$"
               }
             ]
           },

@@ -10,6 +10,7 @@ import { checkContract, MAXIMUM_CONTRACT } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument } from './openapi'
+import { documentPath } from '../test/documents'
 
 /**
  * A document core projected from a server declaring every way a field can take some of an enum's
@@ -60,9 +61,11 @@ const descriptor = buildDescriptor(doc)
 const source = emit(doc, descriptor)
 
 /** The generated Zod module's input schemas, evaluated against the real zod. */
-function zodSchemas(): Record<string, { create?: z.ZodType; update: z.ZodType }> {
+function zodSchemas(
+  document: OpenApiDocument = doc,
+): Record<string, { create?: z.ZodType; update: z.ZodType }> {
   const { outputText } = ts.transpileModule(
-    emitZod(doc, descriptor, () => {}),
+    emitZod(document, buildDescriptor(document), () => {}),
     {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     },
@@ -74,8 +77,8 @@ function zodSchemas(): Record<string, { create?: z.ZodType; update: z.ZodType }>
 }
 
 /** The members of a generated interface by name, comments left out. */
-function members(name: string): Record<string, string> {
-  const body = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(source)
+function members(name: string, code = source): Record<string, string> {
+  const body = new RegExp(`export interface ${name} \\{\\n([\\s\\S]*?)\\n\\}`).exec(code)
   expect(body, name).not.toBeNull()
   const out: Record<string, string> = {}
   for (const line of body![1]!.split('\n').map((entry) => entry.trim())) {
@@ -122,17 +125,7 @@ const FIELDS: Record<string, [read: string, create: string, update: string]> = {
   reviewStage: ['Status', 'Status', 'Extract<Status, "archived">'],
   draftStage: ['Status', 'Extract<Status, "draft">', 'Status'],
   priorityLowOnUpdate: ['Priority | null', 'Priority', 'Extract<Priority, 1>'],
-  // Keywords beside the reference, declared before or after the in().
-  minBefore: [
-    'Extract<Status, "draft" | "published"> | null',
-    'Extract<Status, "draft" | "published">',
-    'Extract<Status, "draft" | "published">',
-  ],
-  minAfter: [
-    'Extract<Status, "draft" | "published"> | null',
-    'Extract<Status, "draft" | "published">',
-    'Extract<Status, "draft" | "published">',
-  ],
+  // Keywords beside the reference. The witness's reviewStatus carries a length beside it.
   patterned: [
     'Extract<Status, "draft"> | null',
     'Extract<Status, "draft">',
@@ -297,9 +290,6 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     for (const write of [createSchema, updateSchema]) {
       expect(write).toContain('stage: z.exactOptional(z.enum(["published", "draft"]))')
       expect(write).toContain(
-        'minBefore: z.exactOptional(z.intersection(z.string().min(2), z.enum(["draft", "published"])))',
-      )
-      expect(write).toContain(
         `patterned: z.exactOptional(z.intersection(${lowerWord}, z.literal("draft")))`,
       )
       expect(write).toContain(
@@ -381,9 +371,7 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
   it('refuses in Zod what a keyword beside the reference refuses', () => {
     const update = zodSchemas()['articles']!.update
     const accepts = (attributes: Record<string, unknown>) => update.safeParse(attributes).success
-    expect(accepts({ minBefore: 'draft', wholeKeywords: 'archived', priorityBounded: 2 })).toBe(
-      true,
-    )
+    expect(accepts({ wholeKeywords: 'archived', priorityBounded: 2 })).toBe(true)
     expect(accepts({ denied: 'published' })).toBe(true)
     expect(accepts({ denied: 'archived' })).toBe(false)
     expect(accepts({ either: 'draft', nullableMin: null })).toBe(true)
@@ -399,15 +387,15 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
       'export async function probe(): Promise<void> {',
       "  const article = await api.articles.get('a-1')",
       "  const reason = { meta: { reason: 'archived' } } as const",
-      '  const whole: Status | null = article.minBefore',
+      '  const whole: Status | null = article.nullableMin',
       '  if (article.stage !== null) {',
       '    // @ts-expect-error -- the read stage is never archived.',
       "    const archived: typeof article.stage = 'archived'",
       '    void archived',
       '  }',
-      "  await api.articles.id('a-1').update({ stage: 'draft', minBefore: 'published', either: 'archived', priorityBoundedHigh: 2, reviewStage: 'archived' }, reason)",
+      "  await api.articles.id('a-1').update({ stage: 'draft', nullableMin: 'published', either: 'archived', priorityBoundedHigh: 2, reviewStage: 'archived' }, reason)",
       "  // @ts-expect-error -- a keyword beside the reference doesn't widen it.",
-      "  await api.articles.id('a-1').update({ minAfter: 'archived' }, reason)",
+      "  await api.articles.id('a-1').update({ nullableMin: 'archived' }, reason)",
       '  // @ts-expect-error -- an alternative constraint keeps the narrowing.',
       "  await api.articles.id('a-1').update({ either: 'published' }, reason)",
       '  // @ts-expect-error -- bounds beside the int enum keep it narrowed to 2.',
@@ -465,6 +453,70 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
       '}',
     ]
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
+  })
+})
+
+/**
+ * Core's witness narrows `reviewStatus` to `published` and `draft` of its `Status` and keeps a
+ * length beside the reference, read nullable and written as the narrowed cases alone.
+ */
+describe('generator contract 49 in the pinned witness', () => {
+  const witness = JSON.parse(
+    readFileSync(documentPath('contract-witness.json'), 'utf8'),
+  ) as OpenApiDocument
+  const witnessSource = emit(witness, buildDescriptor(witness))
+
+  it('reads the witness without a warning', () => {
+    expect(witness.info!['x-generator']).toEqual({ contract: 49 })
+    expect(checkContract(witness)).toBeUndefined()
+  })
+
+  it('types the narrowed field with a keyword beside it on the read and both writes', () => {
+    const narrowed = 'Extract<Status, "published" | "draft">'
+    expect(members('ArticlesAttributes', witnessSource)['reviewStatus']).toBe(
+      `reviewStatus: ${narrowed} | null`,
+    )
+    for (const write of ['ArticlesCreateAttributes', 'ArticlesUpdateAttributes']) {
+      expect(members(write, witnessSource)['reviewStatus'], write).toBe(
+        `reviewStatus?: ${narrowed}`,
+      )
+    }
+  })
+
+  it('checks the cases and the length in the Zod schemas', () => {
+    const zod = emitZod(witness, buildDescriptor(witness), () => {})
+    for (const name of ['articlesCreateSchema', 'articlesUpdateSchema']) {
+      const schema = new RegExp(`export const ${name} = [\\s\\S]*?\\n\\}\\)`).exec(zod)![0]
+      expect(schema, name).toContain(
+        'reviewStatus: z.exactOptional(z.intersection(z.string().min(5), z.enum(["published", "draft"]))),',
+      )
+    }
+    const witnessUpdate = zodSchemas(witness)['articles']!.update
+    const accepts = (value: unknown) => witnessUpdate.safeParse({ reviewStatus: value }).success
+    expect(accepts('published')).toBe(true)
+    expect(accepts('draft')).toBe(true)
+    expect(accepts('archived')).toBe(false)
+    expect(accepts(null)).toBe(false)
+  })
+
+  it('compiles to a client refusing a case the field leaves out', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'export async function probe(): Promise<void> {',
+      "  const article = await api.articles.get('a-1')",
+      '  const whole: Status | null = article.reviewStatus',
+      "  await api.articles.id('a-1').update({ reviewStatus: 'draft' })",
+      "  // @ts-expect-error -- the length beside the reference doesn't widen it.",
+      "  await api.articles.id('a-1').update({ reviewStatus: 'archived' })",
+      '  if (article.reviewStatus !== null) {',
+      '    // @ts-expect-error -- the read reviewStatus is never archived.',
+      "    const archived: typeof article.reviewStatus = 'archived'",
+      '    void archived',
+      '  }',
+      '  void whole',
+      '}',
+    ]
+    expect(typecheck(`${witnessSource}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })
 

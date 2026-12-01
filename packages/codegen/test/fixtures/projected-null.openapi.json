@@ -23,10 +23,8 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "code",
                   "contact",
                   "notShort",
-                  "fixed",
                   "mixed",
                   "alternativeNot",
                   "enumOneOf",
@@ -151,10 +149,8 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "code",
                   "contact",
                   "notShort",
-                  "fixed",
                   "mixed",
                   "alternativeNot",
                   "enumOneOf",
@@ -354,10 +350,8 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "code",
                   "contact",
                   "notShort",
-                  "fixed",
                   "mixed",
                   "alternativeNot",
                   "enumOneOf",
@@ -496,10 +490,8 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "code",
                   "contact",
                   "notShort",
-                  "fixed",
                   "mixed",
                   "alternativeNot",
                   "enumOneOf",
@@ -673,24 +665,6 @@
       "ArticlesAttributes": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "oneOf": [
-                  {
-                    "maxLength": 2
-                  },
-                  {
-                    "minLength": 5
-                  }
-                ]
-              }
-            ]
-          },
           "contact": {
             "type": ["object", "null"],
             "additionalProperties": {},
@@ -723,17 +697,6 @@
                 "not": {
                   "minLength": 3
                 }
-              }
-            ]
-          },
-          "fixed": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "const": "fixed"
               }
             ]
           },
@@ -954,10 +917,8 @@
           }
         },
         "required": [
-          "code",
           "contact",
           "notShort",
-          "fixed",
           "mixed",
           "alternativeNot",
           "enumOneOf",
@@ -1144,24 +1105,6 @@
       "ArticlesCreateAttributes": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "oneOf": [
-                  {
-                    "maxLength": 2
-                  },
-                  {
-                    "minLength": 5
-                  }
-                ]
-              }
-            ]
-          },
           "contact": {
             "type": ["object", "null"],
             "additionalProperties": {},
@@ -1194,17 +1137,6 @@
                 "not": {
                   "minLength": 3
                 }
-              }
-            ]
-          },
-          "fixed": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "const": "fixed"
               }
             ]
           },
@@ -1798,24 +1730,6 @@
       "ArticlesUpdateAttributes": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "oneOf": [
-                  {
-                    "maxLength": 2
-                  },
-                  {
-                    "minLength": 5
-                  }
-                ]
-              }
-            ]
-          },
           "contact": {
             "type": ["object", "null"],
             "additionalProperties": {},
@@ -1848,17 +1762,6 @@
                 "not": {
                   "minLength": 3
                 }
-              }
-            ]
-          },
-          "fixed": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "type": "null"
-              },
-              {
-                "const": "fixed"
               }
             ]
           },
