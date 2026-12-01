@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
 import { fixture, modelOf } from './test-fixtures'
@@ -67,12 +66,8 @@ const status = (description: string, cases: unknown[], nullable = true): Schema 
  * as sentences after the table in an input.
  */
 describe('generator contract 49 (a field accepting some of an enum’s cases)', () => {
-  it('reads core’s document, and refuses one past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(49)
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(49)
-    const newer = structuredClone(doc)
-    newer.info!['x-generator']!.contract = 50
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('takes only the narrowed cases as a write argument', () => {

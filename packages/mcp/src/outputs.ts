@@ -398,7 +398,7 @@ function flatResource(
         ? {
             type: 'array',
             items: member,
-            description: `The related ${target} resources: ${polymorphic ? 'type and id' : 'ids'}${includable ? ', or the resources themselves when included' : ''}.`,
+            description: `The related ${target} resources: ${polymorphic ? 'type and id' : 'ids'}${includable ? ', or the resources themselves when included' : ''}.${relation.rendersData === true ? '' : includable ? ' It may be absent unless the read includes it.' : ' It may be absent.'}`,
           }
         : {
             anyOf: [
