@@ -96,11 +96,11 @@ describe('a queried MorphToMany in the tool catalogue', () => {
       (defsOf(name)[type]!['properties'] as Record<string, JsonSchema>)[rel]!['description']
     for (const name of ['targets_get', 'targets_list']) {
       expect(relation(name, 'targets', 'reachableOptions'), name).toBe(
-        'The related agencies or advertisers or publishers resources: type and id.',
+        'The related agencies or advertisers or publishers resources: type and id. It may be absent.',
       )
     }
     expect(relation('users_get', 'users', 'companies')).toBe(
-      'The related agencies or advertisers or publishers resources: type and id, or the resources themselves when included.',
+      'The related agencies or advertisers or publishers resources: type and id, or the resources themselves when included. It may be absent unless the read includes it.',
     )
   })
 })
@@ -334,7 +334,7 @@ describe('a relation its resource never renders', () => {
 
   it('leaves a never-rendered relation with a related endpoint as it was', () => {
     expect(relationOf(model, 'targets_get', 'targets', 'reachableOptions')['description']).toBe(
-      'The related agencies or advertisers or publishers resources: type and id.',
+      'The related agencies or advertisers or publishers resources: type and id. It may be absent.',
     )
   })
 
@@ -350,7 +350,7 @@ describe('a relation its resource never renders', () => {
       ],
     ).toBe('Not rendered here. Read it with the `target_options` tool.')
     expect(relationOf(withMcp(false), 'targets_get', 'targets', 'options')['description']).toBe(
-      'The related agencies or advertisers or publishers resources: type and id.',
+      'The related agencies or advertisers or publishers resources: type and id. It may be absent.',
     )
   })
 })
