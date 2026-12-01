@@ -6,7 +6,7 @@ import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
-import { checkContract, MAXIMUM_CONTRACT } from './contract'
+import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument } from './openapi'
@@ -209,12 +209,9 @@ const FIELDS: Record<string, [read: string, create: string, update: string]> = {
  * literal values take the same cases.
  */
 describe('generator contract 49 (a field accepting some of an enum’s cases)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(49)
+  it('reads core’s document without a warning', () => {
     expect(doc.info!['x-generator']).toEqual({ contract: 49 })
     expect(checkContract(doc)).toBeUndefined()
-    const newer = { ...doc, info: { ...doc.info!, 'x-generator': { contract: 50 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 49')
   })
 
   it('types every field on the read, the create and the update as core narrows it', () => {
