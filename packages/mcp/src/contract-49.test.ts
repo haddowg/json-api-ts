@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { modelOf } from './test-fixtures'
+import { fixture, modelOf } from './test-fixtures'
 
 /**
  * The codegen's fixture: a document core projected from a server declaring every way a field can
@@ -28,14 +28,16 @@ type Schema = JsonSchema & {
 
 const { model } = modelOf(doc)
 
-const toolOf = (name: string) => model.tools.find((entry) => entry.tool.name === name)!.tool
+const toolOf = (name: string, from = model) =>
+  from.tools.find((entry) => entry.tool.name === name)!.tool
 
-const inputOf = (name: string): Record<string, Schema> =>
-  (toolOf(name).inputSchema as Schema).properties!
+const inputOf = (name: string, from = model): Record<string, Schema> =>
+  (toolOf(name, from).inputSchema as Schema).properties!
 
 /** The schema an output gives an attribute of the resource it answers with. */
-function outputOf(name: string, member: string): Schema {
-  const defs = (toolOf(name).outputSchema as unknown as { $defs: Record<string, Schema> }).$defs
+function outputOf(name: string, member: string, from = model): Schema {
+  const defs = (toolOf(name, from).outputSchema as unknown as { $defs: Record<string, Schema> })
+    .$defs
   return defs['articles']!.properties![member]!
 }
 
@@ -130,9 +132,7 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     for (const tool of ['articles_create', 'articles_update']) {
       const input = inputOf(tool)
       const minimum = `${table('draft', 'published')}\n\nAt least 2 characters.`
-      expect(input['minBefore']).toEqual(status(minimum, ['draft', 'published']))
-      expect(input['minAfter']).toEqual(input['minBefore'])
-      expect(input['nullableMin']).toEqual(input['minBefore'])
+      expect(input['nullableMin']).toEqual(status(minimum, ['draft', 'published']))
       expect(input['patterned']).toEqual(
         status(`${table('draft')}\n\nAt most 9 characters. Matches the pattern \`^[a-z]+$\`.`, [
           'draft',
@@ -222,7 +222,7 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
         ...narrowed('draft', 'published'),
         type: 'string',
       })
-      expect(outputOf(tool, 'minBefore')).toEqual({
+      expect(outputOf(tool, 'nullableMin')).toEqual({
         type: ['string', 'null'],
         anyOf: [{ ...narrowed('draft', 'published'), minLength: 2 }, { type: 'null' }],
       })
@@ -272,5 +272,42 @@ describe('generator contract 49 (a field accepting some of an enum’s cases)', 
     expect(create.properties!['meta']!.required).toEqual(['intent'])
     expect(update.properties!['meta']!.required).toEqual(['reason', 'note'])
     expect(update.properties!['meta']!.properties!['note']!.type).toEqual(['string', 'null'])
+  })
+})
+
+/**
+ * Core's witness narrows `reviewStatus` to `published` and `draft` of its `Status`, with a length
+ * beside the reference.
+ */
+describe('generator contract 49 in the pinned witness', () => {
+  const witness = fixture('contract-witness').model
+
+  it('reads the witness', () => {
+    expect(witness.contract).toBe(49)
+  })
+
+  it('takes only the narrowed cases as a write argument, the length after the table', () => {
+    for (const tool of ['articles_create', 'articles_update']) {
+      expect(inputOf(tool, witness)['reviewStatus'], tool).toEqual(
+        status(`${table('draft', 'published')}\n\nAt least 5 characters.`, ['published', 'draft']),
+      )
+    }
+  })
+
+  it('answers with only the narrowed cases, keeping the length beside them', () => {
+    for (const tool of ['articles_get', 'articles_list', 'articles_update']) {
+      expect(outputOf(tool, 'reviewStatus', witness), tool).toEqual({
+        type: ['string', 'null'],
+        anyOf: [
+          {
+            description: table('draft', 'published'),
+            enum: ['published', 'draft'],
+            'x-enum-descriptions': ['Live and public', 'Not yet visible to readers'],
+            minLength: 5,
+          },
+          { type: 'null' },
+        ],
+      })
+    }
   })
 })
