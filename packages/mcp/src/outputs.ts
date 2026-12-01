@@ -303,9 +303,38 @@ export function resourceLinkNames(
 }
 
 /**
+ * The description core gives a relationship that never renders `data` on its resource, whose
+ * linkage only its relationship endpoint serves.
+ */
+const ENDPOINT_ONLY_LINKAGE = 'renders no `data`'
+
+/** What a type's relation descriptions depend on beyond the type itself. */
+interface RelationNotes {
+  /** The relations an include path of the tool names, from {@link includedRelations}. */
+  included: ReadonlySet<string>
+  /** The linkage tool reading each relation that has one, keyed `<type>.<relation>`. */
+  linkageTools: ReadonlyMap<string, string>
+}
+
+/** Whether a resource schema's relationship never renders `data`, as its description says. */
+function rendersNoData(
+  doc: OpenApiDocument,
+  resource: JsonSchema | undefined,
+  name: string,
+): boolean {
+  const props = isObject(resource?.['properties']) ? resource['properties'] : {}
+  const relationships = deref<JsonSchema>(doc, props['relationships'] as JsonSchema | undefined)
+  const relProps = isObject(relationships?.['properties']) ? relationships['properties'] : {}
+  const relationship = deref<JsonSchema>(doc, relProps[name] as JsonSchema | undefined)
+  const description = relationship?.['description']
+  return typeof description === 'string' && description.includes(ENDPOINT_ONLY_LINKAGE)
+}
+
+/**
  * One type's flattened resource schema: id, type, attributes, relations and named links, all
  * optional but id and type. A relation's description says it may hold the resources themselves
- * only where an `include` path of the tool names it.
+ * only where an `include` path of the tool names it, and points a relation the resource never
+ * renders to the linkage tool that reads it.
  */
 function flatResource(
   doc: OpenApiDocument,
@@ -313,7 +342,7 @@ function flatResource(
   schemas: Map<string, JsonSchema>,
   type: string,
   expanded: ReadonlySet<string>,
-  included: ReadonlySet<string>,
+  notes: RelationNotes,
 ): JsonSchema {
   const resource = schemas.get(type)
   const resourceProps = isObject(resource?.['properties']) ? resource['properties'] : {}
@@ -353,7 +382,17 @@ function flatResource(
     const full = relation.types.filter((t) => expanded.has(t)).map(ref)
     const member = full.length === 0 ? identifier : { anyOf: [identifier, ...full] }
     const target = relation.types.join(' or ')
-    const includable = included.has(`${type}.${name}`)
+    const includable = notes.included.has(`${type}.${name}`)
+    const linkageTool = notes.linkageTools.get(`${type}.${name}`)
+    if (!includable && linkageTool !== undefined && rendersNoData(doc, resource, name)) {
+      properties[name] = {
+        ...(relation.cardinality === 'many'
+          ? { type: 'array', items: identifier }
+          : { anyOf: [identifier, { type: 'null' }] }),
+        description: `Not rendered here. Read it with the \`${linkageTool}\` tool.`,
+      }
+      continue
+    }
     properties[name] =
       relation.cardinality === 'many'
         ? {
@@ -503,20 +542,17 @@ export function keyName(segment: string): string | undefined {
     : undefined
 }
 
-/**
- * The flattened schema of each of `types`, the result's own and those its include paths reach.
- * `included` holds the relations those paths name, from {@link includedRelations}.
- */
+/** The flattened schema of each of `types`, the result's own and those its include paths reach. */
 function defsFor(
   doc: OpenApiDocument,
   descriptor: ApiDescriptor,
   schemas: Map<string, JsonSchema>,
   types: ReadonlySet<string>,
-  included: ReadonlySet<string>,
+  notes: RelationNotes,
 ): Record<string, JsonSchema> {
   const defs: Record<string, JsonSchema> = {}
   for (const type of types) {
-    defs[type] = flatResource(doc, descriptor, schemas, type, types, included)
+    defs[type] = flatResource(doc, descriptor, schemas, type, types, notes)
   }
   return defs
 }
@@ -528,6 +564,8 @@ export interface OutputContext {
   operation: OperationObject
   /** The include paths the tool may ask for, already capped at the model's include depth. */
   includes: readonly string[]
+  /** The linkage tool reading each relation that has one, keyed `<type>.<relation>`. */
+  linkageTools?: ReadonlyMap<string, string>
   /** The success statuses whose document meta the output reads. Absent means every one. */
   statuses?: (status: string) => boolean
 }
@@ -666,13 +704,10 @@ export function collectionOutput(ctx: OutputContext, types: readonly string[]): 
       meta: documentMeta(ctx, 'The document meta, such as page totals.'),
     },
     required: withRequiredMeta(ctx, ['data', 'links']),
-    $defs: defsFor(
-      ctx.doc,
-      ctx.descriptor,
-      ctx.schemas,
-      reachable,
-      includedRelations(ctx.descriptor, types, ctx.includes),
-    ),
+    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable, {
+      included: includedRelations(ctx.descriptor, types, ctx.includes),
+      linkageTools: ctx.linkageTools ?? new Map(),
+    }),
   }
 }
 
@@ -699,13 +734,10 @@ export function resourceOutput(
       meta: documentMeta(ctx, 'The document meta, when the API sends any.'),
     },
     required: withRequiredMeta(ctx, ['data']),
-    $defs: defsFor(
-      ctx.doc,
-      ctx.descriptor,
-      ctx.schemas,
-      reachable,
-      includedRelations(ctx.descriptor, types, ctx.includes),
-    ),
+    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable, {
+      included: includedRelations(ctx.descriptor, types, ctx.includes),
+      linkageTools: ctx.linkageTools ?? new Map(),
+    }),
   }
 }
 
@@ -902,7 +934,10 @@ function acceptedOutput(ctx: OutputContext, accepted: AcceptedDescriptor): Objec
     type: 'object',
     properties: { data: { ...ref(accepted.jobType), description }, meta },
     ...(required.length > 0 ? { required } : {}),
-    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, new Set([accepted.jobType]), new Set()),
+    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, new Set([accepted.jobType]), {
+      included: new Set(),
+      linkageTools: ctx.linkageTools ?? new Map(),
+    }),
   }
 }
 

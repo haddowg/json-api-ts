@@ -201,6 +201,7 @@ export function buildCatalogue(
   const schemas = resourceSchemas(doc)
   const resourceLinks = resourceLinkNames(doc, descriptor, schemas)
   const relatedReads = relatedReadIds(doc)
+  const linkageTools = linkageToolNames(doc, descriptor, relatedReads)
 
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     for (const method of HTTP_METHODS) {
@@ -248,6 +249,7 @@ export function buildCatalogue(
         schemas,
         operation,
         includes: capIncludePaths(includePaths(doc, operation), includeDepth),
+        linkageTools,
       }
       if (parsed.kind === 'update' && resource.singleton === true) {
         // The update tool reads the singleton first for the id its body needs.
@@ -298,6 +300,37 @@ function linkageRead(
   return parsed === undefined || relatedReads.has(`fetchRelated.${parsed.type}.${parsed.relation!}`)
     ? undefined
     : parsed
+}
+
+/**
+ * The name of each linkage tool the catalogue builds, keyed `<type>.<relation>`, so a resource's
+ * output can point a relation it never renders to the tool that reads it. An `x-mcp` name wins,
+ * and an operation `x-mcp` leaves out has none.
+ */
+function linkageToolNames(
+  doc: OpenApiDocument,
+  descriptor: ApiDescriptor,
+  relatedReads: ReadonlySet<string>,
+): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const item of Object.values(doc.paths ?? {})) {
+    const operation = item.get
+    const operationId = operation?.operationId
+    const parsed =
+      typeof operationId === 'string' ? linkageRead(operationId, relatedReads) : undefined
+    if (
+      operation === undefined ||
+      parsed === undefined ||
+      descriptor[parsed.type]?.relations[parsed.relation!] === undefined
+    ) {
+      continue
+    }
+    const overrides = readMcpExtension(operation, operationId!)
+    if (overrides !== false) {
+      out.set(`${parsed.type}.${parsed.relation!}`, overrides.name ?? toolName(parsed, descriptor))
+    }
+  }
+  return out
 }
 
 /** The `GET` operation at a path of the document, such as a singleton's single read. */
