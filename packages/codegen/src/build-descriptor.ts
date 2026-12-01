@@ -1674,7 +1674,8 @@ export class DescriptorBuilder {
    * inlines one shared schema in the write context, so a read takes every field as rendered and a
    * write drops the `readOnly` ones. Each records what its `additionalProperties` opens it to. An
    * identifier meta object leaves out its `pivot`, which {@link RelationDescriptor.readPivot}
-   * types, and records that it is closed. `undefined` when the schema has no fields and isn't open.
+   * types, and records that it is closed. `undefined` when the schema has no fields and isn't open,
+   * except a named write pivot that is closed: it takes no member, so it has empty `fields`.
    */
   private pivotDescriptor(
     node: SchemaObject | undefined,
@@ -1709,7 +1710,11 @@ export class DescriptorBuilder {
     const names = Object.keys(fields)
     const additional = schema === undefined ? undefined : this.additionalMembers(schema)
     if (names.length === 0 && additional === undefined) {
-      return undefined
+      // A named write pivot closed with no writable field takes no member, which an absent
+      // `writePivot` can't say: that leaves the pivot a write sends open.
+      return side === 'write' && !shared && schema?.['additionalProperties'] === false
+        ? { fields: {} }
+        : undefined
     }
     const required =
       shared && side === 'read' ? names : names.filter((name) => schema?.required?.includes(name))

@@ -818,6 +818,15 @@ function pivotSchema(
   mapper: ZodMapper,
   path: string,
 ): string {
+  const write = relation.writePivot
+  if (
+    write !== undefined &&
+    Object.keys(write.fields).length === 0 &&
+    write.additional === undefined
+  ) {
+    // A write pivot taking no member refuses any `$pivot`, as `WritePivotOf` types it `never`.
+    return 'z.never()'
+  }
   if (relation.writePivot !== undefined) {
     return schema === undefined
       ? descriptorObject(relation.writePivot)

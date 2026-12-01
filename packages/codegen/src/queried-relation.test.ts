@@ -136,6 +136,10 @@ describe('a queried MorphToMany in the descriptor', () => {
     expect(targets.relations['options']!.relationship).toBeUndefined()
   })
 
+  it('records a write pivot that takes no member, so no write sends one', () => {
+    expect(targets.relations['options']!.writePivot).toEqual({ fields: {} })
+  })
+
   it('keeps the related endpoint of the sibling that exposes one', () => {
     const reachable = targets.relations['reachableOptions']!
     expect(reachable.related).toBeUndefined()
@@ -189,6 +193,15 @@ describe('a queried MorphToMany in the generated client', () => {
       '  // @ts-expect-error a target includes nothing',
       "  await api.targets.get('t-1', { include: ['options'] })",
       "  await api.users.get('u-1', { include: ['companies'] })",
+      "  await options.add([{ type: 'agencies', id: 'a-1' }])",
+      '  // @ts-expect-error options takes no write pivot',
+      "  await options.add([{ type: 'agencies', id: 'a-1', $pivot: { label: 'x' } }])",
+      '  // @ts-expect-error not even an empty one',
+      "  await options.replace([{ type: 'publishers', id: 'p-1', $pivot: {} }])",
+      "  await api.targets.id('t-1').update({",
+      '    // @ts-expect-error nor in an update input',
+      "    options: [{ type: 'advertisers', id: 'adv-1', $pivot: { label: 'x' } }],",
+      '  })',
       '}',
     ]
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
@@ -202,6 +215,17 @@ describe('a queried MorphToMany in the generated client', () => {
       }
       expect(schema.safeParse({ options: [{ type: 'users', id: '1' }] }).success).toBe(false)
     }
+  })
+
+  it('refuses any $pivot on options, whose write pivot takes no member', () => {
+    const { create, update } = targetSchemas()
+    for (const schema of [create, update]) {
+      for (const $pivot of [{ label: 'x' }, {}]) {
+        const input = { options: [{ type: 'agencies', id: '1', $pivot }] }
+        expect(schema.safeParse(input).success, JSON.stringify($pivot)).toBe(false)
+      }
+    }
+    expect(source).not.toContain('interface TargetsOptionsWritePivot')
   })
 })
 

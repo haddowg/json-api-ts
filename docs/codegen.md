@@ -714,6 +714,13 @@ relationship endpoint's linkage and of the resource's own relationship then has 
 both optional, so a write's `$pivot` stays optional, and a member of `.related()` is a
 resource object, not linkage, so its `$pivot` stays optional too.
 
+A relation whose pivot no write may set, such as one stamped by the server, has a
+`<Type><Rel>WritePivot` component closed with no properties. Its descriptor records
+`writePivot: { fields: {} }`, which types a write's `$pivot` as `never`, so a member sending
+one is a type error, and its Zod schema refuses a `$pivot`, even `{}`. The generated client
+names no `WritePivot` interface for it. A descriptor with no `writePivot` at all, as a
+hand-written one may be, still takes any `$pivot` record.
+
 An older document has one shared pivot schema. The codegen treats every field as
 rendered on reads, and drops the fields marked `readOnly` from writes.
 
