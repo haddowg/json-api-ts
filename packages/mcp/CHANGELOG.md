@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.33.1...json-api-mcp-v1.34.0) (2026-12-01)
+
+
+### Features
+
+* **mcp:** read generator contract 49 and narrowed enum references ([2f98ed8](https://github.com/haddowg/json-api-ts/commit/2f98ed8def3331a5ccb0ac1118ca6013398c158e))
+
+
+### Bug Fixes
+
+* **mcp:** describe not and object oneOf constraints in tool inputs ([676d846](https://github.com/haddowg/json-api-ts/commit/676d8463d38a238b1d58c5d4e76230e3f5cb6e0a))
+* **mcp:** keep keywords beside an enum reference without losing its cases ([facecb4](https://github.com/haddowg/json-api-ts/commit/facecb4ef9e10e58cc0b6551a49dac8afaf753b0))
+* **mcp:** require resourceMeta when the write requires data.meta ([6bef809](https://github.com/haddowg/json-api-ts/commit/6bef809b8164f0e12007ac8bf066f411c3961acb))
+* **mcp:** state every combined constraint in tool inputs ([99e210b](https://github.com/haddowg/json-api-ts/commit/99e210bce833b38b9835bec3323f567a475b7693))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.33.0
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.30.0
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.30.0
+
 ## [1.33.1](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.33.0...json-api-mcp-v1.33.1) (2026-11-29)
 
 

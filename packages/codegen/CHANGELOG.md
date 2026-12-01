@@ -1,5 +1,33 @@
 # Changelog
 
+## [2.30.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.29.0...json-api-codegen-v2.30.0) (2026-12-01)
+
+
+### Features
+
+* **codegen:** map the Zod $meta and $pivot from their schemas ([ebd8f6d](https://github.com/haddowg/json-api-ts/commit/ebd8f6dad7bba85a56db89618ed77d8c33b52527))
+* **codegen:** read generator contract 49 and narrowed enum references ([2e6a1dc](https://github.com/haddowg/json-api-ts/commit/2e6a1dc18298152dc058f85101e3bd8a7f0c8c2f))
+
+
+### Bug Fixes
+
+* **codegen:** check the keywords beside an enum reference in Zod ([#255](https://github.com/haddowg/json-api-ts/issues/255)) ([eb1fb2d](https://github.com/haddowg/json-api-ts/commit/eb1fb2db8a2bbf6b8f8d3f5b42b37fc65c495d46))
+* **codegen:** check the keywords beside an inline enum in Zod ([#256](https://github.com/haddowg/json-api-ts/issues/256)) ([9d016fd](https://github.com/haddowg/json-api-ts/commit/9d016fd27bcc4de292f53734af77776e99edcbbd))
+* **codegen:** hint an int-backed enum attribute as integer ([53b4330](https://github.com/haddowg/json-api-ts/commit/53b43305055d26e36105cca4094042587ae3006c))
+* **codegen:** make a oneOf of constraints exclusive in Zod ([#259](https://github.com/haddowg/json-api-ts/issues/259)) ([93ed9f7](https://github.com/haddowg/json-api-ts/commit/93ed9f77291f40ca9379bd9eeacbb9c77df249cb))
+* **codegen:** read a nullable const and map not and object oneOf in Zod ([fd80d2e](https://github.com/haddowg/json-api-ts/commit/fd80d2ef9fd12506b753dfacd38752e89606a86f))
+* **codegen:** type a nullable inline enum listing null with one null ([48d2af5](https://github.com/haddowg/json-api-ts/commit/48d2af5484a49a7c87605d144f1513f81668b157))
+* **codegen:** type an enum reference with keywords beside it as the enum ([e0a5000](https://github.com/haddowg/json-api-ts/commit/e0a500098059438e4478939860b26c210d77d632))
+* **codegen:** type and validate fields that combine repeated constraints ([518372e](https://github.com/haddowg/json-api-ts/commit/518372e15ef0551f969acacff1f147993969a198))
+* **codegen:** warn about a format Zod can't check beside an enum ([c572744](https://github.com/haddowg/json-api-ts/commit/c5727444ad98db28976a573e4a21e481f960b0dc))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.33.0
+
 ## [2.29.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.28.0...json-api-codegen-v2.29.0) (2026-11-29)
 
 
