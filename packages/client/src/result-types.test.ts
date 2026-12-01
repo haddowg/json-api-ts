@@ -155,8 +155,13 @@ describe('declared links typing', () => {
 })
 
 describe('cardinality typing', () => {
-  it('types a to-many relation as a Collection regardless of include', () => {
+  it('types an excluded to-many relation that may render no data as undefined', () => {
     type Album = ResourceObjectView<Map, Attributes, 'albums'>
+    expectTypeOf<Album['tracks']>().toEqualTypeOf<undefined>()
+  })
+
+  it('types an included to-many relation as a Collection', () => {
+    type Album = ReadResult<Map, Attributes, 'albums', ['tracks']>
     expectTypeOf<Album['tracks']>().toMatchTypeOf<Collection<unknown>>()
   })
 
@@ -229,8 +234,8 @@ describe('include-driven narrowing', () => {
     type Nested = ReadResult<Map, Attributes, 'tracks', ['album', 'album.artist']>
     type Album = NonNullable<Nested['album']>
     expectTypeOf<NonNullable<Album['artist']>['name']>().toEqualTypeOf<string>()
-    // `album` itself names no `tracks` path, so they stay identifiers.
-    expectTypeOf<Album['tracks'][number]>().toEqualTypeOf<IdentifierMember<'tracks'>>()
+    // `album` itself names no `tracks` path, and the lazy to-many renders no data.
+    expectTypeOf<Album['tracks']>().toEqualTypeOf<undefined>()
   })
 
   it('distributes a polymorphic to-one over its related types when included', () => {

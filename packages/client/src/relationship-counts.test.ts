@@ -7,14 +7,15 @@ import type { TransportRequest, TransportResponse } from './transport'
 const BASE = 'https://api.example'
 const COUNTABLE = 'https://example.test/profiles/countable/'
 
-// A run counts its items and its retries; `owner` is a to-one it can't count. Reading one run
+// A run counts its items, which every read renders the linkage of, and its retries; `owner` is a
+// to-one it can't count. Reading one run
 // counts either, creating one counts only its items, and updating one documents no `withCount`.
 // The owner's related read counts the user's runs.
 const descriptor = {
   runs: {
     attributes: { name: 'string' },
     relations: {
-      items: { cardinality: 'many', types: ['items'] },
+      items: { cardinality: 'many', types: ['items'], rendersData: true },
       retries: { cardinality: 'many', types: ['items'] },
       owner: {
         cardinality: 'one',

@@ -64,18 +64,25 @@ This is **hydration**: the wire ships resources once in a shared `included` bloc
 references them by `type`/`id`; materialisation resolves those references into a
 self-contained nested graph you can walk directly.
 
-A relation you did **not** include stays as a bare resource identifier — `{ type, id }`
-— never a full resource:
+A relation you did **not** include is never a full resource. A to-one stays a bare resource
+identifier, `{ type, id }`, when the server renders its linkage:
 
 ```ts
 const ok = await client.albums.get('1')  // no include
 
 ok.artist            // { type: 'artists', id: '2' } — an identifier, no attributes
 ok.artist?.name      // statically absent: you didn't ask for it
+ok.tracks            // undefined: a lazy to-many renders only its links
 ```
 
+A to-many you don't include is usually rendered with its links and no `data`, so its slot is
+`undefined`. Where the server document marks a to-many as always rendering its linkage (its
+relationship component requires `data`), the descriptor records `rendersData: true` and the slot
+is an array of identifiers whether you include it or not.
+
 The return type mirrors this exactly: an included relation is typed as the hydrated
-resource, an excluded one as an identifier. See
+resource, an excluded to-one as an identifier, and an excluded to-many as identifiers or
+`undefined` as above. See
 [Includes and sparse fieldsets](includes-and-sparse-fieldsets.md) for the full
 narrowing story.
 
@@ -91,12 +98,17 @@ narrowing story.
 - An **empty to-one** (`data: null` on the wire) materialises to `null`, even when it
   was included.
 - A **to-one** that was neither present nor included reads as `undefined`.
-- A declared **to-many** always reads as an array — even a lazy, count-free relation
-  with no linkage yet materialises as an empty augmented array, so you can iterate
-  without a guard.
+- A **to-many** with linkage reads as an array, empty when the relationship has no
+  members.
 - A **links-only** relation (a relationship object carrying `links`/`meta` but no
-  `data`) has no value to hydrate, so the slot is `undefined`; reach its links via
-  `$rel(name)` (below), and a `withCount` total via `$count(name)`.
+  `data`) has no value to hydrate, so the slot is `undefined`, to-one or to-many. A lazy
+  to-many you didn't include is one of these. Include it, or read it with
+  `.rel(name).get()` (its identifiers) or `.rel(name).related()` (its resources). Reach its
+  links via `$rel(name)` (below), and a `withCount` total via `$count(name)`.
+
+The types follow the same rule. A to-many you didn't include is typed `undefined` unless the
+descriptor marks it `rendersData`, so `album.tracks.map(...)` on a read without
+`include: ['tracks']` fails to compile instead of failing at runtime.
 
 ## Augmented arrays
 
@@ -148,7 +160,7 @@ is a `number`, not `unknown`. It is **graceful**: present only when the endpoint
 
 Where the server's response identifiers require `meta.pivot`, the descriptor marks the relation
 `pivotRendered`, and every member of its linkage carries it: the relationship endpoint's members
-and the members of the resource's own relationship, included or not. Their `$pivot`, `$edge` and
+and the members of the resource's own relationship slot, whenever the slot holds them. Their `$pivot`, `$edge` and
 `$edge.meta.pivot` are then typed as always present, so `member.$pivot.position` needs no `?.`.
 A member of the resource's own relationship types `$pivot` from the relation's pivot fields too,
 as the relationship endpoint does, optional where the relation isn't marked.

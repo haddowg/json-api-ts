@@ -133,6 +133,13 @@ export interface RelationDescriptor {
    */
   pivotRendered?: boolean
   /**
+   * `true` for a to-many whose linkage every response renders as `data`, as its relationship
+   * component requires `data`: a resource read then types its slot as a list of identifiers when
+   * the read doesn't include it. Absent means a response may render only the relation's links,
+   * so the slot is `undefined` unless the read includes it.
+   */
+  rendersData?: boolean
+  /**
    * The `meta.pivot` a request may send on each member (`<Type><Rel>WritePivot`): a create,
    * update or atomic body, or a relationship mutation. One with no `fields` and no `additional`
    * takes no member, so no write may send a pivot. Absent leaves the pivot a write sends open.

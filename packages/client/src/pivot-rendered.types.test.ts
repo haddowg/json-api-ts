@@ -13,7 +13,7 @@ import type {
 // `meta.pivot` on every member: one with no other identifier meta (`tracks`), one declaring
 // identifier meta beside its pivot (`tagged`), one whose pivot the server stamps a field of
 // (`stamped`), one whose write pivot requires every field the read does (`ranked`), and one that
-// doesn't say (`legacy`).
+// doesn't say (`legacy`). `tracks`, `stamped` and `legacy` render their linkage on every read.
 const map = {
   playlists: {
     attributes: { title: 'string' },
@@ -24,6 +24,7 @@ const map = {
         pivot: true,
         readPivot: { fields: { note: 'string', position: 'integer' }, required: ['position'] },
         pivotRendered: true,
+        rendersData: true,
         writePivot: { fields: { position: 'integer' }, required: [] },
         mutations: { add: true, remove: true, replace: true },
       },
@@ -45,6 +46,7 @@ const map = {
           nullable: ['weight'],
         },
         pivotRendered: true,
+        rendersData: true,
         writePivot: {
           fields: { position: 'integer', weight: 'integer' },
           required: ['position'],
@@ -66,6 +68,7 @@ const map = {
         types: ['tracks'],
         pivot: true,
         readPivot: { fields: { position: 'integer' } },
+        rendersData: true,
         mutations: { add: true },
       },
     },

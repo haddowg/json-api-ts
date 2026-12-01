@@ -589,6 +589,22 @@ describe('materialise — to-one / empty shapes', () => {
     expect(album['artist']).toBeUndefined()
     expect(album.$rel('artist')?.links).toEqual({ related: 'r' })
   })
+
+  it('leaves a links-only to-many undefined, with its links and count on the parent', () => {
+    const doc: Document = {
+      data: {
+        type: 'albums',
+        id: '1',
+        attributes: { title: 'X' },
+        relationships: { tracks: { links: { related: 'r' }, meta: { total: 3 } } },
+      },
+    }
+    const album = asResource(materialise(doc, context()))
+    expect(album['tracks']).toBeUndefined()
+    expect('tracks' in album).toBe(false)
+    expect(album.$rel('tracks')?.links).toEqual({ related: 'r' })
+    expect(album.$count('tracks')).toBe(3)
+  })
 })
 
 describe('materialise — per-edge view identity', () => {
