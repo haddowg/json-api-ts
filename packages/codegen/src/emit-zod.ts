@@ -199,6 +199,15 @@ function member(name: string, value: string, required: boolean): string {
 const NON_EMPTY = 'const nonEmpty = <T extends z.ZodType>(item: T) => z.tuple([item], item)'
 
 /**
+ * Declared once in a generated module that needs it: a `oneOf` of constraints, which a value must
+ * meet exactly one of. The union reports a value meeting none; the refinement one meeting several.
+ */
+export const EXACTLY_ONE = [
+  'const exactlyOne = <const T extends readonly [z.ZodType, z.ZodType, ...z.ZodType[]]>(...branches: T) =>',
+  "  z.union(branches).refine((value) => branches.filter((branch) => branch.safeParse(value).success).length === 1, 'Must meet exactly one of the oneOf constraints, not several')",
+].join('\n')
+
+/**
  * Turns JSON Schema nodes from a document's `components.schemas` into Zod v4 source, keyword by
  * keyword, following the same `$ref`s and unions the TypeScript emitter reads. A keyword with no
  * Zod counterpart, or a `pattern` JavaScript can't compile, is left out with a warning.
@@ -208,6 +217,8 @@ export class ZodMapper {
   private readonly expanding = new Set<string>()
   /** Whether a mapped schema calls the module's `nonEmpty` helper. */
   usesNonEmpty = false
+  /** Whether a mapped schema calls the module's `exactlyOne` helper. */
+  usesExactlyOne = false
 
   constructor(
     private readonly schemas: Readonly<Record<string, SchemaObject>>,
@@ -380,6 +391,9 @@ export class ZodMapper {
     keyword: 'anyOf' | 'oneOf',
     path: string,
   ): string {
+    if (keyword === 'oneOf' && onlyConstraints(branches, keyword)) {
+      return this.exclusive(parent, branches, path)
+    }
     const isNullable = branches.some(isNullSchema)
     const rest = branches.filter((branch) => !isNullSchema(branch))
     if (rest.length === 0) {
@@ -410,6 +424,36 @@ export class ZodMapper {
       )
     }
     return nullable(union(members), isNullable)
+  }
+
+  /**
+   * A `oneOf` of constraints, which a value must meet exactly one of. The branches check the
+   * parent's type without `null`, and a nullable parent adds `.nullable()` outside, since the
+   * constraints don't apply to `null` and it would otherwise meet every branch.
+   */
+  private exclusive(parent: SchemaObject, branches: readonly SchemaObject[], path: string): string {
+    const all = schemaTypes(parent)
+    const types = all.filter((type) => type !== 'null')
+    const inherited: SchemaObject =
+      types.length > 0 ? { ...parent, type: types.length === 1 ? types[0]! : types } : parent
+    const members = branches.map((branch, i) =>
+      this.map(this.inherit(inherited, branch), `${path}.oneOf[${i}]`),
+    )
+    const isNullable = all.includes('null')
+    if (members.length === 1) {
+      return nullable(members[0]!, isNullable)
+    }
+    // A branch whose keywords Zod skips checks nothing more than the type, so it would count as
+    // met by every value and the count can't be trusted.
+    const bare = this.map(this.inherit(inherited, {}), path)
+    if (new Set(members).size !== members.length || members.includes(bare)) {
+      this.warn(
+        `zod: ${path}.oneOf has branches Zod can't tell apart; the schema accepts a value meeting more than one of them.`,
+      )
+      return nullable(union(members), isNullable)
+    }
+    this.usesExactlyOne = true
+    return nullable(`exactlyOne(${members.join(', ')})`, isNullable)
   }
 
   /** Whether a branch maps to a plain object whose `property` is a required literal. */
@@ -881,6 +925,9 @@ export function emitZod(
     entries.length === 0
       ? 'export const inputSchemas = {} as const'
       : `export const inputSchemas = {\n${entries.join('\n')}\n} as const`
-  const helpers = usesNonEmpty || mapper.usesNonEmpty ? [NON_EMPTY] : []
+  const helpers = [
+    ...(usesNonEmpty || mapper.usesNonEmpty ? [NON_EMPTY] : []),
+    ...(mapper.usesExactlyOne ? [EXACTLY_ONE] : []),
+  ]
   return `${[header, "import { z } from 'zod'", ...helpers, ...declarations, map].join('\n\n')}\n`
 }

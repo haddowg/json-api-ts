@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -28,7 +29,7 @@ const doc = JSON.parse(
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-combined-constraints-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
 
-/** Type-check a generated module against the client's source, returning the error messages. */
+/** Type-check a generated module against the client's source and zod, returning the error messages. */
 function typecheck(code: string): string[] {
   const file = join(scratch, 'client.gen.ts')
   writeFileSync(file, code)
@@ -47,6 +48,7 @@ function typecheck(code: string): string[] {
       '@haddowg/json-api-client': [
         fileURLToPath(new URL('../../client/src/index.ts', import.meta.url)),
       ],
+      zod: [dirname(createRequire(import.meta.url).resolve('zod/package.json'))],
     },
   })
   return ts
@@ -141,7 +143,8 @@ const CHECKS: Record<string, { accepts: unknown[]; refuses: unknown[] }> = {
   oneAlternative: { accepts: ['x', 'fives'], refuses: ['four'] },
   // At least five characters or x, and at most one character or yyyyy.
   twoAlternatives: { accepts: ['x', 'yyyyy'], refuses: ['fives', 'y', ''] },
-  // At most four characters or zzzzz, and exactly one of at least three characters or x.
+  // At most four characters or zzzzz, and exactly one of at least three characters or x. No
+  // value meets both, and ab meets neither.
   twoShapes: { accepts: ['zzzzz', 'abc', 'x'], refuses: ['abcde', 'ab'] },
   nullableAlternatives: { accepts: ['x', null], refuses: ['fives', 'y', 'anything'] },
   twoPatterns: { accepts: ['abz'], refuses: ['ab', 'bz'] },
@@ -198,7 +201,7 @@ describe('combined constraints', () => {
       `twoAlternatives: z.intersection(z.intersection(z.string().min(1), ${fives}), ${ones}),`,
     )
     expect(createSchema).toContain(
-      'twoShapes: z.intersection(z.intersection(z.string().min(1), z.union([z.string().max(4), z.literal("zzzzz")])), z.union([z.string().min(3), z.literal("x")])),',
+      'twoShapes: z.intersection(z.intersection(z.string().min(1), z.union([z.string().max(4), z.literal("zzzzz")])), exactlyOne(z.string().min(3), z.literal("x"))),',
     )
     expect(createSchema).toContain(
       `nullableAlternatives: z.exactOptional(z.intersection(${fives}, ${ones}).nullable()),`,
@@ -245,6 +248,11 @@ describe('combined constraints', () => {
         ).toBe(false)
       }
     }
+  })
+
+  it('compiles the Zod module, with its exactlyOne helper', () => {
+    expect(zodSource).toContain('const exactlyOne = ')
+    expect(typecheck(zodSource)).toEqual([])
   })
 
   it('compiles to a client typing an enum beside its conditions as the enum', () => {
