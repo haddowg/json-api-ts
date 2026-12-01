@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.32.0...json-api-client-v1.33.0) (2026-12-01)
+
+
+### Features
+
+* **client:** require $meta when a write's resource meta requires a member ([d9240f3](https://github.com/haddowg/json-api-ts/commit/d9240f30cd0e4a74d73b5cb5928425ac03401f84))
+
 ## [1.32.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.31.0...json-api-client-v1.32.0) (2026-11-29)
 
 
