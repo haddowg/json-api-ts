@@ -1513,17 +1513,29 @@ type PendingEdgeOf<
       }
   : never
 
+/** Whether a {@link PivotDescriptor} takes no member at all: no field, and closed. */
+type TakesNoMember<P> = P extends { fields: infer Fl }
+  ? [keyof Fl] extends [never]
+    ? P extends { additional: { format: unknown } }
+      ? false
+      : true
+    : false
+  : false
+
 /**
  * The typed `meta.pivot` a request may send on each member of relation `R`, from the descriptor's
- * `writePivot` (only writable fields, optional unless required). Falls back like
- * {@link PivotFieldsOf} when the descriptor has no `writePivot`.
+ * `writePivot` (only writable fields, optional unless required). `never` when the `writePivot`
+ * has no field and is closed, so no write may send one. Falls back like {@link PivotFieldsOf}
+ * when the descriptor has no `writePivot`.
  */
 export type WritePivotOf<
   D extends ApiDescriptor,
   T extends TypeName<D>,
   R extends RelationName<D, T>,
 > = D[T]['relations'][R] extends { writePivot: infer P }
-  ? PivotObject<P> & AdditionalMembers<P>
+  ? TakesNoMember<P> extends true
+    ? never
+    : PivotObject<P> & AdditionalMembers<P>
   : D[T]['relations'][R] extends { pivotFields: infer P }
     ? LegacyPivot<P>
     : PivotInput
