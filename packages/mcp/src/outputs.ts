@@ -6,6 +6,7 @@ import {
   type AcceptedDescriptor,
   type ApiDescriptor,
   isPolymorphic,
+  type RelationDescriptor,
 } from '@haddowg/json-api-client'
 import { discriminate, narrowCases, unionNote } from './portable'
 import {
@@ -655,6 +656,134 @@ export function resourceOutput(
     },
     required: withRequiredMeta(ctx, ['data']),
     $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable),
+  }
+}
+
+/** The schema a success response's JSON:API document is written in. */
+function successDocument(ctx: OutputContext): JsonSchema | undefined {
+  for (const [status, raw] of Object.entries(ctx.operation.responses ?? {})) {
+    if (!status.startsWith('2') || ctx.statuses?.(status) === false) continue
+    const response = deref<ResponseObject>(ctx.doc, raw)
+    const schema = deref<JsonSchema>(
+      ctx.doc,
+      response?.content?.['application/vnd.api+json']?.schema,
+    )
+    if (schema !== undefined) {
+      return schema
+    }
+  }
+  return undefined
+}
+
+/**
+ * The `meta` schemas a linkage member's schema declares, across its `allOf`, `anyOf` and `oneOf`
+ * branches, each with whether its branch requires it. An identifier component declares an open
+ * `meta`, and the member's own branch the pivot and identifier meta.
+ */
+function memberMetas(
+  doc: OpenApiDocument,
+  schema: unknown,
+  depth = 0,
+): { schema: JsonSchema; required: boolean }[] {
+  const node = deref<JsonSchema>(doc, schema as JsonSchema | undefined)
+  if (!isObject(node) || depth > 8) {
+    return []
+  }
+  const out: { schema: JsonSchema; required: boolean }[] = []
+  const props = isObject(node['properties']) ? node['properties'] : undefined
+  if (props?.['meta'] !== undefined) {
+    out.push({
+      schema: outputSchema(doc, props['meta']),
+      required: Array.isArray(node['required']) && node['required'].includes('meta'),
+    })
+  }
+  for (const key of ['allOf', 'anyOf', 'oneOf'] as const) {
+    for (const branch of Array.isArray(node[key]) ? (node[key] as unknown[]) : []) {
+      out.push(...memberMetas(doc, branch, depth + 1))
+    }
+  }
+  return out
+}
+
+/**
+ * One linkage member as a linkage read returns it: `{ type, id, pivot?, meta? }`, with the
+ * member's `meta.pivot` as `pivot` and the rest of its `meta` as `meta`.
+ */
+function linkageMember(
+  ctx: OutputContext,
+  relation: RelationDescriptor,
+  dataSchema: JsonSchema | undefined,
+): JsonSchema {
+  const items = relation.cardinality === 'many' ? dataSchema?.['items'] : dataSchema
+  const metas = memberMetas(ctx.doc, items)
+  const meta =
+    metas.find((m) => isObject(m.schema['properties']) && 'pivot' in m.schema['properties']) ??
+    metas.find((m) => isObject(m.schema['properties']))
+  const metaProps = isObject(meta?.schema['properties']) ? meta.schema['properties'] : {}
+  const { pivot, ...others } = metaProps as Record<string, JsonSchema>
+  const properties: Record<string, JsonSchema> = {
+    type: { type: 'string', enum: [...relation.types] },
+    id: { type: 'string' },
+  }
+  const required = ['type', 'id']
+  if (pivot !== undefined) {
+    properties['pivot'] = {
+      ...pivot,
+      description: "The membership's pivot fields, from the member's `meta.pivot`.",
+    }
+    const metaRequired = Array.isArray(meta?.schema['required'])
+      ? (meta.schema['required'] as string[])
+      : []
+    if (meta?.required === true && metaRequired.includes('pivot')) {
+      required.push('pivot')
+    }
+  }
+  const metaDescription =
+    pivot === undefined
+      ? "The member's own meta, when it has any."
+      : "The member's own meta, beside its pivot, when it has any."
+  properties['meta'] =
+    Object.keys(others).length === 0
+      ? { type: 'object', description: metaDescription }
+      : { type: 'object', properties: others, description: metaDescription }
+  return { type: 'object', properties, required }
+}
+
+/**
+ * A linkage read, for a relation with no related endpoint: `{ data, links, meta? }` for a to-many,
+ * `{ data, meta? }` for a to-one, where `data` holds the related resources' identifiers.
+ */
+export function linkageOutput(ctx: OutputContext, relation: RelationDescriptor): ObjectSchema {
+  const document = successDocument(ctx)
+  const props = isObject(document?.['properties']) ? document['properties'] : {}
+  const data = deref<JsonSchema>(ctx.doc, props['data'] as JsonSchema | undefined)
+  const member = linkageMember(ctx, relation, data)
+  const target = relation.types.join(' or ')
+  if (relation.cardinality === 'many') {
+    return {
+      type: 'object',
+      properties: {
+        data: {
+          type: 'array',
+          items: member,
+          description: `The related ${target} resources on this page, as type and id.`,
+        },
+        links: LINKS,
+        meta: documentMeta(ctx, 'The document meta, such as page totals.'),
+      },
+      required: withRequiredMeta(ctx, ['data', 'links']),
+    }
+  }
+  return {
+    type: 'object',
+    properties: {
+      data: {
+        anyOf: [member, { type: 'null' }],
+        description: `The related ${target}, as type and id, or null when there is none.`,
+      },
+      meta: documentMeta(ctx, 'The document meta, when the API sends any.'),
+    },
+    required: withRequiredMeta(ctx, ['data']),
   }
 }
 

@@ -1,6 +1,6 @@
 # MCP tools
 
-`@haddowg/json-api-mcp` turns a JSON:API server's OpenAPI document into [Model Context Protocol](https://modelcontextprotocol.io) tools: one per collection, resource, related and custom action operation. A generator reads the document at build time and writes one JSON model, which you commit beside your spec. At runtime the package serves the tools from that model.
+`@haddowg/json-api-mcp` turns a JSON:API server's OpenAPI document into [Model Context Protocol](https://modelcontextprotocol.io) tools: one per collection, resource, related and custom action operation, plus a linkage read for each relation that has no related endpoint. A generator reads the document at build time and writes one JSON model, which you commit beside your spec. At runtime the package serves the tools from that model.
 
 The package doesn't run an MCP server. It hands your server a list of tool definitions and a function that runs a call, and your server registers them with its own `tools/list` and `tools/call` handlers. Calls go through the [client](reads.md), which serialises the query, negotiates profiles and maps error documents.
 
@@ -110,10 +110,11 @@ Names come from each operation's `operationId`, so they only change when the `op
 | `create.albums`, `update.albums`, `delete.albums` | `albums_create`, `albums_update`, `albums_delete` |
 | `fetchRelated.albums.tracks` (to-many) | `albums_tracks_list` |
 | `fetchRelated.albums.artist` (to-one) | `albums_artist_get` |
+| `fetchRelationship.targets.options`, for a relation with no related endpoint | `targets_options_linkage` |
 | `action.albums.reissue` | `albums_reissue` |
 | `action.articles.export.get`, `action.articles.export.post` (an action with several methods) | `articles_export_get`, `articles_export_post` |
 
-Relationship endpoints and Atomic Operations aren't tools. Each tool's `_meta.operationId` carries its `operationId`, its `title` is the operation's summary and its `description` the operation's description, or its summary when it has none.
+Relationship writes and Atomic Operations aren't tools. A relationship read becomes a tool only when its relation has no related endpoint, so each readable relation has one tool that reads it: the related read where there is one, else the linkage read. Each tool's `_meta.operationId` carries its `operationId`, its `title` is the operation's summary and its `description` the operation's description, or its summary when it has none.
 
 ### Leave out or rename a tool
 
@@ -133,7 +134,7 @@ The object's members are all optional strings. `name` replaces the generated too
 "x-mcp": { "name": "find_albums", "description": "Search the catalogue by title, artist or year." }
 ```
 
-The rule applies to every operation that becomes a tool: collection, resource and related reads, writes, and custom actions. Relationship endpoints are never tools, so `x-mcp` on one is ignored.
+The rule applies to every operation that becomes a tool: collection, resource, related and linkage reads, writes, and custom actions. `x-mcp` on any other relationship endpoint is ignored, since it never becomes a tool.
 
 ### Deprecated operations
 
@@ -147,8 +148,8 @@ Every input schema is accepted by both OpenAI's strict function calling and Anth
 
 | Tool | Arguments |
 |---|---|
-| list, to-many related | `id` of the parent for a related read, `filter`, `sort`, `include` where the operation has paths to include, `fields`, `pageSize`, `pageLink`, and `withCount` where the endpoint counts itself |
-| get, to-one related | `id`, `include` where the operation has paths to include, `fields` |
+| list, to-many related, to-many linkage | `id` of the parent for a related or linkage read, `filter`, `sort`, `include` where the operation has paths to include, `fields`, `pageSize`, `pageLink`, and `withCount` where the endpoint counts itself |
+| get, to-one related, to-one linkage | `id`, `include` where the operation has paths to include, `fields` |
 | create | the client id when the type takes one, then the attributes and relationships as one flat object, `resourceMeta` and `meta` where the type declares them |
 | update | `id`, the attributes and relationships, `resourceMeta`, `clear`, and `meta` where declared |
 | delete | `id`, and `meta` where the delete declares it |
@@ -180,6 +181,8 @@ Every result's `structuredContent` is an envelope shaped like a JSON:API documen
 |---|---|
 | get, create, update, to-one related | `{ data, meta? }`, with `data` the flattened resource, or `null` for a to-one related read with nothing related |
 | list, to-many related | `{ data, links, meta? }`, with `data` the flattened resources |
+| to-many linkage | `{ data, links, meta? }`, with `data` the members' identifiers |
+| to-one linkage | `{ data, meta? }`, with `data` the identifier, or `null` when nothing is related |
 | delete | `{ data: null, meta? }` |
 | action returning a resource or resources | `{ data, meta? }` or `{ data, links, meta? }`, as above |
 | action returning only meta | `{ meta }`, with no `data` |
@@ -189,6 +192,8 @@ Every result's `structuredContent` is an envelope shaped like a JSON:API documen
 `meta` is the document's own meta, page totals included, and is there only when the API sends it. When the operation's document declares its meta members, the output schema types them, closed to any other member, and requires `meta` when a member is required. Its description and the tool's name the members, such as "The result's `meta` carries `unread`, `digest`, `page` and `total`." An `x-mcp` description replaces that sentence along with the rest of the prose. An action that answers `200` with only meta and `201` with the resource it created gets an `outputSchema` whose `anyOf` holds both envelopes, each with its own meta, and returns whichever the server sent. The top-level `links` only appears on a collection and only carries pagination: `first`, `prev`, `next` and `last`, each a URL string. A resource's own links live inside the resource.
 
 A resource comes back flattened: `id`, `type`, its attributes, and each relationship as an id (ids for a to-many, type and id for a polymorphic one, even over one type), or as the flattened related resource when it was included. A to-many lists only the first page of its members when the server paginates it, whether included or not; the related list tool, such as `albums_tracks_list`, pages through the rest. A related resource more relationships from the result than the include depth comes back as its id even when the document holds it, as a server's default includes can make it. A type that declares its resource objects' meta keeps it under `meta`, typed in the output schema, and the generator throws when such a type also has a field called `meta`. Any other resource meta is dropped.
+
+A linkage read returns each member as `{ type, id, pivot?, meta? }`: `pivot` is the member's `meta.pivot`, and `meta` holds the rest of the member's meta, such as identifier meta the server declares. Both are left out when the member has none. The output schema types the pivot from the document, required when the server renders it on every member. A relation a linkage read covers has no related endpoint, so no other tool pages through its members.
 
 A flattened resource keeps the links its type names under `links`: its declared links, such as a presigned upload URL, and its action links. Generic links such as `self`, `related` and `describedby` are dropped. Each link is `{ href, type?, title?, meta? }`, and a link the server sends as a bare URL string comes back as `{ href }`. A link absent from the response, or `null`, is left out, and a resource with none of its links has no `links` member. So a create that answers with a pending file and its upload link returns:
 
@@ -234,7 +239,7 @@ A failed call is a tool error whose text is JSON with the message, the HTTP stat
 
 | Tool | Hints |
 |---|---|
-| list, get, related | `readOnlyHint: true` |
+| list, get, related, linkage | `readOnlyHint: true` |
 | create, update | `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false` |
 | delete | `readOnlyHint: false`, `destructiveHint: true`, `idempotentHint: true` |
 | action | whatever it declares, else none |
@@ -293,4 +298,4 @@ Passing `null` grants no scopes, the same as `[]`. The filter fails closed, so t
 
 A tool that calls another operation first passes only when both operations pass. That is a singleton's update tool, which reads the resource for its id, and its operation's `reads` names the read's `operationId` and `security` for a hook. So with the inbox read secured by `inbox:read` and its update by `inbox:write`, a caller granted only `inbox:write` doesn't see `inboxes_update`, which could only fail. That holds when an `x-mcp` hides the get tool too, since the update still reads. A `capabilities` hook answering `denied` for the read drops the update tool the same way.
 
-The server writes the scopes it enforces into each operation's `security` under its `oauth2` scheme, so a related read lists the scopes of the type it returns as well. The operation's `scopes` holds the same list for a hook to read, and is absent when it needs none.
+The server writes the scopes it enforces into each operation's `security` under its `oauth2` scheme, so a related read lists the scopes of the type it returns as well. A linkage read takes the scopes of its relationship endpoint's `fetchRelationship` operation. The operation's `scopes` holds the same list for a hook to read, and is absent when it needs none.

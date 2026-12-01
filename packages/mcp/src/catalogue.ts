@@ -10,7 +10,13 @@ import {
   type ToolInput,
 } from './inputs'
 import { type McpToolOverrides, readMcpExtension } from './extension'
-import { checkToolNames, parseOperationId, type ParsedOperationId, toolName } from './names'
+import {
+  checkToolNames,
+  parseLinkageOperationId,
+  parseOperationId,
+  type ParsedOperationId,
+  toolName,
+} from './names'
 import {
   HTTP_METHODS,
   type JsonSchema,
@@ -31,6 +37,7 @@ import {
   type OutputContext,
   capIncludePaths,
   includePaths,
+  linkageOutput,
   resourceLinkNames,
   resourceOutput,
   withoutAccepted,
@@ -77,6 +84,7 @@ function annotations(op: McpOperation): McpToolAnnotations | undefined {
     case 'list':
     case 'get':
     case 'related':
+    case 'linkage':
       return { readOnlyHint: true }
     case 'create':
     case 'update':
@@ -192,6 +200,7 @@ export function buildCatalogue(
   const skipped: SkippedOperation[] = []
   const schemas = resourceSchemas(doc)
   const resourceLinks = resourceLinkNames(doc, descriptor, schemas)
+  const relatedReads = relatedReadIds(doc)
 
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     for (const method of HTTP_METHODS) {
@@ -200,7 +209,7 @@ export function buildCatalogue(
       if (operation === undefined || typeof operationId !== 'string') {
         continue
       }
-      const parsed = parseOperationId(operationId)
+      const parsed = parseOperationId(operationId) ?? linkageRead(operationId, relatedReads)
       if (parsed === undefined) {
         continue
       }
@@ -263,6 +272,32 @@ export function buildCatalogue(
   // oxlint-disable-next-line no-array-sort -- sorting the freshly built array
   entries.sort((a, b) => a.tool.name.localeCompare(b.tool.name))
   return { entries, skipped, resourceLinks }
+}
+
+/** The `operationId` of every related read the document declares. */
+function relatedReadIds(doc: OpenApiDocument): Set<string> {
+  const out = new Set<string>()
+  for (const item of Object.values(doc.paths ?? {})) {
+    const id = item.get?.operationId
+    if (typeof id === 'string' && id.startsWith('fetchRelated.')) {
+      out.add(id)
+    }
+  }
+  return out
+}
+
+/**
+ * A relationship read as a linkage read, when its relation has no related endpoint, so the
+ * relation's members are readable through exactly one tool.
+ */
+function linkageRead(
+  operationId: string,
+  relatedReads: ReadonlySet<string>,
+): ParsedOperationId | undefined {
+  const parsed = parseLinkageOperationId(operationId)
+  return parsed === undefined || relatedReads.has(`fetchRelated.${parsed.type}.${parsed.relation!}`)
+    ? undefined
+    : parsed
 }
 
 /** The `GET` operation at a path of the document, such as a singleton's single read. */
@@ -351,6 +386,35 @@ function buildEntry(
         )
         result = 'item'
       }
+      break
+    }
+    case 'linkage': {
+      const relation = op.resource.relations[parsed.relation!]
+      if (relation === undefined) {
+        return `the descriptor has no relation "${parsed.relation}" on "${op.type}"`
+      }
+      op.relation = parsed.relation!
+      op.relationDescriptor = relation
+      if (relation.cardinality === 'many') {
+        const paginator: PaginatorDescriptor | undefined =
+          relation.paginator ?? descriptor[relation.types[0] ?? '']?.paginator
+        input = collectionInput(
+          inputCtx,
+          paginator,
+          singleton ? undefined : { type: op.type, relation: parsed.relation! },
+          relation.countable,
+        )
+        result = 'collection'
+      } else {
+        input = singleInput(
+          inputCtx,
+          singleton
+            ? undefined
+            : `The id of the \`${op.type}\` resource whose ${parsed.relation} to get.`,
+        )
+        result = 'item'
+      }
+      output = linkageOutput(outputCtx, relation)
       break
     }
     case 'action': {

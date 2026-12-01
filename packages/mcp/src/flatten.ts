@@ -165,3 +165,45 @@ export function collectionEnvelope(
   }
   return out
 }
+
+/** One linkage member as a linkage read returns it: `{ type, id, pivot?, meta? }`. */
+function linkageMember(value: unknown): unknown {
+  if (!isObject(value)) {
+    return null
+  }
+  const out: Record<string, unknown> = { type: value['type'], id: value['id'] }
+  const { pivot, ...meta } = isObject(value['meta']) ? value['meta'] : {}
+  if (isObject(pivot)) {
+    out['pivot'] = pivot
+  }
+  if (Object.keys(meta).length > 0) {
+    out['meta'] = meta
+  }
+  return out
+}
+
+/**
+ * A materialised linkage in its envelope: `{ data, links, meta? }` for a to-many page of
+ * identifiers, `{ data }` for a to-one, which takes the response's meta from the caller.
+ */
+export function linkageEnvelope(value: unknown): Record<string, unknown> {
+  if (!Array.isArray(value)) {
+    return { data: linkageMember(value) }
+  }
+  const page = value as unknown[] & {
+    $links?: Record<string, unknown>
+    $meta?: Record<string, unknown>
+  }
+  const links: Record<string, string> = {}
+  for (const name of PAGE_LINKS) {
+    const href = linkHref(page.$links?.[name])
+    if (href !== undefined) {
+      links[name] = href
+    }
+  }
+  const out: Record<string, unknown> = { data: page.map(linkageMember), links }
+  if (page.$meta !== undefined) {
+    out['meta'] = page.$meta
+  }
+  return out
+}
