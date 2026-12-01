@@ -738,14 +738,14 @@ function linkageMember(
       required.push('pivot')
     }
   }
+  const metaDescription =
+    pivot === undefined
+      ? "The member's own meta, when it has any."
+      : "The member's own meta, beside its pivot, when it has any."
   properties['meta'] =
     Object.keys(others).length === 0
-      ? { type: 'object', description: "The member's own meta, beside its pivot, when it has any." }
-      : {
-          type: 'object',
-          properties: others,
-          description: "The member's own meta, beside its pivot, when it has any.",
-        }
+      ? { type: 'object', description: metaDescription }
+      : { type: 'object', properties: others, description: metaDescription }
   return { type: 'object', properties, required }
 }
 
