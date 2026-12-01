@@ -62,7 +62,7 @@ document with no JSON:API resource types at all, which generates an empty client
 
 The document's `info.x-generator.contract` is a compatibility number the projector
 stamps, which moves only when the document's structure does. This codegen reads
-contracts 24 to 49. An older document is refused, because it describes its error codes in a form
+contracts 24 to 50. An older document is refused, because it describes its error codes in a form
 this codegen no longer reads: generate it with an older codegen release. A document with no
 contract is read as it is, and a newer one generates with a warning that the client may
 miss what the server added. What each server release added is in
@@ -653,6 +653,24 @@ await client.people.create({ name: 'Ada' })                   // type error: `co
 await client.people.id('1').update({ company: null })          // type error: it can't be cleared
 ```
 
+### To-manys that always render data
+
+A to-many whose `<Type><Rel>Relationship` component lists `data` in `required` renders its
+linkage on every read, as a relation the server always loads does. The codegen marks it
+`rendersData: true`, and a read that doesn't include it types its slot as a list of identifiers.
+Any other to-many renders only its links unless the read includes it, so its slot is `undefined`
+there:
+
+```ts
+const article = await client.articles.get('1')
+article.coAuthors.map((author) => author.id)   // marked rendersData: identifiers
+article.contributors                           // undefined: include it or use .rel('contributors')
+```
+
+The same component types the relation's slot in a create or update body, where the client always
+sends `data`, so the requirement changes nothing on writes. A to-one is typed as before, and a
+hand-written descriptor without the flag treats every to-many as possibly links-only.
+
 ### Write-only relations
 
 A write-only relation is one the create and update bodies accept but no response
@@ -1036,7 +1054,8 @@ document's structure:
   `types` array, whether it is a `pivot` (`belongsToMany`) relation (with its
   [`readPivot` and `writePivot`](#pivot-fields)), its declared
   [`identifierMeta`](#identifier-meta), whether it is
-  [`writeOnly`](#write-only-relations), whether a create must send it
+  [`writeOnly`](#write-only-relations), whether a to-many renders its linkage on every read
+  ([`rendersData`](#to-manys-that-always-render-data)), whether a create must send it
   (`requiredOnCreate`), the writes refusing `null` for it (`nonNullOn`) or an empty list
   (`nonEmptyOn`, see
   [required relations](#required-relations)), its `uriField` when its paths use a

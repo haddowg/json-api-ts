@@ -916,6 +916,7 @@ export class DescriptorBuilder {
       if (writeOnly) {
         delete descriptor.readPivot
         delete descriptor.pivotRendered
+        delete descriptor.rendersData
         delete descriptor.identifierMeta
         descriptor.writeOnly = true
       }
@@ -1571,7 +1572,12 @@ export class DescriptorBuilder {
       if (entry === undefined || entry.types.length === 0) {
         return undefined
       }
-      return this.relationOf('many', entry)
+      const relation = this.relationOf('many', entry)
+      // A to-many every response renders the linkage of requires `data`.
+      if (component.required?.includes('data') === true) {
+        relation.rendersData = true
+      }
+      return relation
     }
 
     // to-one: data.anyOf with the non-null entries being $refs, unions or typed-meta allOfs.
