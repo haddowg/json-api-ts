@@ -95,7 +95,7 @@ describe('a queried MorphToMany in the tool catalogue', () => {
     const relation = (name: string, type: string, rel: string) =>
       (defsOf(name)[type]!['properties'] as Record<string, JsonSchema>)[rel]!['description']
     for (const name of ['targets_get', 'targets_list']) {
-      expect(relation(name, 'targets', 'options'), name).toBe(
+      expect(relation(name, 'targets', 'reachableOptions'), name).toBe(
         'The related agencies or advertisers or publishers resources: type and id.',
       )
     }
@@ -311,5 +311,46 @@ describe('the linkage read of a relation with no related endpoint', () => {
       data: { type: 'artists', id: '7' },
       meta: { cached: true },
     })
+  })
+})
+
+describe('a relation its resource never renders', () => {
+  const defsOf = (built: typeof model, name: string) =>
+    (built.tools.find((entry) => entry.tool.name === name)!.tool.outputSchema as JsonSchema)[
+      '$defs'
+    ] as Record<string, JsonSchema>
+  const relationOf = (built: typeof model, name: string, type: string, rel: string) =>
+    (defsOf(built, name)[type]!['properties'] as Record<string, JsonSchema>)[rel]!
+
+  it('points a parent read to the linkage tool that reads it', () => {
+    for (const name of ['targets_get', 'targets_list', 'targets_create', 'targets_update']) {
+      const options = relationOf(model, name, 'targets', 'options')
+      expect(options['description'], name).toBe(
+        'Not rendered here. Read it with the `targets_options_linkage` tool.',
+      )
+      expect(options['type'], name).toBe('array')
+    }
+  })
+
+  it('leaves a never-rendered relation with a related endpoint as it was', () => {
+    expect(relationOf(model, 'targets_get', 'targets', 'reachableOptions')['description']).toBe(
+      'The related agencies or advertisers or publishers resources: type and id.',
+    )
+  })
+
+  it('names the tool x-mcp renames, and points nowhere when x-mcp leaves it out', () => {
+    const withMcp = (value: unknown) => {
+      const copy = structuredClone(doc)
+      copy.paths!['/targets/{id}/relationships/options']!.get!['x-mcp'] = value
+      return modelOf(copy).model
+    }
+    expect(
+      relationOf(withMcp({ name: 'target_options' }), 'targets_get', 'targets', 'options')[
+        'description'
+      ],
+    ).toBe('Not rendered here. Read it with the `target_options` tool.')
+    expect(relationOf(withMcp(false), 'targets_get', 'targets', 'options')['description']).toBe(
+      'The related agencies or advertisers or publishers resources: type and id.',
+    )
   })
 })
