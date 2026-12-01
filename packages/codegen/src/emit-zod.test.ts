@@ -3,7 +3,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
-import { EXACTLY_ONE, emitZod, ZodMapper } from './emit-zod'
+import { EXACTLY_ONE, emitZod, REFUSING, ZodMapper } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
 import { documentPath } from '../test/documents'
 
@@ -24,7 +24,7 @@ const COMPONENTS: Record<string, SchemaObject> = {
 function map(schema: SchemaObject): { source: string; schema: z.ZodType; warnings: string[] } {
   const warnings: string[] = []
   const source = new ZodMapper(COMPONENTS, (message) => warnings.push(message)).map(schema, 'field')
-  const { outputText } = ts.transpileModule(`${EXACTLY_ONE}\nreturn ${source}`, {
+  const { outputText } = ts.transpileModule(`${EXACTLY_ONE}\n${REFUSING}\nreturn ${source}`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   })
   // oxlint-disable-next-line no-new-func -- evaluating generated source against the real zod
@@ -80,9 +80,60 @@ describe('ZodMapper', () => {
   })
 
   it('skips a keyword with no Zod mapping, with a warning', () => {
-    const { source, warnings } = map({ type: 'string', not: { const: 'x' } })
+    const { source, warnings } = map({ type: 'string', contentSchema: { type: 'string' } })
     expect(source).toBe('z.string()')
-    expect(warnings).toEqual([expect.stringContaining('field uses "not"')])
+    expect(warnings).toEqual([expect.stringContaining('field uses "contentSchema"')])
+  })
+
+  it('refuses a value the schema of a not accepts, the not taking the type without null', () => {
+    const short = { type: ['string', 'null'], not: { minLength: 3 } }
+    expect(map(short).source).toBe('refusing(z.string().nullable(), z.string().min(3))')
+    expect(map(short).warnings).toEqual([])
+    expect(accepts(short, 'ab')).toBe(true)
+    expect(accepts(short, null)).toBe(true)
+    expect(accepts(short, 'abc')).toBe(false)
+    expect(accepts(short, 1)).toBe(false)
+
+    const notX = { type: 'string', not: { const: 'x' } }
+    expect(map(notX).source).toBe('refusing(z.string(), z.literal("x"))')
+    expect(accepts(notX, 'y')).toBe(true)
+    expect(accepts(notX, 'x')).toBe(false)
+
+    // Beside inline cases the not takes their type, and refuses some of them.
+    const cases = { enum: ['a', 'bb', 'ccc'], not: { maxLength: 1 } }
+    expect(map(cases).source).toBe('refusing(z.enum(["a", "bb", "ccc"]), z.string().max(1))')
+    expect(accepts(cases, 'bb')).toBe(true)
+    expect(accepts(cases, 'a')).toBe(false)
+    expect(accepts(cases, 'ccc')).toBe(true)
+
+    // Behind a nullable anyOf, as a server writes a nullable value with a not.
+    const wrapped = {
+      type: ['string', 'null'],
+      anyOf: [{ type: 'null' }, { not: { minLength: 3 } }],
+    }
+    expect(map(wrapped).source).toBe('refusing(z.string(), z.string().min(3)).nullable()')
+    expect(accepts(wrapped, null)).toBe(true)
+    expect(accepts(wrapped, 'ab')).toBe(true)
+    expect(accepts(wrapped, 'abc')).toBe(false)
+
+    // Beside an enum reference the not refuses the cases it lists.
+    expect(map({ $ref: '#/components/schemas/Status', not: { enum: ['draft'] } }).source).toBe(
+      'refusing(z.enum(["draft", "published"]), z.literal("draft"))',
+    )
+  })
+
+  it('skips a not with a warning when Zod would skip a keyword of its schema', () => {
+    const format = map({ type: 'string', not: { format: 'iban', minLength: 3 } })
+    expect(format.source).toBe('z.string()')
+    expect(format.warnings).toContain(
+      'zod: field uses "not", which has no Zod mapping; the schema skips it.',
+    )
+    // With no type to give it, the not's schema would refuse every value.
+    const untyped = map({ not: { minLength: 3 } })
+    expect(untyped.source).toBe('z.unknown()')
+    expect(untyped.warnings).toEqual([
+      'zod: field uses "not", which has no Zod mapping; the schema skips it.',
+    ])
   })
 
   it('ignores annotations and x- extensions', () => {
@@ -439,6 +490,39 @@ describe('ZodMapper', () => {
     expect(warnings).toContain(
       "zod: field.oneOf has branches Zod can't tell apart; the schema accepts a value meeting more than one of them.",
     )
+  })
+
+  it('makes a oneOf of object constraints exclusive, checking the members each requires', () => {
+    const contact = {
+      type: ['object', 'null'],
+      additionalProperties: {},
+      anyOf: [
+        { type: 'null' },
+        {
+          oneOf: [{ required: ['email'] }, { required: ['phone'] }],
+          discriminator: { propertyName: 'kind' },
+        },
+      ],
+    }
+    const { source, warnings } = map(contact)
+    expect(warnings).toEqual([])
+    expect(source).toBe(
+      'exactlyOne(z.record(z.string(), z.unknown()).refine((value) => "email" in value, "Must have the \'email\' member"), z.record(z.string(), z.unknown()).refine((value) => "phone" in value, "Must have the \'phone\' member")).nullable()',
+    )
+    expect(accepts(contact, null)).toBe(true)
+    expect(accepts(contact, { email: 'a' })).toBe(true)
+    expect(accepts(contact, { phone: '1', note: 'x' })).toBe(true)
+    expect(accepts(contact, { email: 'a', phone: '1' })).toBe(false)
+    expect(accepts(contact, {})).toBe(false)
+
+    const sized = {
+      type: 'object',
+      oneOf: [{ maxProperties: 1 }, { properties: { a: { type: 'string' } }, required: ['a'] }],
+    }
+    expect(accepts(sized, { b: 1 })).toBe(true)
+    expect(accepts(sized, { a: 'x', b: 1 })).toBe(true)
+    expect(accepts(sized, { a: 'x' })).toBe(false)
+    expect(accepts(sized, { b: 1, c: 2 })).toBe(false)
   })
 
   it("intersects allOf members, and the node's own keywords beside a combinator", () => {

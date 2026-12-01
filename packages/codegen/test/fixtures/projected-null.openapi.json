@@ -1,0 +1,4117 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Projected null",
+    "version": "1.0.0",
+    "x-generator": {
+      "contract": 49
+    }
+  },
+  "paths": {
+    "/articles": {
+      "get": {
+        "summary": "List articles",
+        "description": "Returns a paginated collection of articles.",
+        "operationId": "fetchCollection.articles",
+        "parameters": [
+          {
+            "name": "fields[articles]",
+            "in": "query",
+            "description": "A comma-separated list of `articles` fields to return (sparse fieldsets).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "contact",
+                  "notShort",
+                  "fixed",
+                  "mixed",
+                  "alternativeNot",
+                  "enumOneOf",
+                  "typedOneOf",
+                  "alternatives",
+                  "conjunction",
+                  "notIn",
+                  "patterns",
+                  "listed",
+                  "status",
+                  "rank",
+                  "block",
+                  "shape"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Pagination parameters, e.g. `page[number]=2&page[size]=10`.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "type": "integer",
+                  "description": "The page number to retrieve.",
+                  "default": 1,
+                  "minimum": 1
+                },
+                "size": {
+                  "type": "integer",
+                  "description": "The number of resources per page.",
+                  "default": 15,
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "x-paginator": {
+                "strategy": "page",
+                "keys": {
+                  "number": "number",
+                  "size": "size"
+                }
+              }
+            },
+            "style": "deepObject",
+            "explode": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of articles.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesFetchCollection400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "SORTING_UNSUPPORTED": {
+                    "$ref": "#/components/examples/SORTING_UNSUPPORTED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create an article",
+        "description": "Creates a new article from the supplied attributes and relationships.",
+        "operationId": "create.articles",
+        "parameters": [
+          {
+            "name": "fields[articles]",
+            "in": "query",
+            "description": "A comma-separated list of `articles` fields to return (sparse fieldsets).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "contact",
+                  "notShort",
+                  "fixed",
+                  "mixed",
+                  "alternativeNot",
+                  "enumOneOf",
+                  "typedOneOf",
+                  "alternatives",
+                  "conjunction",
+                  "notIn",
+                  "patterns",
+                  "listed",
+                  "status",
+                  "rank",
+                  "block",
+                  "shape"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlesCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The created article.",
+            "headers": {
+              "Location": {
+                "description": "The URL of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCreate400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "ATTRIBUTE_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/ATTRIBUTE_MEMBER_UNRECOGNIZED"
+                  },
+                  "RESOURCE_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_ID_INVALID"
+                  },
+                  "RESOURCE_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_MISSING"
+                  },
+                  "DATA_MEMBER_MISSING": {
+                    "$ref": "#/components/examples/DATA_MEMBER_MISSING"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUEST_BODY_INVALID_JSON_API": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON_API"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCreate403"
+                },
+                "examples": {
+                  "ACCESS_DENIED": {
+                    "$ref": "#/components/examples/ACCESS_DENIED"
+                  },
+                  "CLIENT_GENERATED_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/CLIENT_GENERATED_ID_NOT_SUPPORTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCreate409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "Unprocessable Entity — the document failed validation.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCreate422"
+                },
+                "examples": {
+                  "ATTRIBUTE_VALUE_INVALID": {
+                    "$ref": "#/components/examples/ATTRIBUTE_VALUE_INVALID"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/articles/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the article.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Fetch an article",
+        "description": "Returns a single article by its `id`.",
+        "operationId": "fetchOne.articles",
+        "parameters": [
+          {
+            "name": "fields[articles]",
+            "in": "query",
+            "description": "A comma-separated list of `articles` fields to return (sparse fieldsets).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "contact",
+                  "notShort",
+                  "fixed",
+                  "mixed",
+                  "alternativeNot",
+                  "enumOneOf",
+                  "typedOneOf",
+                  "alternatives",
+                  "conjunction",
+                  "notIn",
+                  "patterns",
+                  "listed",
+                  "status",
+                  "rank",
+                  "block",
+                  "shape"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The requested article.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesFetchOne400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesFetchOne404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete an article",
+        "description": "Deletes the article identified by its `id`.",
+        "operationId": "delete.articles",
+        "responses": {
+          "204": {
+            "description": "The resource was deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesDelete404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update an article",
+        "description": "Updates an existing article, applying the supplied attributes and relationships.",
+        "operationId": "update.articles",
+        "parameters": [
+          {
+            "name": "fields[articles]",
+            "in": "query",
+            "description": "A comma-separated list of `articles` fields to return (sparse fieldsets).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "code",
+                  "contact",
+                  "notShort",
+                  "fixed",
+                  "mixed",
+                  "alternativeNot",
+                  "enumOneOf",
+                  "typedOneOf",
+                  "alternatives",
+                  "conjunction",
+                  "notIn",
+                  "patterns",
+                  "listed",
+                  "status",
+                  "rank",
+                  "block",
+                  "shape"
+                ]
+              }
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlesUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated article.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesUpdate400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "ATTRIBUTE_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/ATTRIBUTE_MEMBER_UNRECOGNIZED"
+                  },
+                  "RESOURCE_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_ID_INVALID"
+                  },
+                  "RESOURCE_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_MISSING"
+                  },
+                  "DATA_MEMBER_MISSING": {
+                    "$ref": "#/components/examples/DATA_MEMBER_MISSING"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUEST_BODY_INVALID_JSON_API": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON_API"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  },
+                  "RESOURCE_ID_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_ID_MISSING"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesUpdate404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesUpdate409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  },
+                  "RESOURCE_ID_CONFLICT": {
+                    "$ref": "#/components/examples/RESOURCE_ID_CONFLICT"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "Unprocessable Entity — the document failed validation.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesUpdate422"
+                },
+                "examples": {
+                  "ATTRIBUTE_VALUE_INVALID": {
+                    "$ref": "#/components/examples/ATTRIBUTE_VALUE_INVALID"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArticlesAttributes": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "maxLength": 2
+                  },
+                  {
+                    "minLength": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "contact": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "required": ["email"]
+                  },
+                  {
+                    "required": ["phone"]
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind"
+                }
+              }
+            ]
+          },
+          "notShort": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "not": {
+                  "minLength": 3
+                }
+              }
+            ]
+          },
+          "fixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "const": "fixed"
+              }
+            ]
+          },
+          "mixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["c"]
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "enum": ["b", "c"]
+                  },
+                  {
+                    "enum": ["a"]
+                  }
+                ]
+              }
+            ]
+          },
+          "alternativeNot": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "minLength": 5
+                  },
+                  {
+                    "enum": ["x"]
+                  }
+                ],
+                "not": {
+                  "maxLength": 0
+                }
+              }
+            ]
+          },
+          "enumOneOf": {
+            "type": ["string", "null"],
+            "oneOf": [
+              {
+                "enum": ["a"]
+              },
+              {
+                "enum": ["b"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "typedOneOf": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["email"]
+              },
+              {
+                "type": "object",
+                "required": ["phone"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "minLength": 5
+              },
+              {
+                "enum": ["x"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conjunction": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "allOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["b", "c"]
+                  }
+                ]
+              }
+            ]
+          },
+          "notIn": {
+            "type": ["string", "null"],
+            "not": {
+              "enum": ["x"]
+            }
+          },
+          "patterns": {
+            "type": ["string", "null"],
+            "pattern": "^a",
+            "allOf": [
+              {
+                "pattern": "b$"
+              }
+            ]
+          },
+          "listed": {
+            "type": ["string", "null"],
+            "enum": ["a", "b", null]
+          },
+          "status": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "type": ["integer", "null"],
+            "enum": [1, 2, null]
+          },
+          "block": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "heading"
+                  }
+                },
+                "required": ["text", "kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": ["string", "null"]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "image"
+                  }
+                },
+                "required": ["src", "kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "kind"
+            }
+          },
+          "shape": {
+            "oneOf": [
+              {
+                "type": "object",
+                "title": "circle",
+                "properties": {
+                  "radius": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["radius"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "title": "rectangle",
+                "properties": {
+                  "width": {
+                    "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["width", "height"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "contact",
+          "notShort",
+          "fixed",
+          "mixed",
+          "alternativeNot",
+          "enumOneOf",
+          "typedOneOf",
+          "alternatives",
+          "conjunction",
+          "notIn",
+          "patterns",
+          "listed",
+          "status",
+          "rank",
+          "block",
+          "shape"
+        ],
+        "additionalProperties": false
+      },
+      "ArticlesCollection": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArticlesResource"
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/CollectionLinks"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["data"]
+      },
+      "ArticlesCreate400": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400DataMemberMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesCreate403": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error403"
+                },
+                {
+                  "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesCreate409": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesCreate422": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesCreateAttributes": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "maxLength": 2
+                  },
+                  {
+                    "minLength": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "contact": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "required": ["email"]
+                  },
+                  {
+                    "required": ["phone"]
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind"
+                }
+              }
+            ]
+          },
+          "notShort": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "not": {
+                  "minLength": 3
+                }
+              }
+            ]
+          },
+          "fixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "const": "fixed"
+              }
+            ]
+          },
+          "mixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["c"]
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "enum": ["b", "c"]
+                  },
+                  {
+                    "enum": ["a"]
+                  }
+                ]
+              }
+            ]
+          },
+          "alternativeNot": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "minLength": 5
+                  },
+                  {
+                    "enum": ["x"]
+                  }
+                ],
+                "not": {
+                  "maxLength": 0
+                }
+              }
+            ]
+          },
+          "enumOneOf": {
+            "type": ["string", "null"],
+            "oneOf": [
+              {
+                "enum": ["a"]
+              },
+              {
+                "enum": ["b"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "typedOneOf": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["email"]
+              },
+              {
+                "type": "object",
+                "required": ["phone"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "minLength": 5
+              },
+              {
+                "enum": ["x"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conjunction": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "allOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["b", "c"]
+                  }
+                ]
+              }
+            ]
+          },
+          "notIn": {
+            "type": ["string", "null"],
+            "not": {
+              "enum": ["x"]
+            }
+          },
+          "patterns": {
+            "type": ["string", "null"],
+            "pattern": "^a",
+            "allOf": [
+              {
+                "pattern": "b$"
+              }
+            ]
+          },
+          "listed": {
+            "type": ["string", "null"],
+            "enum": ["a", "b", null]
+          },
+          "status": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "type": ["integer", "null"],
+            "enum": [1, 2, null]
+          },
+          "block": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "heading"
+                  }
+                },
+                "required": ["text", "kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "image"
+                  }
+                },
+                "required": ["kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "kind"
+            }
+          },
+          "shape": {
+            "oneOf": [
+              {
+                "type": "object",
+                "title": "circle",
+                "properties": {
+                  "radius": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["radius"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "title": "rectangle",
+                "properties": {
+                  "width": {
+                    "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["width", "height"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticlesCreateRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "articles"
+              },
+              "attributes": {
+                "$ref": "#/components/schemas/ArticlesCreateAttributes"
+              },
+              "id": false
+            },
+            "required": ["type"]
+          }
+        },
+        "required": ["data"]
+      },
+      "ArticlesDelete404": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error404ResourceNotFound"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesDocument": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ArticlesResource"
+          },
+          "links": {
+            "$ref": "#/components/schemas/DocumentLinks"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["data"]
+      },
+      "ArticlesFetchCollection400": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterSortingUnsupported"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesFetchOne400": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesFetchOne404": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error404ResourceNotFound"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesResource": {
+        "type": "object",
+        "description": "An article resource object.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "articles"
+          },
+          "id": {
+            "type": "string"
+          },
+          "attributes": {
+            "$ref": "#/components/schemas/ArticlesAttributes"
+          },
+          "relationships": {
+            "type": "object"
+          },
+          "links": {
+            "$ref": "#/components/schemas/ResourceLinks"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": ["type", "id"]
+      },
+      "ArticlesResourceIdentifier": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "articles"
+          },
+          "id": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "object"
+          }
+        },
+        "required": ["type", "id"]
+      },
+      "ArticlesUpdate400": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400DataMemberMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerResourceIdMissing"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesUpdate404": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error404ResourceNotFound"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesUpdate409": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error409PointerResourceIdConflict"
+                },
+                {
+                  "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesUpdate422": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ArticlesUpdateAttributes": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "maxLength": 2
+                  },
+                  {
+                    "minLength": 5
+                  }
+                ]
+              }
+            ]
+          },
+          "contact": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "oneOf": [
+                  {
+                    "required": ["email"]
+                  },
+                  {
+                    "required": ["phone"]
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind"
+                }
+              }
+            ]
+          },
+          "notShort": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "not": {
+                  "minLength": 3
+                }
+              }
+            ]
+          },
+          "fixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "const": "fixed"
+              }
+            ]
+          },
+          "mixed": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["c"]
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "enum": ["b", "c"]
+                  },
+                  {
+                    "enum": ["a"]
+                  }
+                ]
+              }
+            ]
+          },
+          "alternativeNot": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "anyOf": [
+                  {
+                    "minLength": 5
+                  },
+                  {
+                    "enum": ["x"]
+                  }
+                ],
+                "not": {
+                  "maxLength": 0
+                }
+              }
+            ]
+          },
+          "enumOneOf": {
+            "type": ["string", "null"],
+            "oneOf": [
+              {
+                "enum": ["a"]
+              },
+              {
+                "enum": ["b"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "typedOneOf": {
+            "type": ["object", "null"],
+            "additionalProperties": {},
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["email"]
+              },
+              {
+                "type": "object",
+                "required": ["phone"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternatives": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "minLength": 5
+              },
+              {
+                "enum": ["x"]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conjunction": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "allOf": [
+                  {
+                    "enum": ["a", "b"]
+                  },
+                  {
+                    "enum": ["b", "c"]
+                  }
+                ]
+              }
+            ]
+          },
+          "notIn": {
+            "type": ["string", "null"],
+            "not": {
+              "enum": ["x"]
+            }
+          },
+          "patterns": {
+            "type": ["string", "null"],
+            "pattern": "^a",
+            "allOf": [
+              {
+                "pattern": "b$"
+              }
+            ]
+          },
+          "listed": {
+            "type": ["string", "null"],
+            "enum": ["a", "b", null]
+          },
+          "status": {
+            "type": ["string", "null"],
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Status"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rank": {
+            "type": ["integer", "null"],
+            "enum": [1, 2, null]
+          },
+          "block": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "heading"
+                  }
+                },
+                "required": ["kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "image"
+                  }
+                },
+                "required": ["kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "kind"
+            }
+          },
+          "shape": {
+            "oneOf": [
+              {
+                "type": "object",
+                "title": "circle",
+                "properties": {
+                  "radius": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["radius"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "title": "rectangle",
+                "properties": {
+                  "width": {
+                    "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["width", "height"],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ArticlesUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "articles"
+              },
+              "id": {
+                "type": "string"
+              },
+              "attributes": {
+                "$ref": "#/components/schemas/ArticlesUpdateAttributes"
+              }
+            },
+            "required": ["type", "id"]
+          }
+        },
+        "required": ["data"]
+      },
+      "CollectionLinks": {
+        "type": "object",
+        "description": "The top-level `links` of a document whose primary data is a collection. The pages are present when the collection is paginated.",
+        "properties": {
+          "self": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The URL that produced the document."
+          },
+          "first": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The `first` page of the collection, when there is one."
+          },
+          "prev": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The `prev` page of the collection, when there is one."
+          },
+          "next": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The `next` page of the collection, when there is one."
+          },
+          "last": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The `last` page of the collection, when there is one."
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/LinkObject"
+        }
+      },
+      "DocumentLinks": {
+        "type": "object",
+        "description": "The top-level `links` of a document whose primary data is one resource.",
+        "properties": {
+          "self": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The URL that produced the document."
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/LinkObject"
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ErrorSource"
+          },
+          "links": {
+            "type": "object"
+          },
+          "meta": {
+            "type": "object"
+          }
+        }
+      },
+      "Error400DataMemberMissing": {
+        "title": "Missing `data` member at the document's top level",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Missing `data` member at the document's top level",
+                    "description": "The request document has no top-level `data` member, which this request needs. Send the resource object or relationship linkage under `data`.",
+                    "const": "DATA_MEMBER_MISSING"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error400Parameter": {
+        "title": "A 400 error caused by a query parameter",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Fieldset member is unrecognized",
+                    "description": "A `fields[TYPE]` parameter names a member that type does not have. Request only the attributes and relationships the type declares.",
+                    "const": "FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Query parameter is malformed",
+                    "description": "A query parameter has the wrong shape, such as `fields` sent without a type key or `include` sent as a list instead of a comma-separated string. Fix the parameter named in `source.parameter`.",
+                    "const": "QUERY_PARAM_MALFORMED"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Query parameter is unrecognized",
+                    "description": "The request used a query parameter this endpoint does not recognize. Remove it, or check its spelling against the parameters the API documents.",
+                    "const": "QUERY_PARAM_UNRECOGNIZED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400ParameterFilteringUnrecognized": {
+        "title": "Filtering parameter is unrecognized",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Filtering parameter is unrecognized",
+                    "description": "The request filtered on a key this endpoint does not declare. Filter only on the keys the API documents for this resource type.",
+                    "const": "FILTERING_UNRECOGNIZED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400ParameterInclusionDepthExceeded": {
+        "title": "Inclusion depth exceeded",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Inclusion depth exceeded",
+                    "description": "An `include` path nests more relationships than the server allows. Shorten the path and fetch the deeper resources with a separate request.",
+                    "const": "INCLUSION_DEPTH_EXCEEDED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400ParameterInclusionNotAllowed": {
+        "title": "Inclusion is not allowed",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Inclusion is not allowed",
+                    "description": "An `include` path names a relationship that exists but may not be included from this request. Remove the path and fetch the related resources with a separate request.",
+                    "const": "INCLUSION_NOT_ALLOWED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400ParameterInclusionUnrecognized": {
+        "title": "Inclusion is unrecognized",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Inclusion is unrecognized",
+                    "description": "An `include` path names a relationship the resource type does not have. Check each path against the relationships the type documents.",
+                    "const": "INCLUSION_UNRECOGNIZED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400ParameterSortingUnsupported": {
+        "title": "Sorting is unsupported",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Sorting is unsupported",
+                    "description": "This endpoint does not support sorting. Remove the `sort` parameter.",
+                    "const": "SORTING_UNSUPPORTED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["parameter"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400PointerAttributeMemberUnrecognized": {
+        "title": "Attribute member is not recognized",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Attribute member is not recognized",
+                    "description": "The request body sent an attribute, or a key inside an object attribute, that the resource type does not declare. Remove it, or correct its name, and send the request again.",
+                    "const": "ATTRIBUTE_MEMBER_UNRECOGNIZED"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Resource ID is invalid",
+                    "description": "The resource object's `id` is not a string, such as a number. Send `data.id` as a JSON string.",
+                    "const": "RESOURCE_ID_INVALID"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Resource type is missing",
+                    "description": "The resource object in `data` has no `type`. Add the type of the resource the endpoint serves.",
+                    "const": "RESOURCE_TYPE_MISSING"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400PointerLocalIdNotSupported": {
+        "title": "Local id is not supported",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Local id is not supported",
+                    "description": "The request used a `lid`, which only means something inside an Atomic Operations request. Identify the resource by `id`, or send the dependent writes together as one atomic batch if the API offers the extension.",
+                    "const": "LOCAL_ID_NOT_SUPPORTED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400PointerResourceIdMissing": {
+        "title": "Resource ID is missing",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Resource ID is missing",
+                    "description": "The update request's resource object has no `id`. Include the id of the resource being updated as `data.id`.",
+                    "const": "RESOURCE_ID_MISSING"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error400RequestBodyInvalidJson": {
+        "title": "Request body is an invalid JSON document",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Request body is an invalid JSON document",
+                    "description": "The request body is not well-formed JSON. Fix the syntax the `detail` reports and send the request again.",
+                    "const": "REQUEST_BODY_INVALID_JSON"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              },
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "original": {
+                    "type": "string",
+                    "description": "The raw request body that failed to parse, when the server has it."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error400RequestBodyInvalidJsonApi": {
+        "title": "Request body is an invalid JSON:API document",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Request body is an invalid JSON:API document",
+                    "description": "The request body is JSON but breaks the JSON:API document structure or the schema the server validates this resource against. Each violation is its own error, with `source.pointer` set where the server could locate it.",
+                    "const": "REQUEST_BODY_INVALID_JSON_API"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error400RequiredTopLevelMembersMissing": {
+        "title": "Required top-level members are missing",
+        "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Required top-level members are missing",
+                    "description": "The request body is not a JSON object, or has none of the top-level members `data`, `errors` and `meta`. Send a JSON object with the resource under `data`.",
+                    "const": "REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Top-level member is not allowed",
+                    "description": "The request body has a top-level `included` member but no `data`. Remove `included`, or send it alongside `data`.",
+                    "const": "TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Top-level members are incompatible",
+                    "description": "The request body has both `data` and `errors` at the top level, which JSON:API forbids. Send the resource under `data` alone.",
+                    "const": "TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "400"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error401": {
+        "title": "A 401 error",
+        "description": "A `401` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Unauthorized",
+                    "description": "The request carried no credentials, or credentials the server rejected, such as an expired token. Authenticate, then send the request again with valid credentials.",
+                    "const": "AUTHENTICATION_REQUIRED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "401"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error403": {
+        "title": "A 403 error",
+        "description": "A `403` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Forbidden",
+                    "description": "The caller is authenticated but not permitted to do what the request asks. Retrying with the same credentials will fail the same way; act as a user who holds the permission, or don't make the request.",
+                    "const": "ACCESS_DENIED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "403"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error403PointerClientGeneratedIdNotSupported": {
+        "title": "Client generated ID is not supported",
+        "description": "A `403` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Client generated ID is not supported",
+                    "description": "The create request supplied an `id`, but this resource type assigns its own ids. Leave `data.id` out and the server generates one.",
+                    "const": "CLIENT_GENERATED_ID_NOT_SUPPORTED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "403"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error404ResourceNotFound": {
+        "title": "Resource not found",
+        "description": "A `404` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Resource not found",
+                    "description": "The resource the request addresses does not exist. Check the type and id in the URL; a deleted resource stays not found.",
+                    "const": "RESOURCE_NOT_FOUND"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "404"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error406Header": {
+        "title": "A 406 error caused by a header",
+        "description": "A `406` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.header` names the request header at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "The provided media type is unacceptable",
+                    "description": "Every `application/vnd.api+json` entry in the `Accept` header carries a parameter other than `ext` or `profile`, or asks for an `ext` the server does not support. Accept `application/vnd.api+json` with no other parameters.",
+                    "const": "MEDIA_TYPE_UNACCEPTABLE"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "406"
+              },
+              "source": {
+                "type": "object",
+                "required": ["header"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error409PointerResourceIdConflict": {
+        "title": "Resource id conflict",
+        "description": "A `409` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Resource id conflict",
+                    "description": "The `id` in the update body is not the `id` in the URL. Send the id of the resource the URL addresses as `data.id`.",
+                    "const": "RESOURCE_ID_CONFLICT"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "409"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error409PointerResourceTypeUnacceptable": {
+        "title": "Resource type is unacceptable",
+        "description": "A `409` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Resource type is unacceptable",
+                    "description": "The `type` in the request is not one this endpoint or relationship accepts. Send the type the endpoint serves, or one the relationship documents for its related resources.",
+                    "const": "RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "409"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error415Header": {
+        "title": "A 415 error caused by a header",
+        "description": "A `415` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.header` names the request header at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "The provided media type is unsupported",
+                    "description": "The `Content-Type` is missing or names a media type the endpoint does not accept, or is `application/vnd.api+json` with a media type parameter other than `ext` or `profile`, or with an `ext` the server does not support. Send a JSON:API document as `Content-Type: application/vnd.api+json` with only the parameters the server supports.",
+                    "const": "MEDIA_TYPE_UNSUPPORTED"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "415"
+              },
+              "source": {
+                "type": "object",
+                "required": ["header"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error422PointerAttributeValueInvalid": {
+        "title": "Attribute value is invalid",
+        "description": "A `422` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.pointer` locates the member of the request document at fault.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Attribute value is invalid",
+                    "description": "The server could not accept the value of the attribute at `source.pointer`, for example a date-time it cannot parse. Correct the value and send the request again.",
+                    "const": "ATTRIBUTE_VALUE_INVALID"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "422"
+              },
+              "source": {
+                "type": "object",
+                "required": ["pointer"]
+              }
+            },
+            "required": ["code", "status", "source"]
+          }
+        ]
+      },
+      "Error500": {
+        "title": "A 500 error",
+        "description": "A `500` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Application error",
+                    "description": "The server failed to handle the request because of a fault on its side, not because of anything in the request. Retrying won't help; report it to the API's maintainers.",
+                    "const": "APPLICATION_ERROR"
+                  },
+                  {
+                    "type": "string",
+                    "title": "No resource registered",
+                    "description": "The server tried to use a resource type it has nothing registered for, which is a configuration fault on its side. Retrying won't help; report it to the API's maintainers.",
+                    "const": "NO_RESOURCE_REGISTERED"
+                  },
+                  {
+                    "type": "string",
+                    "title": "Response body is an invalid JSON:API document",
+                    "description": "The server produced a response that breaks the JSON:API document structure, which is a fault on its side. Retrying won't help; report it to the API's maintainers.",
+                    "const": "RESPONSE_BODY_INVALID_JSON_API"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "500"
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "Error500ResponseBodyInvalidJson": {
+        "title": "Response body is an invalid JSON document",
+        "description": "A `500` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Error"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "title": "Response body is an invalid JSON document",
+                    "description": "The server produced a response body that is not valid JSON, which is a fault on its side. Retrying won't help; report it to the API's maintainers.",
+                    "const": "RESPONSE_BODY_INVALID_JSON"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "500"
+              },
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "original": {
+                    "type": "string",
+                    "description": "The raw response body that failed to parse, when the server has it."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": ["code", "status"]
+          }
+        ]
+      },
+      "ErrorDocument": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object. The named shapes catalogue the codes this server documents; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error403"
+                },
+                {
+                  "$ref": "#/components/schemas/Error500"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+                },
+                {
+                  "$ref": "#/components/schemas/Error401"
+                },
+                {
+                  "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400DataMemberMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+                },
+                {
+                  "$ref": "#/components/schemas/Error406Header"
+                },
+                {
+                  "$ref": "#/components/schemas/Error415Header"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error409PointerResourceIdConflict"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400PointerResourceIdMissing"
+                },
+                {
+                  "$ref": "#/components/schemas/Error404ResourceNotFound"
+                },
+                {
+                  "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+                },
+                {
+                  "$ref": "#/components/schemas/Error500ResponseBodyInvalidJson"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400ParameterSortingUnsupported"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument400": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `400` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error400Parameter"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument403": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `403` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error403"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument404": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `404` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument406": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `406` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error406Header"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument415": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `415` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error415Header"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorDocument500": {
+        "type": "object",
+        "properties": {
+          "errors": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "A JSON:API error object in a `500` document. The named shapes catalogue the codes this server documents at that status; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` — or one whose own `status` differs, which happens when a document of mixed statuses takes the status class they round down to — is still a valid error object.",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/Error500"
+                },
+                {
+                  "$ref": "#/components/schemas/Error500ResponseBodyInvalidJson"
+                }
+              ]
+            }
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "jsonapi": {
+            "$ref": "#/components/schemas/JsonApi"
+          }
+        },
+        "required": ["errors"]
+      },
+      "ErrorSource": {
+        "type": "object",
+        "properties": {
+          "pointer": {
+            "type": "string"
+          },
+          "parameter": {
+            "type": "string"
+          },
+          "header": {
+            "type": "string"
+          }
+        }
+      },
+      "JsonApi": {
+        "type": "object",
+        "description": "An object describing the server's implementation of the JSON:API specification.",
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1.1"
+          },
+          "ext": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "profile": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "meta": {
+            "type": "object"
+          }
+        }
+      },
+      "LinkObject": {
+        "description": "A JSON:API link. `null` marks a link that does not apply, such as `next` on the last page.",
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "uri-reference"
+              },
+              "rel": {
+                "type": "string"
+              },
+              "describedby": {
+                "description": "A link to a description document for the link's target.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uri-reference"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "href": {
+                        "type": "string",
+                        "format": "uri-reference"
+                      }
+                    },
+                    "required": ["href"]
+                  }
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "hreflang": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "meta": {
+                "type": "object"
+              }
+            },
+            "required": ["href"]
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "examples": [
+          {
+            "href": "/articles/1"
+          }
+        ]
+      },
+      "Links": {
+        "type": "object",
+        "properties": {
+          "self": {
+            "$ref": "#/components/schemas/LinkObject"
+          },
+          "related": {
+            "$ref": "#/components/schemas/LinkObject"
+          },
+          "describedby": {
+            "$ref": "#/components/schemas/LinkObject"
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/LinkObject"
+        },
+        "examples": [
+          {
+            "self": {
+              "href": "/"
+            }
+          }
+        ]
+      },
+      "Meta": {
+        "type": "object",
+        "description": "A JSON:API meta object: a free-form set of non-standard members.",
+        "additionalProperties": {},
+        "examples": [{}]
+      },
+      "RenderedLink": {
+        "type": "object",
+        "description": "A link the server builds, rendered as a JSON:API link object. `describedby` is a URI-reference to the OpenAPI operation that describes the link's target, present when the server describes its links. In a response, `href` is absolute to the request host unless the server pins its links to a configured base URI.",
+        "properties": {
+          "href": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "describedby": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "meta": {
+            "type": "object"
+          }
+        },
+        "required": ["href"]
+      },
+      "ResourceLinks": {
+        "type": "object",
+        "description": "The `links` of a resource object.",
+        "properties": {
+          "self": {
+            "$ref": "#/components/schemas/RenderedLink",
+            "description": "The resource's own URL."
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/components/schemas/LinkObject"
+        }
+      },
+      "Status": {
+        "description": "| Value | Description |\n| --- | --- |\n| `draft` | Not yet visible to readers |\n| `published` | Live and public |\n| `archived` |  |",
+        "enum": ["draft", "published", "archived"],
+        "x-enum-varnames": ["Draft", "Published", "Archived"],
+        "x-enum-descriptions": ["Not yet visible to readers", "Live and public", ""]
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument400"
+            },
+            "examples": {
+              "QUERY_PARAM_MALFORMED": {
+                "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+              },
+              "FIELDSET_MEMBER_UNRECOGNIZED": {
+                "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+              },
+              "QUERY_PARAM_UNRECOGNIZED": {
+                "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Forbidden — the request is not authorised.",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument403"
+            },
+            "examples": {
+              "ACCESS_DENIED": {
+                "$ref": "#/components/examples/ACCESS_DENIED"
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Not Found — the resource does not exist.",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument404"
+            }
+          }
+        }
+      },
+      "NotAcceptable": {
+        "description": "Not Acceptable — the `Accept` header could not be satisfied.",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument406"
+            },
+            "examples": {
+              "MEDIA_TYPE_UNACCEPTABLE": {
+                "$ref": "#/components/examples/MEDIA_TYPE_UNACCEPTABLE"
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Unsupported Media Type — the `Content-Type` header is not `application/vnd.api+json`.",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument415"
+            },
+            "examples": {
+              "MEDIA_TYPE_UNSUPPORTED": {
+                "$ref": "#/components/examples/MEDIA_TYPE_UNSUPPORTED"
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal Server Error.",
+        "content": {
+          "application/vnd.api+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorDocument500"
+            },
+            "examples": {
+              "APPLICATION_ERROR": {
+                "$ref": "#/components/examples/APPLICATION_ERROR"
+              },
+              "NO_RESOURCE_REGISTERED": {
+                "$ref": "#/components/examples/NO_RESOURCE_REGISTERED"
+              },
+              "RESPONSE_BODY_INVALID_JSON_API": {
+                "$ref": "#/components/examples/RESPONSE_BODY_INVALID_JSON_API"
+              },
+              "RESPONSE_BODY_INVALID_JSON": {
+                "$ref": "#/components/examples/RESPONSE_BODY_INVALID_JSON"
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "ACCESS_DENIED": {
+        "summary": "Forbidden",
+        "value": {
+          "errors": [
+            {
+              "status": "403",
+              "code": "ACCESS_DENIED",
+              "title": "Forbidden",
+              "detail": "Access is denied!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "APPLICATION_ERROR": {
+        "summary": "Application error",
+        "value": {
+          "errors": [
+            {
+              "status": "500",
+              "code": "APPLICATION_ERROR",
+              "title": "Application error",
+              "detail": "An application error has occurred!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "NO_RESOURCE_REGISTERED": {
+        "summary": "No resource registered",
+        "value": {
+          "errors": [
+            {
+              "status": "500",
+              "code": "NO_RESOURCE_REGISTERED",
+              "title": "No resource registered",
+              "detail": "No resource is registered for type \"articles\"."
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESPONSE_BODY_INVALID_JSON_API": {
+        "summary": "Response body is an invalid JSON:API document",
+        "value": {
+          "errors": [
+            {
+              "status": "500",
+              "code": "RESPONSE_BODY_INVALID_JSON_API",
+              "title": "Response body is an invalid JSON:API document",
+              "detail": "The data must match the type: object"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESPONSE_BODY_INVALID_JSON": {
+        "summary": "Response body is an invalid JSON document",
+        "value": {
+          "errors": [
+            {
+              "status": "500",
+              "code": "RESPONSE_BODY_INVALID_JSON",
+              "title": "Response body is an invalid JSON document",
+              "detail": "Response body is an invalid JSON document: 'Syntax error'!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "QUERY_PARAM_MALFORMED": {
+        "summary": "Query parameter is malformed",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "QUERY_PARAM_MALFORMED",
+              "title": "Query parameter is malformed",
+              "detail": "Query parameter 'include' is malformed!",
+              "source": {
+                "parameter": "include"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "FIELDSET_MEMBER_UNRECOGNIZED": {
+        "summary": "Fieldset member is unrecognized",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "FIELDSET_MEMBER_UNRECOGNIZED",
+              "title": "Fieldset member is unrecognized",
+              "detail": "Fields 'colour' requested for type 'articles' can't be recognized by the endpoint!",
+              "source": {
+                "parameter": "fields"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "QUERY_PARAM_UNRECOGNIZED": {
+        "summary": "Query parameter is unrecognized",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "QUERY_PARAM_UNRECOGNIZED",
+              "title": "Query parameter is unrecognized",
+              "detail": "Query parameter 'colour' can't be recognized by the endpoint!",
+              "source": {
+                "parameter": "colour"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "MEDIA_TYPE_UNACCEPTABLE": {
+        "summary": "The provided media type is unacceptable",
+        "value": {
+          "errors": [
+            {
+              "status": "406",
+              "code": "MEDIA_TYPE_UNACCEPTABLE",
+              "title": "The provided media type is unacceptable",
+              "detail": "The media type 'application/vnd.api+json; version=2' is unacceptable in the 'Accept' header!",
+              "source": {
+                "header": "Accept"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "MEDIA_TYPE_UNSUPPORTED": {
+        "summary": "The provided media type is unsupported",
+        "value": {
+          "errors": [
+            {
+              "status": "415",
+              "code": "MEDIA_TYPE_UNSUPPORTED",
+              "title": "The provided media type is unsupported",
+              "detail": "The media type 'application/vnd.api+json; charset=utf-8' is unsupported in the 'Content-Type' header!",
+              "source": {
+                "header": "Content-Type"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "FILTERING_UNRECOGNIZED": {
+        "summary": "Filtering parameter is unrecognized",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "FILTERING_UNRECOGNIZED",
+              "title": "Filtering parameter is unrecognized",
+              "detail": "Filtering parameter 'colour' can't be recognized by the endpoint!",
+              "source": {
+                "parameter": "filter[colour]"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "INCLUSION_DEPTH_EXCEEDED": {
+        "summary": "Inclusion depth exceeded",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "INCLUSION_DEPTH_EXCEEDED",
+              "title": "Inclusion depth exceeded",
+              "detail": "Included paths 'author.publisher.country' exceed the maximum include depth of 2 permitted by the endpoint!",
+              "source": {
+                "parameter": "include"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "INCLUSION_NOT_ALLOWED": {
+        "summary": "Inclusion is not allowed",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "INCLUSION_NOT_ALLOWED",
+              "title": "Inclusion is not allowed",
+              "detail": "Included paths 'author.company' are not allowed by the endpoint!",
+              "source": {
+                "parameter": "include"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "INCLUSION_UNRECOGNIZED": {
+        "summary": "Inclusion is unrecognized",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "INCLUSION_UNRECOGNIZED",
+              "title": "Inclusion is unrecognized",
+              "detail": "Included paths 'auther' can't be recognized by the endpoint!",
+              "source": {
+                "parameter": "include"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "SORTING_UNSUPPORTED": {
+        "summary": "Sorting is unsupported",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "SORTING_UNSUPPORTED",
+              "title": "Sorting is unsupported",
+              "detail": "Sorting is not supported by the endpoint!",
+              "source": {
+                "parameter": "sort"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "ATTRIBUTE_MEMBER_UNRECOGNIZED": {
+        "summary": "Attribute member is not recognized",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "ATTRIBUTE_MEMBER_UNRECOGNIZED",
+              "title": "Attribute member is not recognized",
+              "detail": "The resource does not declare the member 'colour'!",
+              "source": {
+                "pointer": "/data/attributes/colour"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_ID_INVALID": {
+        "summary": "Resource ID is invalid",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "RESOURCE_ID_INVALID",
+              "title": "Resource ID is invalid",
+              "detail": "The resource ID must be a string instead of integer!",
+              "source": {
+                "pointer": "/data/id"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_TYPE_MISSING": {
+        "summary": "Resource type is missing",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "RESOURCE_TYPE_MISSING",
+              "title": "Resource type is missing",
+              "detail": "A resource type must be included in the document!",
+              "source": {
+                "pointer": "/data"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "DATA_MEMBER_MISSING": {
+        "summary": "Missing `data` member at the document's top level",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "DATA_MEMBER_MISSING",
+              "title": "Missing `data` member at the document's top level",
+              "detail": "Missing `data` member at the document's top level!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "LOCAL_ID_NOT_SUPPORTED": {
+        "summary": "Local id is not supported",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "LOCAL_ID_NOT_SUPPORTED",
+              "title": "Local id is not supported",
+              "detail": "A local id (lid) is only supported within an Atomic Operations request; a standalone request must identify a resource by id.",
+              "source": {
+                "pointer": "/data/lid"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "REQUEST_BODY_INVALID_JSON": {
+        "summary": "Request body is an invalid JSON document",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "REQUEST_BODY_INVALID_JSON",
+              "title": "Request body is an invalid JSON document",
+              "detail": "Request body is an invalid JSON document: 'Syntax error'!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "REQUEST_BODY_INVALID_JSON_API": {
+        "summary": "Request body is an invalid JSON:API document",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "REQUEST_BODY_INVALID_JSON_API",
+              "title": "Request body is an invalid JSON:API document",
+              "detail": "The data must match the type: object"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+        "summary": "Required top-level members are missing",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "REQUIRED_TOP_LEVEL_MEMBERS_MISSING",
+              "title": "Required top-level members are missing",
+              "detail": "A document must contain at least one of the following top-level members: \"data\", \"errors\", \"meta\""
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+        "summary": "Top-level member is not allowed",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "TOP_LEVEL_MEMBER_NOT_ALLOWED",
+              "title": "Top-level member is not allowed",
+              "detail": "If a document does not contain a top-level \"data\" key, the \"included\" member must not be present either."
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+        "summary": "Top-level members are incompatible",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "TOP_LEVEL_MEMBERS_INCOMPATIBLE",
+              "title": "Top-level members are incompatible",
+              "detail": "The members \"data\" and \"errors\" cannot coexist in the same document"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "ATTRIBUTE_VALUE_INVALID": {
+        "summary": "Attribute value is invalid",
+        "value": {
+          "errors": [
+            {
+              "status": "422",
+              "code": "ATTRIBUTE_VALUE_INVALID",
+              "title": "Attribute value is invalid",
+              "detail": "This value is not an RFC 3339 date-time with an offset, such as 2026-10-01T00:00:00Z.",
+              "source": {
+                "pointer": "/data/attributes/publishedAt"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "CLIENT_GENERATED_ID_NOT_SUPPORTED": {
+        "summary": "Client generated ID is not supported",
+        "value": {
+          "errors": [
+            {
+              "status": "403",
+              "code": "CLIENT_GENERATED_ID_NOT_SUPPORTED",
+              "title": "Client generated ID is not supported",
+              "detail": "Client generated ID '1' is not supported!",
+              "source": {
+                "pointer": "/data/id"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_TYPE_UNACCEPTABLE": {
+        "summary": "Resource type is unacceptable",
+        "value": {
+          "errors": [
+            {
+              "status": "409",
+              "code": "RESOURCE_TYPE_UNACCEPTABLE",
+              "title": "Resource type is unacceptable",
+              "detail": "Resource type 'people' is unacceptable!",
+              "source": {
+                "pointer": "/data/type"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_NOT_FOUND": {
+        "summary": "Resource not found",
+        "value": {
+          "errors": [
+            {
+              "status": "404",
+              "code": "RESOURCE_NOT_FOUND",
+              "title": "Resource not found",
+              "detail": "The requested resource is not found!"
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_ID_MISSING": {
+        "summary": "Resource ID is missing",
+        "value": {
+          "errors": [
+            {
+              "status": "400",
+              "code": "RESOURCE_ID_MISSING",
+              "title": "Resource ID is missing",
+              "detail": "A resource ID must be included in the document!",
+              "source": {
+                "pointer": "/data"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      },
+      "RESOURCE_ID_CONFLICT": {
+        "summary": "Resource id conflict",
+        "value": {
+          "errors": [
+            {
+              "status": "409",
+              "code": "RESOURCE_ID_CONFLICT",
+              "title": "Resource id conflict",
+              "detail": "Resource id '12' does not match the endpoint id '7'!",
+              "source": {
+                "pointer": "/data/id"
+              }
+            }
+          ],
+          "jsonapi": {
+            "version": "1.1"
+          }
+        }
+      }
+    }
+  }
+}

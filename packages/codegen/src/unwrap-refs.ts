@@ -62,6 +62,10 @@ const unwrapped = new WeakMap<OpenApiDocument, OpenApiDocument>()
  * `minimum` or another `not`, and an `anyOf`, `oneOf` or `allOf` of them, stay beside such a
  * reference without stopping it from reading as one. A reference sharing an `allOf` with such
  * entries reads the same way, the other entries left in an `allOf` beside it.
+ *
+ * A nullable value limited to literals may be written `{ type: [..., 'null'], anyOf: [{ type:
+ * 'null' }, { const }] }`, or with an `enum` in place of the `const`. It reads as `{ type, enum }`
+ * with `null` ending the cases, as an inline nullable enum is written.
  */
 export function unwrapRefs(doc: OpenApiDocument): OpenApiDocument {
   let out = unwrapped.get(doc)
@@ -105,6 +109,10 @@ function unwrapNode(node: unknown, schemas: Schemas): unknown {
   if (nullableTypedRef(out, schemas)) {
     const { type: _type, ...rest } = out
     return rest
+  }
+  const literals = nullableLiterals(out)
+  if (literals !== undefined) {
+    return literals
   }
   const ref = wrappedRef(out, schemas)
   if (ref === undefined) {
@@ -268,6 +276,44 @@ function nullableTypedRef(node: Record<string, unknown>, schemas: Schemas): bool
     ref,
     schemas,
   )
+}
+
+/**
+ * A node `{ type: [..., 'null'], anyOf: [{ type: 'null' }, { const }] }`, or with an `enum` of
+ * non-null values in place of the `const`, as `{ type, enum: [...values, null] }`. The branch's
+ * annotations are kept under the node's own.
+ */
+function nullableLiterals(node: Record<string, unknown>): Record<string, unknown> | undefined {
+  const anyOf = node['anyOf']
+  const types = typeList(node['type'])
+  const note = (key: string): boolean => ANNOTATIONS.has(key) || key.startsWith('x-')
+  if (
+    !Array.isArray(anyOf) ||
+    anyOf.length !== 2 ||
+    types === undefined ||
+    !types.includes('null') ||
+    !Object.keys(node).every((key) => key === 'anyOf' || key === 'type' || note(key))
+  ) {
+    return undefined
+  }
+  const at = anyOf.findIndex(isNullSchema)
+  const branch = anyOf[1 - at]
+  if (at < 0 || typeof branch !== 'object' || branch === null) {
+    return undefined
+  }
+  const { const: constant, enum: listed, ...notes } = branch as Record<string, unknown>
+  const values = 'const' in branch ? [constant] : Array.isArray(listed) ? listed : undefined
+  if (
+    values === undefined ||
+    values.length === 0 ||
+    ('const' in branch && 'enum' in branch) ||
+    values.some((value) => value === null || typeof value === 'object') ||
+    !Object.keys(notes).every(note)
+  ) {
+    return undefined
+  }
+  const { anyOf: _anyOf, ...rest } = node
+  return { ...notes, ...rest, enum: [...values, null] }
 }
 
 /** The `$ref` of an entry that holds nothing else. */
