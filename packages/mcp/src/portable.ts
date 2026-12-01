@@ -248,6 +248,12 @@ function bounds(
 
 /** The constraints a schema states that can't stay as keywords, as sentences. */
 function constraintNote(schema: JsonSchema): string | undefined {
+  const notes = constraintNotes(schema)
+  return notes.length === 0 ? undefined : notes.join(' ')
+}
+
+/** Each constraint a schema states that can't stay as a keyword, as a sentence of its own. */
+function constraintNotes(schema: JsonSchema): string[] {
   const num = (key: string): number | undefined =>
     typeof schema[key] === 'number' ? schema[key] : undefined
   const notes = [
@@ -272,8 +278,54 @@ function constraintNote(schema: JsonSchema): string | undefined {
     ...(isConstraints(schema['allOf'], 'allOf')
       ? schema['allOf'].map((entry) => constraintNote(entry))
       : []),
-  ].filter((note): note is string => note !== undefined)
-  return notes.length === 0 ? undefined : notes.join(' ')
+    notNote(schema['not']),
+  ]
+  return notes.filter((note): note is string => note !== undefined)
+}
+
+/** A sentence as a clause of a longer one: lower case first, no closing full stop. */
+const clause = (note: string): string => `${note.charAt(0).toLowerCase()}${note.slice(1, -1)}`
+
+/**
+ * A `not` as a sentence: ``Must not be `"x"`.`` for the values it lists, else the constraints a
+ * value must not meet, such as `Must not meet: at least 3 characters.`, or `Must not meet all
+ * of: …` when it states several.
+ */
+function notNote(refused: unknown): string | undefined {
+  if (!isObject(refused)) {
+    return undefined
+  }
+  const values = Array.isArray(refused['enum'])
+    ? (refused['enum'] as unknown[])
+    : refused['const'] !== undefined
+      ? [refused['const']]
+      : undefined
+  const notes = constraintNotes(refused)
+  if (values !== undefined && notes.length === 0) {
+    return `Must not be ${orList(values.map((v) => `\`${JSON.stringify(v)}\``))}.`
+  }
+  const clauses = [
+    ...(values === undefined ? [] : [clause(valuesNote({ enum: values })!)]),
+    ...notes.map(clause),
+  ]
+  if (clauses.length === 0) {
+    return undefined
+  }
+  return clauses.length === 1
+    ? `Must not meet: ${clauses[0]!}.`
+    : `Must not meet all of: ${clauses.join('; ')}.`
+}
+
+/** The members a constraint on an object requires, as a sentence such as ``Has the `email` member.`` */
+function requiredNote(schema: JsonSchema): string | undefined {
+  const names = Array.isArray(schema['required']) ? (schema['required'] as unknown[]) : []
+  if (names.length === 0) {
+    return undefined
+  }
+  const listed = names.map((name) => `\`${String(name)}\``)
+  const joined =
+    listed.length === 1 ? listed[0]! : `${listed.slice(0, -1).join(', ')} and ${listed.at(-1)!}`
+  return `Has the ${joined} ${listed.length === 1 ? 'member' : 'members'}.`
 }
 
 /** The values an alternative constraint lists, as a clause such as ``exactly `"x"` ``. */
@@ -307,8 +359,9 @@ const VALUE_KEYWORDS: ReadonlySet<string> = new Set([
 /**
  * Whether an `anyOf`, `oneOf` or `allOf` lists constraints on one value rather than a union of
  * values: each entry holds only keywords that rule out values, further such lists, and, in an
- * `anyOf` or `oneOf`, an `enum` of the values that meet it. That is how a value that must meet at
- * least one, exactly one or all of several constraints is written.
+ * `anyOf` or `oneOf`, an `enum` of the values that meet it or the `required` members of an object.
+ * That is how a value that must meet at least one, exactly one or all of several constraints is
+ * written.
  */
 function isConstraints(entries: unknown, keyword: string): entries is JsonSchema[] {
   return (
@@ -323,6 +376,7 @@ function isConstraints(entries: unknown, keyword: string): entries is JsonSchema
             VALUE_KEYWORDS.has(key) ||
             key === 'description' ||
             (keyword !== 'allOf' && key === 'enum' && Array.isArray(value)) ||
+            (keyword !== 'allOf' && key === 'required' && Array.isArray(value)) ||
             ((key === 'anyOf' || key === 'oneOf' || key === 'allOf') && isConstraints(value, key)),
         ),
     )
@@ -342,9 +396,9 @@ function alternativesNote(branches: unknown, quantity: string): string | undefin
     return undefined
   }
   const notes = branches
-    .map((branch) => joinText(valuesNote(branch), constraintNote(branch)))
+    .map((branch) => joinText(valuesNote(branch), requiredNote(branch), constraintNote(branch)))
     .filter((note) => note !== '')
-    .map((note) => `${note.charAt(0).toLowerCase()}${note.slice(1, -1)}`)
+    .map(clause)
   return notes.length === 0 ? undefined : `Meets ${quantity} of: ${notes.join('; ')}.`
 }
 
