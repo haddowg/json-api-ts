@@ -88,6 +88,21 @@ describe('a queried MorphToMany in the tool catalogue', () => {
       )
     }
   })
+
+  it('describes a relation as possibly included only where an include path names it', () => {
+    const defsOf = (name: string) =>
+      (toolOf(name)!.tool.outputSchema as JsonSchema)['$defs'] as Record<string, JsonSchema>
+    const relation = (name: string, type: string, rel: string) =>
+      (defsOf(name)[type]!['properties'] as Record<string, JsonSchema>)[rel]!['description']
+    for (const name of ['targets_get', 'targets_list']) {
+      expect(relation(name, 'targets', 'options'), name).toBe(
+        'The related agencies or advertisers or publishers resources: type and id.',
+      )
+    }
+    expect(relation('users_get', 'users', 'companies')).toBe(
+      'The related agencies or advertisers or publishers resources: type and id, or the resources themselves when included.',
+    )
+  })
 })
 
 const json = (result: McpCallToolResult): unknown =>

@@ -158,6 +158,33 @@ export function reachableTypes(
   return out
 }
 
+/**
+ * The relations an `include` path names, each keyed `<type>.<relation>` for every type the path
+ * reaches it from, starting at the primary types.
+ */
+export function includedRelations(
+  descriptor: ApiDescriptor,
+  primary: readonly string[],
+  paths: readonly string[],
+): Set<string> {
+  const out = new Set<string>()
+  for (const path of paths) {
+    let current = [...primary]
+    for (const segment of path.split('.')) {
+      const next: string[] = []
+      for (const type of current) {
+        const relation = descriptor[type]?.relations[segment]
+        if (relation !== undefined) {
+          out.add(`${type}.${segment}`)
+          next.push(...relation.types)
+        }
+      }
+      current = next
+    }
+  }
+  return out
+}
+
 /** The include paths no more than `depth` relationships deep; all of them when `depth` is null. */
 export function capIncludePaths(paths: readonly string[], depth: number | null): string[] {
   return depth === null ? [...paths] : paths.filter((path) => path.split('.').length <= depth)
@@ -275,13 +302,18 @@ export function resourceLinkNames(
   return out
 }
 
-/** One type's flattened resource schema: id, type, attributes, relations and named links, all optional but id and type. */
+/**
+ * One type's flattened resource schema: id, type, attributes, relations and named links, all
+ * optional but id and type. A relation's description says it may hold the resources themselves
+ * only where an `include` path of the tool names it.
+ */
 function flatResource(
   doc: OpenApiDocument,
   descriptor: ApiDescriptor,
   schemas: Map<string, JsonSchema>,
   type: string,
   expanded: ReadonlySet<string>,
+  included: ReadonlySet<string>,
 ): JsonSchema {
   const resource = schemas.get(type)
   const resourceProps = isObject(resource?.['properties']) ? resource['properties'] : {}
@@ -321,19 +353,20 @@ function flatResource(
     const full = relation.types.filter((t) => expanded.has(t)).map(ref)
     const member = full.length === 0 ? identifier : { anyOf: [identifier, ...full] }
     const target = relation.types.join(' or ')
+    const includable = included.has(`${type}.${name}`)
     properties[name] =
       relation.cardinality === 'many'
         ? {
             type: 'array',
             items: member,
-            description: `The related ${target} resources: ${polymorphic ? 'type and id' : 'ids'}, or the resources themselves when included.`,
+            description: `The related ${target} resources: ${polymorphic ? 'type and id' : 'ids'}${includable ? ', or the resources themselves when included' : ''}.`,
           }
         : {
             anyOf: [
               ...(full.length === 0 ? [identifier] : [identifier, ...full]),
               { type: 'null' },
             ],
-            description: `The related ${target}: ${polymorphic ? 'its type and id' : 'its id'}, or the resource itself when included.`,
+            description: `The related ${target}: ${polymorphic ? 'its type and id' : 'its id'}${includable ? ', or the resource itself when included' : ''}.`,
           }
   }
   const links = namedLinkSchemas(doc, resource)
@@ -470,15 +503,20 @@ export function keyName(segment: string): string | undefined {
     : undefined
 }
 
+/**
+ * The flattened schema of each of `types`, the result's own and those its include paths reach.
+ * `included` holds the relations those paths name, from {@link includedRelations}.
+ */
 function defsFor(
   doc: OpenApiDocument,
   descriptor: ApiDescriptor,
   schemas: Map<string, JsonSchema>,
   types: ReadonlySet<string>,
+  included: ReadonlySet<string>,
 ): Record<string, JsonSchema> {
   const defs: Record<string, JsonSchema> = {}
   for (const type of types) {
-    defs[type] = flatResource(doc, descriptor, schemas, type, types)
+    defs[type] = flatResource(doc, descriptor, schemas, type, types, included)
   }
   return defs
 }
@@ -628,7 +666,13 @@ export function collectionOutput(ctx: OutputContext, types: readonly string[]): 
       meta: documentMeta(ctx, 'The document meta, such as page totals.'),
     },
     required: withRequiredMeta(ctx, ['data', 'links']),
-    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable),
+    $defs: defsFor(
+      ctx.doc,
+      ctx.descriptor,
+      ctx.schemas,
+      reachable,
+      includedRelations(ctx.descriptor, types, ctx.includes),
+    ),
   }
 }
 
@@ -655,7 +699,13 @@ export function resourceOutput(
       meta: documentMeta(ctx, 'The document meta, when the API sends any.'),
     },
     required: withRequiredMeta(ctx, ['data']),
-    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable),
+    $defs: defsFor(
+      ctx.doc,
+      ctx.descriptor,
+      ctx.schemas,
+      reachable,
+      includedRelations(ctx.descriptor, types, ctx.includes),
+    ),
   }
 }
 
@@ -852,7 +902,7 @@ function acceptedOutput(ctx: OutputContext, accepted: AcceptedDescriptor): Objec
     type: 'object',
     properties: { data: { ...ref(accepted.jobType), description }, meta },
     ...(required.length > 0 ? { required } : {}),
-    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, new Set([accepted.jobType])),
+    $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, new Set([accepted.jobType]), new Set()),
   }
 }
 
