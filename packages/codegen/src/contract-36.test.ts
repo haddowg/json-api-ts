@@ -79,9 +79,9 @@ const sorted = (codes: Iterable<string>) => [...codes].sort()
  */
 describe('generator contract 36 (error codes offered where the runtime raises them)', () => {
   it('reads the witness and both catalog servers without a warning', () => {
-    // Each comes from a core release at 48.
+    // Each carries the contract of the core release it comes from.
     for (const [doc, contract] of [
-      [witness, 48],
+      [witness, 49],
       [catalog, 48],
       [admin, 48],
     ] as const) {

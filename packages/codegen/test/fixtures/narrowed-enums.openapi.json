@@ -88,8 +88,6 @@
                   "stageEvery",
                   "reviewStage",
                   "draftStage",
-                  "minBefore",
-                  "minAfter",
                   "patterned",
                   "wholeKeywords",
                   "denied",
@@ -236,8 +234,6 @@
                   "stageEvery",
                   "reviewStage",
                   "draftStage",
-                  "minBefore",
-                  "minAfter",
                   "patterned",
                   "wholeKeywords",
                   "denied",
@@ -483,8 +479,6 @@
                   "stageEvery",
                   "reviewStage",
                   "draftStage",
-                  "minBefore",
-                  "minAfter",
                   "patterned",
                   "wholeKeywords",
                   "denied",
@@ -642,8 +636,6 @@
                   "stageEvery",
                   "reviewStage",
                   "draftStage",
-                  "minBefore",
-                  "minAfter",
                   "patterned",
                   "wholeKeywords",
                   "denied",
@@ -3544,32 +3536,6 @@
               }
             ]
           },
-          "minBefore": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Status",
-                "enum": ["draft", "published"],
-                "minLength": 2
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "minAfter": {
-            "type": ["string", "null"],
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Status",
-                "enum": ["draft", "published"],
-                "minLength": 2
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "patterned": {
             "type": ["string", "null"],
             "anyOf": [
@@ -3944,8 +3910,6 @@
           "stageEvery",
           "reviewStage",
           "draftStage",
-          "minBefore",
-          "minAfter",
           "patterned",
           "wholeKeywords",
           "denied",
@@ -4245,26 +4209,6 @@
           "draftStage": {
             "type": "string",
             "enum": ["draft"],
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "minBefore": {
-            "type": "string",
-            "enum": ["draft", "published"],
-            "minLength": 2,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "minAfter": {
-            "type": "string",
-            "enum": ["draft", "published"],
-            "minLength": 2,
             "allOf": [
               {
                 "$ref": "#/components/schemas/Status"
@@ -7135,26 +7079,6 @@
           },
           "draftStage": {
             "type": "string",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "minBefore": {
-            "type": "string",
-            "enum": ["draft", "published"],
-            "minLength": 2,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Status"
-              }
-            ]
-          },
-          "minAfter": {
-            "type": "string",
-            "enum": ["draft", "published"],
-            "minLength": 2,
             "allOf": [
               {
                 "$ref": "#/components/schemas/Status"
