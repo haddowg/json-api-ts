@@ -20,7 +20,12 @@ import type { McpModelPlan } from './model'
 import { type QueryPlan, SELF_COUNT, type ToolInput, type WritePlan } from './inputs'
 import { isObject } from './openapi'
 import { ArgumentError, decode } from './portable'
-import { collectionEnvelope, type FlattenContext, resourceEnvelope } from './flatten'
+import {
+  collectionEnvelope,
+  type FlattenContext,
+  linkageEnvelope,
+  resourceEnvelope,
+} from './flatten'
 import type { McpCallToolResult, McpContent, McpOperation, McpTool, McpToolError } from './types'
 
 /** One tool the runtime serves: its operation, definition, call plan and result shape. */
@@ -44,6 +49,7 @@ type Call = (...args: unknown[]) => Promise<unknown>
 
 interface LooseRelation {
   related(query?: ReadQuery): Promise<unknown>
+  get(query?: ReadQuery): Promise<unknown>
 }
 
 /** The options a write is called with: the request document's top-level `meta`, when given. */
@@ -516,42 +522,24 @@ async function callApi(
         return { kind: 'bare', envelope: resourceEnvelope(related, flat) }
       }
       let collection: unknown
-      if (
-        args['pageLink'] !== undefined &&
-        args['pageLink'] !== null &&
-        entry.input.query?.paginated
-      ) {
-        const url = checkPageLink(args['pageLink'], env.baseUrl, op.path)
-        const doc = await execute(
-          {
-            baseUrl: env.baseUrl,
-            transport: env.transport,
-            ...(headers !== undefined ? { headers: () => headers } : {}),
-          },
-          {
-            method: 'GET',
-            path: url,
-            link: true,
-            ...(entry.input.query?.countProfile !== undefined &&
-            new URL(url).searchParams.has('withCount')
-              ? { profiles: [entry.input.query.countProfile] }
-              : {}),
-            ...(env.signal !== undefined ? { signal: env.signal } : {}),
-          },
-        )
-        collection =
-          doc === undefined
-            ? []
-            : materialise(doc, {
-                descriptor: env.descriptor,
-                navigate: () => Promise.reject(new Error('not navigable')),
-              })
+      if (followsPageLink(entry, args)) {
+        collection = await followPageLink(entry, args, env, false)
       } else if (op.kind === 'list') {
         collection = await accessor.list(query)
       } else {
         collection = await handleOf(entry, accessor, args).rel(op.relation!).related(query)
       }
       return envelope(collectionEnvelope(Array.isArray(collection) ? collection : [], flat))
+    }
+    case 'linkage': {
+      if (entry.result === 'collection' && followsPageLink(entry, args)) {
+        const page = await followPageLink(entry, args, env, true)
+        return envelope(linkageEnvelope(Array.isArray(page) ? page : []))
+      }
+      const linkage = await handleOf(entry, accessor, args).rel(op.relation!).get(query)
+      return entry.result === 'collection'
+        ? envelope(linkageEnvelope(Array.isArray(linkage) ? linkage : []))
+        : { kind: 'bare', envelope: linkageEnvelope(linkage ?? null) }
     }
     case 'get': {
       const read =
@@ -604,6 +592,53 @@ async function callApi(
     case 'action':
       return runAction(entry, args, accessor, env, flat, query)
   }
+}
+
+/** Whether a call follows its `pageLink` argument rather than building a read. */
+function followsPageLink(entry: ToolEntry, args: Record<string, unknown>): boolean {
+  return (
+    args['pageLink'] !== undefined &&
+    args['pageLink'] !== null &&
+    entry.input.query?.paginated === true
+  )
+}
+
+/**
+ * Fetch the page a `pageLink` names, once it's checked against the tool's own endpoint, and
+ * materialise it as resources, or as identifiers for a linkage read.
+ */
+async function followPageLink(
+  entry: ToolEntry,
+  args: Record<string, unknown>,
+  env: CallEnvironment & { transport: JsonApiTransport; baseUrl: string },
+  linkage: boolean,
+): Promise<unknown> {
+  const url = checkPageLink(args['pageLink'], env.baseUrl, entry.op.path)
+  const headers = env.headers
+  const countProfile = entry.input.query?.countProfile
+  const doc = await execute(
+    {
+      baseUrl: env.baseUrl,
+      transport: env.transport,
+      ...(headers !== undefined ? { headers: () => headers } : {}),
+    },
+    {
+      method: 'GET',
+      path: url,
+      link: true,
+      ...(countProfile !== undefined && new URL(url).searchParams.has('withCount')
+        ? { profiles: [countProfile] }
+        : {}),
+      ...(env.signal !== undefined ? { signal: env.signal } : {}),
+    },
+  )
+  return doc === undefined
+    ? []
+    : materialise(
+        doc,
+        { descriptor: env.descriptor, navigate: () => Promise.reject(new Error('not navigable')) },
+        linkage,
+      )
 }
 
 /**

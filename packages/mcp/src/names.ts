@@ -52,12 +52,29 @@ export function parseOperationId(operationId: string): ParsedOperationId | undef
   return undefined
 }
 
+/**
+ * Parse a relationship read's `operationId` (`fetchRelationship.<type>.<relation>`) as a linkage
+ * read. It becomes a tool only for a relation with no related endpoint, which the caller checks.
+ */
+export function parseLinkageOperationId(operationId: string): ParsedOperationId | undefined {
+  const [verb, type, relation, ...rest] = operationId.split('.')
+  return verb === 'fetchRelationship' &&
+    type !== undefined &&
+    type !== '' &&
+    relation !== undefined &&
+    relation !== '' &&
+    rest.length === 0
+    ? { kind: 'linkage', type, relation }
+    : undefined
+}
+
 const snake = (value: string): string => value.replace(/-/g, '_')
 
 /**
  * The tool name for a parsed `operationId`: noun first, the type as the document spells it with
  * kebab-case turned into snake_case. A related read ends in `list` or `get` by the relation's
- * cardinality; an action is named after its path, plus the method for a multi-method action.
+ * cardinality, and a linkage read in `linkage`; an action is named after its path, plus the method
+ * for a multi-method action.
  */
 export function toolName(parsed: ParsedOperationId, descriptor: ApiDescriptor): string {
   const type = snake(parsed.type)
@@ -67,6 +84,8 @@ export function toolName(parsed: ParsedOperationId, descriptor: ApiDescriptor): 
       const verb = relation?.cardinality === 'one' ? 'get' : 'list'
       return `${type}_${snake(parsed.relation!)}_${verb}`
     }
+    case 'linkage':
+      return `${type}_${snake(parsed.relation!)}_linkage`
     case 'action':
       return parsed.method === undefined
         ? `${type}_${snake(parsed.action!)}`

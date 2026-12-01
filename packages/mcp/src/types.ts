@@ -52,6 +52,7 @@ export type McpOperationKind =
   | 'update'
   | 'delete'
   | 'related'
+  | 'linkage'
   | 'action'
 
 /**
@@ -64,7 +65,7 @@ export interface McpOperation {
   kind: McpOperationKind
   /** The JSON:API type, exactly as in the document. */
   type: string
-  /** The relation, for a related read. */
+  /** The relation, for a related or linkage read. */
   relation?: string
   /** The action's path segment, for a custom action. */
   action?: string
@@ -74,7 +75,7 @@ export interface McpOperation {
   path: string
   /** The type's descriptor entry. */
   resource: ResourceDescriptor
-  /** The relation's descriptor entry, for a related read. */
+  /** The relation's descriptor entry, for a related or linkage read. */
   relationDescriptor?: RelationDescriptor
   /** The action's descriptor entry, for a custom action. */
   actionDescriptor?: ActionDescriptor
