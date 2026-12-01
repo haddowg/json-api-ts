@@ -367,15 +367,22 @@ The attribute schemas map to Zod like this:
 | `properties`, `required`, `additionalProperties` | `z.strictObject()` when `additionalProperties` is `false`, `.catchall()` or `z.record()` when it is a schema, and `z.looseObject()` otherwise. A member not in `required` is `z.exactOptional()`. |
 | `minProperties`, `maxProperties` | a refinement on the key count |
 | `oneOf` with a `discriminator` | `z.discriminatedUnion()`, and `.nullable()` for a `null` branch |
-| any other `oneOf`, `anyOf` | `z.union()`. An `anyOf` and a `oneOf` side by side are each a union, intersected. |
+| `oneOf` of constraints | `exactlyOne(...)`, a helper the module declares: a `z.union()` of the branches with a refinement that refuses a value meeting more than one, as JSON Schema's `oneOf` does. A nullable field adds `.nullable()` outside it. |
+| any other `oneOf`, `anyOf` | `z.union()`. An `anyOf` and a `oneOf` side by side are each mapped, then intersected. |
 | `allOf` | `z.intersection()` of every entry and the node's own keywords |
 | `$ref` | the component, expanded in place |
 
 A keyword not in the table, such as `not` or `patternProperties`, a `format` not
 listed, and a `pattern` JavaScript can't compile are left out of the schema, and the
 codegen warns about each one. Annotations such as `description` and `default` are
-ignored. Zod doesn't make `oneOf` exclusive, so a value that matches two branches
-passes. A branch with no `type` of its own takes its parent's, down through nested `anyOf`,
+ignored. A `oneOf` of constraints holds only length, `pattern`, `format`, range,
+`multipleOf` and `enum` branches, as a server writes a value that must meet exactly one of
+several conditions, so `{ type: "string", oneOf: [{ minLength: 3 }, { pattern: "^a" }] }`
+takes `"xyz"` and `"ab"` but refuses `"abc"`, which meets both, and `"b"`, which meets neither.
+When Zod would skip a branch's keyword, such as a `format` it can't check, the count can't be
+trusted, so that `oneOf` stays a plain `z.union()` and the codegen warns. Any other `oneOf`,
+such as one of object variants without a discriminator, is a plain `z.union()` too, so a value
+that matches two of its branches passes. A branch with no `type` of its own takes its parent's, down through nested `anyOf`,
 `oneOf` and `allOf`, so `{ type: "string", allOf: [{ anyOf: [{ maxLength: 1 }, { enum: ["y"] }] }] }`
 checks the length on a string. Beside a `null` branch the other branches take the parent's type
 without `null`, and the union adds `.nullable()` once. `$meta` and `$pivot` map from their schemas through the same table, so their

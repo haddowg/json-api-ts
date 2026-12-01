@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
-import { emitZod, ZodMapper } from './emit-zod'
+import { EXACTLY_ONE, emitZod, ZodMapper } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
 import { documentPath } from '../test/documents'
 
@@ -23,8 +24,11 @@ const COMPONENTS: Record<string, SchemaObject> = {
 function map(schema: SchemaObject): { source: string; schema: z.ZodType; warnings: string[] } {
   const warnings: string[] = []
   const source = new ZodMapper(COMPONENTS, (message) => warnings.push(message)).map(schema, 'field')
+  const { outputText } = ts.transpileModule(`${EXACTLY_ONE}\nreturn ${source}`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  })
   // oxlint-disable-next-line no-new-func -- evaluating generated source against the real zod
-  const built = new Function('z', 'nonEmpty', `return ${source}`)(z, (item: z.ZodType) =>
+  const built = new Function('z', 'nonEmpty', outputText)(z, (item: z.ZodType) =>
     z.tuple([item], item),
   ) as z.ZodType
   return { source, schema: built, warnings }
@@ -350,6 +354,90 @@ describe('ZodMapper', () => {
     )
     expect(map({ type: 'string', anyOf: [{ minLength: 3 }, { format: 'email' }] }).source).toBe(
       'z.union([z.string().min(3), z.email()])',
+    )
+  })
+
+  it('makes a oneOf of constraints exclusive, refusing a value that meets several branches', () => {
+    // abc meets both branches, xyz and ab one each, and b neither.
+    const branches = [{ minLength: 3 }, { pattern: '^a' }]
+    const exclusive = { type: 'string', oneOf: branches }
+    expect(map(exclusive).source).toBe(
+      'exactlyOne(z.string().min(3), z.string().regex(new RegExp("^a", \'u\')))',
+    )
+    expect(accepts(exclusive, 'xyz')).toBe(true)
+    expect(accepts(exclusive, 'ab')).toBe(true)
+    expect(accepts(exclusive, 'abc')).toBe(false)
+    expect(accepts(exclusive, 'b')).toBe(false)
+    expect(
+      map(exclusive)
+        .schema.safeParse('abc')
+        .error?.issues.map((i) => i.message),
+    ).toEqual(['Must meet exactly one of the oneOf constraints, not several'])
+
+    const multiples = { type: 'integer', oneOf: [{ multipleOf: 2 }, { multipleOf: 3 }] }
+    expect(accepts(multiples, 4)).toBe(true)
+    expect(accepts(multiples, 9)).toBe(true)
+    expect(accepts(multiples, 6)).toBe(false)
+    expect(accepts(multiples, 5)).toBe(false)
+  })
+
+  it('keeps an exclusive oneOf inside an intersection, a nullable field, enum cases and list items', () => {
+    const intersected = {
+      type: 'string',
+      maxLength: 4,
+      oneOf: [{ minLength: 3 }, { pattern: '^a' }],
+    }
+    expect(map(intersected).source).toBe(
+      'z.intersection(z.string().max(4), exactlyOne(z.string().min(3), z.string().regex(new RegExp("^a", \'u\'))))',
+    )
+    expect(accepts(intersected, 'xyz')).toBe(true)
+    expect(accepts(intersected, 'abc')).toBe(false)
+    expect(accepts(intersected, 'xyzab')).toBe(false)
+    expect(accepts(intersected, 'b')).toBe(false)
+
+    const nullableType = { type: ['string', 'null'], oneOf: [{ minLength: 3 }, { pattern: '^a' }] }
+    expect(map(nullableType).source).toBe(
+      'exactlyOne(z.string().min(3), z.string().regex(new RegExp("^a", \'u\'))).nullable()',
+    )
+    const nullableBranch = {
+      type: ['string', 'null'],
+      anyOf: [{ type: 'null' }, { oneOf: [{ minLength: 3 }, { pattern: '^a' }] }],
+    }
+    for (const nullableField of [nullableType, nullableBranch]) {
+      expect(accepts(nullableField, null)).toBe(true)
+      expect(accepts(nullableField, 'xyz')).toBe(true)
+      expect(accepts(nullableField, 'abc')).toBe(false)
+      expect(accepts(nullableField, 'b')).toBe(false)
+    }
+
+    const cases = {
+      type: 'string',
+      enum: ['abc', 'xyz', 'ab', 'b'],
+      oneOf: [{ minLength: 3 }, { pattern: '^a' }],
+    }
+    expect(accepts(cases, 'xyz')).toBe(true)
+    expect(accepts(cases, 'ab')).toBe(true)
+    expect(accepts(cases, 'abc')).toBe(false)
+    expect(accepts(cases, 'b')).toBe(false)
+    expect(accepts(cases, 'xyzw')).toBe(false)
+
+    const list = {
+      type: 'array',
+      items: { type: 'string', oneOf: [{ minLength: 3 }, { pattern: '^a' }] },
+    }
+    expect(accepts(list, ['xyz', 'ab'])).toBe(true)
+    expect(accepts(list, ['xyz', 'abc'])).toBe(false)
+    expect(accepts(list, ['b'])).toBe(false)
+  })
+
+  it('keeps a oneOf of constraints a union, with a warning, when Zod skips a branch', () => {
+    const { source, warnings } = map({
+      type: 'string',
+      oneOf: [{ format: 'iban' }, { minLength: 3 }],
+    })
+    expect(source).toBe('z.union([z.string(), z.string().min(3)])')
+    expect(warnings).toContain(
+      "zod: field.oneOf has branches Zod can't tell apart; the schema accepts a value meeting more than one of them.",
     )
   })
 
