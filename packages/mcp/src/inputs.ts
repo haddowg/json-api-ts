@@ -892,7 +892,12 @@ function writeInput(
       isPolymorphic(relation) && relation.cardinality === 'many'
         ? writePivotSchema(doc, relSchema)
         : undefined
-    const pivot = pivotNode === undefined ? undefined : toPortable(doc, pivotNode, [], 2)
+    // A write pivot with no writable field takes nothing, so the member has no `pivot` to send.
+    const resolvedPivot = pivotNode === undefined ? undefined : deref<JsonSchema>(doc, pivotNode)
+    const pivot =
+      pivotNode === undefined || (resolvedPivot !== undefined && isClosedEmpty(resolvedPivot))
+        ? undefined
+        : toPortable(doc, pivotNode, [], 2)
     const argument = relationArgument(name, relation, linkageAllowsNull, pivot?.schema)
     const schema = isRequired || allowsNull(argument) ? argument : nullable(argument)
     properties[name] = isDeprecated(raw) ? markDeprecated(schema) : schema

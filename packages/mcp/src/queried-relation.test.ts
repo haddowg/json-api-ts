@@ -76,6 +76,18 @@ describe('a queried MorphToMany in the tool catalogue', () => {
     expect(toolOf('users_companies_list')).toBeDefined()
     expect(inputOf('users_get')['include']).toMatchObject({ items: { enum: ['companies'] } })
   })
+
+  it('sends no pivot with an options member, whose write pivot takes no member', () => {
+    for (const name of ['targets_create', 'targets_update']) {
+      const options = inputOf(name)['options']!
+      const items = options['items'] as JsonSchema
+      expect(Object.keys(items['properties'] as object), name).toEqual(['type', 'id'])
+      expect(options['description'], name).not.toContain('membership')
+      expect(toolOf(name)!.plan.write!.fields['options']!.relation, name).not.toHaveProperty(
+        'pivot',
+      )
+    }
+  })
 })
 
 const json = (result: McpCallToolResult): unknown =>
