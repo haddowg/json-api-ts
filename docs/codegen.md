@@ -364,21 +364,29 @@ The attribute schemas map to Zod like this:
 | `enum`, `const` | `z.enum()` for strings, `z.literal()` otherwise. Length, `pattern`, `format`, range and `multipleOf` keywords beside the cases, or an `anyOf` of them, make it a `z.intersection()` of those checks and the cases, so `{ type: "string", enum: ["ab", "c"], minLength: 2 }` refuses `"c"`. A `null` case adds `.nullable()` outside the intersection. |
 | `items`, `maxItems`, `uniqueItems` | `z.array()`, `.max()`, and a refinement for unique items |
 | `minItems` of 1 or more | `nonEmpty(item)`, a `z.tuple([item], item)` helper the module declares, for the `[T, ...T[]]` the client types it as, with `z.minLength()` above 1 |
-| `properties`, `required`, `additionalProperties` | `z.strictObject()` when `additionalProperties` is `false`, `.catchall()` or `z.record()` when it is a schema, and `z.looseObject()` otherwise. A member not in `required` is `z.exactOptional()`. |
+| `properties`, `required`, `additionalProperties` | `z.strictObject()` when `additionalProperties` is `false`, `.catchall()` or `z.record()` when it is a schema, and `z.looseObject()` otherwise. A member not in `required` is `z.exactOptional()`, and a required member the object doesn't declare is a refinement checking the key is there. |
 | `minProperties`, `maxProperties` | a refinement on the key count |
 | `oneOf` with a `discriminator` | `z.discriminatedUnion()`, and `.nullable()` for a `null` branch |
 | `oneOf` of constraints | `exactlyOne(...)`, a helper the module declares: a `z.union()` of the branches with a refinement that refuses a value meeting more than one, as JSON Schema's `oneOf` does. A nullable field adds `.nullable()` outside it. |
 | any other `oneOf`, `anyOf` | `z.union()`. An `anyOf` and a `oneOf` side by side are each mapped, then intersected. |
+| `not` | `refusing(schema, refused)`, a helper the module declares: the rest of the node with a refinement that refuses a value the `not` schema accepts. That schema takes the node's type without `null`, or the type of its cases. |
 | `allOf` | `z.intersection()` of every entry and the node's own keywords |
 | `$ref` | the component, expanded in place |
 
-A keyword not in the table, such as `not` or `patternProperties`, a `format` not
+A keyword not in the table, such as `patternProperties`, a `format` not
 listed, and a `pattern` JavaScript can't compile are left out of the schema, and the
 codegen warns about each one. Annotations such as `description` and `default` are
-ignored. A `oneOf` of constraints holds only length, `pattern`, `format`, range,
-`multipleOf` and `enum` branches, as a server writes a value that must meet exactly one of
+ignored. A `not` on a string, such as `{ type: "string", not: { minLength: 3 } }`, refuses a
+string of three or more characters and takes a shorter one. When Zod would skip a keyword of
+the `not` schema, or the node has no type to give it, the refusal would reach values the server
+takes, so the `not` is left out and the codegen warns. A `oneOf` of constraints holds only length, `pattern`, `format`, range,
+`multipleOf`, `not` and `enum` branches, or branches naming an object's `required` members,
+`properties` and member counts, as a server writes a value that must meet exactly one of
 several conditions, so `{ type: "string", oneOf: [{ minLength: 3 }, { pattern: "^a" }] }`
 takes `"xyz"` and `"ab"` but refuses `"abc"`, which meets both, and `"b"`, which meets neither.
+On an open object, `oneOf: [{ required: ["email"] }, { required: ["phone"] }]` takes an object
+with one of the two members and refuses one with both or neither, with or without a
+`discriminator` beside it.
 When Zod would skip a branch's keyword, such as a `format` it can't check, the count can't be
 trusted, so that `oneOf` stays a plain `z.union()` and the codegen warns. Any other `oneOf`,
 such as one of object variants without a discriminator, is a plain `z.union()` too, so a value
@@ -475,7 +483,11 @@ export interface TracksAttributes {
 }
 ```
 
-A nullable enum (`anyOf` of the enum and `null`) becomes `AlbumStatus | null`.
+A nullable enum (`anyOf` of the enum and `null`) becomes `AlbumStatus | null`. A nullable
+value limited to a `const` or an inline `enum` may sit behind a `null` branch, as
+`{ type: ["string", "null"], anyOf: [{ type: "null" }, { const: "first" }] }`. The codegen reads
+it as an enum ending in `null`, so it is typed `"first" | null`, its Zod schema is
+`z.literal("first").nullable()` and the descriptor's literal values list `"first"`.
 
 A field that accepts only some of an enum's cases lists them in an `enum` beside the
 `$ref`. The codegen keeps the named alias and narrows it, so the type still points at the

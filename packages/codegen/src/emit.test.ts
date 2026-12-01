@@ -1225,6 +1225,26 @@ describe('unwrapRefs (generator contract 38)', () => {
     }
   })
 
+  it('reads a const or enum behind a null branch as an enum ending in null', () => {
+    expect(
+      read({ type: ['string', 'null'], anyOf: [NULL, { const: 'fixed' }], description: 'D.' }),
+    ).toEqual({ type: ['string', 'null'], enum: ['fixed', null], description: 'D.' })
+    expect(read({ type: ['integer', 'null'], anyOf: [{ enum: [1, 2] }, NULL] })).toEqual({
+      type: ['integer', 'null'],
+      enum: [1, 2, null],
+    })
+    for (const schema of [
+      { type: ['string', 'null'], anyOf: [NULL, { const: null }] },
+      { type: ['string', 'null'], anyOf: [NULL, { const: 'a', minLength: 2 }] },
+      { type: ['string', 'null'], anyOf: [NULL, { not: { minLength: 3 } }] },
+      { type: ['string', 'null'], anyOf: [NULL, { const: 'a' }], pattern: '^a' },
+      { type: 'string', anyOf: [NULL, { const: 'a' }] },
+      { type: ['object', 'null'], anyOf: [NULL, { const: { a: 1 } }] },
+    ]) {
+      expect(read(schema)).toEqual(schema)
+    }
+  })
+
   it('leaves every other shape as it was', () => {
     for (const schema of [
       { type: 'object', allOf: [ref('Reviewer')], properties: { extra: { type: 'string' } } },

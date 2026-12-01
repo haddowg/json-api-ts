@@ -29,6 +29,7 @@ const MAPPED = new Set([
   'type',
   'const',
   'enum',
+  'not',
   'anyOf',
   'oneOf',
   'allOf',
@@ -85,9 +86,16 @@ function casesType(cases: readonly unknown[]): string[] {
 }
 
 /**
- * Whether an `anyOf`, `oneOf` or `allOf` holds only entries of {@link VALUE_KEYWORDS} and further
- * such combinators, as a value that must meet one, exactly one or all of several constraints is
- * written. An `anyOf` or `oneOf` entry may list the values that meet it in an `enum`.
+ * The keywords an entry of a list of constraints may hold besides {@link VALUE_KEYWORDS}: a `not`,
+ * and those that constrain an object's members without naming its type.
+ */
+const ENTRY_KEYWORDS = new Set(['not', 'required', 'properties', 'minProperties', 'maxProperties'])
+
+/**
+ * Whether an `anyOf`, `oneOf` or `allOf` holds only entries of {@link VALUE_KEYWORDS},
+ * {@link ENTRY_KEYWORDS} and further such combinators, as a value that must meet one, exactly one
+ * or all of several constraints is written. An `anyOf` or `oneOf` entry may list the values that
+ * meet it in an `enum`.
  */
 function onlyConstraints(entries: unknown, keyword: string): boolean {
   return (
@@ -100,6 +108,7 @@ function onlyConstraints(entries: unknown, keyword: string): boolean {
         Object.entries(entry as object).every(
           ([key, value]) =>
             VALUE_KEYWORDS.has(key) ||
+            ENTRY_KEYWORDS.has(key) ||
             ANNOTATIONS.has(key) ||
             (keyword !== 'allOf' && key === 'enum' && Array.isArray(value)) ||
             (COMBINATORS.has(key) && onlyConstraints(value, key)),
@@ -208,6 +217,15 @@ export const EXACTLY_ONE = [
 ].join('\n')
 
 /**
+ * Declared once in a generated module that needs it: a `not`, which refuses a value its schema
+ * accepts.
+ */
+export const REFUSING = [
+  'const refusing = <T extends z.ZodType>(schema: T, refused: z.ZodType) =>',
+  "  schema.refine((value) => !refused.safeParse(value).success, 'Must not meet the not constraint')",
+].join('\n')
+
+/**
  * Turns JSON Schema nodes from a document's `components.schemas` into Zod v4 source, keyword by
  * keyword, following the same `$ref`s and unions the TypeScript emitter reads. A keyword with no
  * Zod counterpart, or a `pattern` JavaScript can't compile, is left out with a warning.
@@ -219,11 +237,20 @@ export class ZodMapper {
   usesNonEmpty = false
   /** Whether a mapped schema calls the module's `exactlyOne` helper. */
   usesExactlyOne = false
+  /** Whether a mapped schema calls the module's `refusing` helper. */
+  usesRefusing = false
+  /** How many keywords the mapping has skipped, so a `not` can tell its schema lost one. */
+  private skipped = 0
 
   constructor(
     private readonly schemas: Readonly<Record<string, SchemaObject>>,
     private readonly warn: ZodWarn = defaultWarn,
   ) {}
+
+  private skip(message: string): void {
+    this.skipped++
+    this.warn(message)
+  }
 
   /** The Zod expression validating `schema`; `path` names the node in warnings. */
   map(schema: SchemaOrBool | undefined, path: string): string {
@@ -232,6 +259,10 @@ export class ZodMapper {
     }
     if (!isSchema(schema)) {
       return 'z.unknown()'
+    }
+    if ('not' in schema) {
+      const { not: refused, ...rest } = schema as SchemaObject & { not?: SchemaOrBool }
+      return this.refusing(rest, refused, path)
     }
     this.warnUnmapped(schema, path)
 
@@ -273,7 +304,7 @@ export class ZodMapper {
   private warnUnmapped(schema: SchemaObject, path: string): void {
     for (const key of Object.keys(schema)) {
       if (!MAPPED.has(key) && !ANNOTATIONS.has(key) && !key.startsWith('x-')) {
-        this.warn(`zod: ${path} uses "${key}", which has no Zod mapping; the schema skips it.`)
+        this.skip(`zod: ${path} uses "${key}", which has no Zod mapping; the schema skips it.`)
       }
     }
   }
@@ -283,11 +314,11 @@ export class ZodMapper {
     const target = refName(schema.$ref!)
     const resolved = target === undefined ? undefined : this.schemas[target]
     if (target === undefined || resolved === undefined) {
-      this.warn(`zod: ${path} refers to ${schema.$ref}, which the document doesn't define.`)
+      this.skip(`zod: ${path} refers to ${schema.$ref}, which the document doesn't define.`)
       return 'z.unknown()'
     }
     if (this.expanding.has(target)) {
-      this.warn(
+      this.skip(
         `zod: ${path} refers to ${target} inside itself; the schema accepts any value there.`,
       )
       return 'z.unknown()'
@@ -310,6 +341,38 @@ export class ZodMapper {
   }
 
   /**
+   * A node with a `not`: the rest of the node, refusing a value the `not` schema accepts. That
+   * schema takes the node's type without `null`, or the type of its cases, so `not: { minLength:
+   * 3 }` on a string refuses a string of three or more characters. When Zod would skip one of its
+   * keywords the refusal would reach too far, so the `not` is left out with a warning.
+   */
+  private refusing(schema: SchemaObject, refused: SchemaOrBool | undefined, path: string): string {
+    const expression = this.map(schema, path)
+    if (refused === undefined || refused === false) {
+      return expression
+    }
+    if (refused === true) {
+      return 'z.never()'
+    }
+    const values = 'const' in schema ? [schema['const']] : (schema.enum ?? [])
+    const own = schemaTypes(schema).filter((type) => type !== 'null')
+    const types = own.length > 0 ? own : casesType(values)
+    const parent: SchemaObject =
+      types.length === 0 ? {} : { type: types.length === 1 ? types[0]! : types }
+    const inner = this.inherit(parent, refused)
+    const skipped = this.skipped
+    const check = this.map(inner, `${path}.not`)
+    const constrains = Object.keys(refused).some((key) => key !== 'type' && !ANNOTATIONS.has(key))
+    const bare = this.map(inner.type === undefined ? {} : { type: inner.type }, path)
+    if (this.skipped !== skipped || (constrains && check === bare)) {
+      this.skip(`zod: ${path} uses "not", which has no Zod mapping; the schema skips it.`)
+      return expression
+    }
+    this.usesRefusing = true
+    return `refusing(${expression}, ${check})`
+  }
+
+  /**
    * An enum or `const`, inline or merged from a reference: its cases intersected with the keywords
    * beside them that rule out values, as JSON Schema checks both. A `null` case stays outside the
    * intersection, since those keywords don't apply to it.
@@ -321,7 +384,7 @@ export class ZodMapper {
     if ('const' in rest) {
       const value = rest['const']
       if (!isLiteralValue(value)) {
-        this.warn(`zod: ${path} has a non-scalar "const"; the schema accepts any value there.`)
+        this.skip(`zod: ${path} has a non-scalar "const"; the schema accepts any value there.`)
         return 'z.unknown()'
       }
       if (value === null) {
@@ -332,7 +395,7 @@ export class ZodMapper {
       const values = rest['enum'] as unknown[]
       const scalar = values.filter(isLiteralValue)
       if (scalar.length !== values.length) {
-        this.warn(`zod: ${path} has non-scalar "enum" values; the schema skips them.`)
+        this.skip(`zod: ${path} has non-scalar "enum" values; the schema skips them.`)
       }
       nonNull = scalar.filter((value) => value !== null)
       isNullable = scalar.includes(null) || schemaTypes(schema).includes('null')
@@ -447,7 +510,7 @@ export class ZodMapper {
     // met by every value and the count can't be trusted.
     const bare = this.map(this.inherit(inherited, {}), path)
     if (new Set(members).size !== members.length || members.includes(bare)) {
-      this.warn(
+      this.skip(
         `zod: ${path}.oneOf has branches Zod can't tell apart; the schema accepts a value meeting more than one of them.`,
       )
       return nullable(union(members), isNullable)
@@ -514,7 +577,7 @@ export class ZodMapper {
         return this.array(schema, path)
       }
       default: {
-        this.warn(`zod: ${path} has an unknown type "${type}"; the schema accepts any value there.`)
+        this.skip(`zod: ${path} has an unknown type "${type}"; the schema accepts any value there.`)
         return 'z.unknown()'
       }
     }
@@ -526,7 +589,7 @@ export class ZodMapper {
     if (typeof format === 'string') {
       const mapped = FORMATS[format]
       if (mapped === undefined) {
-        this.warn(
+        this.skip(
           `zod: ${path} has format "${format}", which has no Zod mapping; the schema skips it.`,
         )
       } else {
@@ -543,7 +606,7 @@ export class ZodMapper {
     if (typeof pattern === 'string') {
       const flags = this.regexFlags(pattern)
       if (flags === undefined) {
-        this.warn(
+        this.skip(
           `zod: ${path} has a pattern JavaScript can't compile (${stringLiteral(pattern)}); the schema skips it.`,
         )
       } else {
@@ -614,6 +677,19 @@ export class ZodMapper {
             ? `z.looseObject(${shape})`
             : `z.object(${shape}).catchall(${catchall})`
     }
+    // A required member the node doesn't declare, as a constraint on an open object is written.
+    const undeclared = (schema.required ?? []).filter((name) => !isSchema(props?.[name]))
+    if (undeclared.length > 0) {
+      const names = undeclared.map((name) => `'${name}'`)
+      const listed =
+        names.length === 1 ? names[0]! : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`
+      const message = `Must have the ${listed} ${names.length === 1 ? 'member' : 'members'}`
+      const check =
+        undeclared.length === 1
+          ? `${stringLiteral(undeclared[0]!)} in value`
+          : `${JSON.stringify(undeclared)}.every((key) => key in value)`
+      out += `.refine((value) => ${check}, ${stringLiteral(message)})`
+    }
     const { minProperties, maxProperties } = schema as Record<string, unknown>
     if (typeof minProperties === 'number') {
       out += `.refine((value) => Object.keys(value).length >= ${minProperties}, 'Too few properties: expected at least ${minProperties}')`
@@ -628,7 +704,7 @@ export class ZodMapper {
     const items = schema.items as SchemaOrBool | readonly SchemaObject[] | undefined
     let item: string
     if (Array.isArray(items)) {
-      this.warn(
+      this.skip(
         `zod: ${path} lists "items" as a tuple, which has no Zod mapping; the schema skips it.`,
       )
       item = 'z.unknown()'
@@ -928,6 +1004,7 @@ export function emitZod(
   const helpers = [
     ...(usesNonEmpty || mapper.usesNonEmpty ? [NON_EMPTY] : []),
     ...(mapper.usesExactlyOne ? [EXACTLY_ONE] : []),
+    ...(mapper.usesRefusing ? [REFUSING] : []),
   ]
   return `${[header, "import { z } from 'zod'", ...helpers, ...declarations, map].join('\n\n')}\n`
 }
