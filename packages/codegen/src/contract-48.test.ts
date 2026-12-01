@@ -240,7 +240,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       "  const nights: number | null = room.$optimistic === 'pending' ? null : room.$pivot.nights",
       '  // @ts-expect-error -- a pending member may lack a field its write could leave out.',
       '  const unsent: number | null = room.$pivot.nights',
-      "  const article = await api.articles.get('a-1')",
+      "  const article = await api.articles.get('a-1', { include: ['tags'] })",
       '  const linked: number = article.tags[0]!.$edge.meta.pivot.position',
       '  const slot: number = article.tags[0]!.$pivot.position',
       '  const tag = article.tags[0]!',
