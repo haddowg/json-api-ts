@@ -4,7 +4,8 @@ import type { Client, ReadResult } from './result-types'
 
 // A descriptor shaped like codegen output for relations declaring identifier meta members: a
 // to-one (`owner`), a pivot to-many carrying both (`tracks`), a polymorphic to-many
-// (`attachments`) and a plain to-many declaring none (`followers`).
+// (`attachments`) and a plain to-many declaring none (`followers`). Both to-manys render their
+// linkage on every read.
 const map = {
   playlists: {
     attributes: { title: 'string' },
@@ -33,8 +34,9 @@ const map = {
         polymorphic: true,
         pivot: false,
         identifierMeta: { fields: { order: 'integer' } },
+        rendersData: true,
       },
-      followers: { cardinality: 'many', types: ['users'], pivot: false },
+      followers: { cardinality: 'many', types: ['users'], pivot: false, rendersData: true },
     },
     paths: {
       fetchOne: '/playlists/{id}',

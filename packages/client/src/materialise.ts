@@ -487,7 +487,6 @@ function buildNode(
     const relDesc = resType?.relations[name]
     node[name] = hydrateRelation(
       rel,
-      relDesc?.cardinality,
       resolvePaginator(relatedPaginator(relDesc, ctx)),
       env,
       index,
@@ -599,16 +598,15 @@ export function relationWritten(copy: object, name: string, value: unknown): voi
 }
 
 /**
- * Resolve one relationship's value: an included member hydrates to a per-edge view, a
- * linked-but-not-included member stays an identifier, an empty to-one is `null`, and a
- * to-many is always an augmented array (of views and/or identifiers).
+ * Resolve one relationship's value from its `data`: an included member hydrates to a per-edge
+ * view, a linked-but-not-included member stays an identifier, an empty to-one is `null`, and a
+ * to-many's linkage is an augmented array (of views and/or identifiers).
  *
  * `related` is the relation's paginator (from the descriptor), threaded so a to-many array
  * reports the same `$page` it would on its dedicated endpoint without a `page` argument.
  */
 function hydrateRelation(
   rel: RawRelationship,
-  cardinality: 'one' | 'many' | undefined,
   related: ResolvedPaginator,
   env: DocumentEnvelope,
   index: Map<string, RawResource>,
@@ -622,11 +620,6 @@ function hydrateRelation(
     const members = raws.map((member) => resolveMember(member, env, index, nodes, ctx))
     const hydrated = raws.some((member) => index.has(key(member.type, member.id)))
     return augmentRelationArray(members, rel, related, ctx, hydrated)
-  }
-
-  // A declared to-many with no array yet (count-free / lazy) still reads as an array.
-  if (data === undefined && cardinality === 'many') {
-    return augmentRelationArray([], rel, related, ctx, false)
   }
 
   if (data === null || data === undefined) {

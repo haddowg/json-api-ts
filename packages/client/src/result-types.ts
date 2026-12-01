@@ -519,6 +519,16 @@ type PivotRendered<
 > = D[T]['relations'][R] extends { pivotRendered: true } ? true : false
 
 /**
+ * `true` when every response renders relation `R`'s linkage as `data`, as the descriptor's
+ * `rendersData` says.
+ */
+type RendersData<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+> = D[T]['relations'][R] extends { rendersData: true } ? true : false
+
+/**
  * The static value of one relation slot, resolved by cardinality and whether one of the read's
  * include paths `Inc` starts with the relation's name:
  *
@@ -526,10 +536,11 @@ type PivotRendered<
  *   `data: null` materialises to `null` even when included);
  * - to-one, excluded  -> `Identifier | null | undefined` (absent/links-only/empty are valid);
  * - to-many, included -> a `Collection` of hydrated members;
- * - to-many, excluded -> a `Collection` of identifier members.
- *
- * (Excluded to-many stays a `Collection`: linkage may still be present, and a lazy
- * to-many materialises as an augmented array regardless — only its members differ.)
+ * - to-many, excluded, and the descriptor's `rendersData` says every response renders its
+ *   linkage -> a `Collection` of identifier members;
+ * - any other to-many, excluded -> `undefined`: a response renders its links and no `data`, so
+ *   the materialiser leaves the slot unset. Include it, or read it through `.relationships` or
+ *   `.related()`.
  *
  * An included member's own relations hydrate where a longer path names them (`tracks.album`).
  * Each member's `$pivot` is typed from the relation's `readPivot`, as on the relationship endpoint.
@@ -570,16 +581,18 @@ type RelationValue<
           IncludeTail<Inc, R>
         > | null
     : IsMany<D, T, R> extends true
-      ? RelationCollection<
-          Identifier<
-            RelatedType<D, T, R>,
-            ReadPivot<D, A, T, R>,
-            EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-            PivotRendered<D, T, R>,
-            NamedPendingEdge<D, A, T, R>
-          >,
-          RelationPage<D, T, R>
-        >
+      ? RendersData<D, T, R> extends true
+        ? RelationCollection<
+            Identifier<
+              RelatedType<D, T, R>,
+              ReadPivot<D, A, T, R>,
+              EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
+              PivotRendered<D, T, R>,
+              NamedPendingEdge<D, A, T, R>
+            >,
+            RelationPage<D, T, R>
+          >
+        : undefined
       :
           | Identifier<
               RelatedType<D, T, R>,

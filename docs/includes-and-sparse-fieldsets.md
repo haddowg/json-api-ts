@@ -25,7 +25,7 @@ album.artist?.name // hydrated — `artist` is a full Artist resource, not an id
 The magic is the type. Because `include` is captured as a `const` tuple at the call site, the
 return type is **conditional on that tuple**: the relations you named become hydrated resources;
 every other relation stays a resource identifier (`{ type, id }`) — or `undefined` for a
-links-only relation that carried no linkage. So `album.artist.name` type-checks precisely
+links-only relation that carried no linkage, which a to-many you don't include usually is. So `album.artist.name` type-checks precisely
 because `'artist'` is in the `include`, and would not if it weren't.
 
 !!! note "`include` values are constrained to what the server advertises"
@@ -163,7 +163,9 @@ album.tracks[0]!.title // each member is typed, no cast
 A to-one you include is `Resource | null` (an empty to-one materialises to `null`, even when
 included). A to-many you include is a `Collection` of hydrated members — the same augmented array
 model used for top-level collections, so it still carries `$page` / `$links` / `$meta` and
-`$next()` / `$prev()`. A to-many you *don't* include stays a `Collection`, but of identifiers.
+`$next()` / `$prev()`. A to-many you *don't* include is `undefined`, unless the descriptor marks
+it `rendersData` because the server always renders its linkage: then it is a `Collection` of
+identifiers.
 
 ### An included to-many is its first page
 
@@ -268,17 +270,19 @@ Here `fields[tracks]` keeps `album` in the fieldset (so the hydration survives t
 and you could add a `fields[albums]` entry to trim the included albums to just their `title`.
 
 ??? note "Going deeper: what an un-included relation looks like"
-    An excluded relation is **not** dropped — it's just not hydrated:
+    An excluded relation is not hydrated, and a to-many may not be there at all:
 
     - **to-one, excluded** → `Identifier | null | undefined` (a bare `{ type, id }`, `null` for
       an empty to-one, or `undefined` when the relation was links-only);
-    - **to-many, excluded** → a `Collection` of `Identifier` members (linkage may still be
-      present, and a lazy to-many always materialises as an augmented array — only its members
-      differ from the hydrated case).
+    - **to-many, excluded, marked `rendersData`** → a `Collection` of `Identifier` members: the
+      server renders this relation's linkage on every read, as its relationship component
+      requires `data`;
+    - **any other to-many, excluded** → `undefined`: the server renders its links and no `data`,
+      and the slot is left unset.
 
-    So you can always read `album.artist?.id` off a non-included to-one, or iterate
-    `playlist.tracks` for identifiers, without a second request — you just don't get the related
-    attributes until you include it (or follow the relation with `.related()`; see
+    So you can read `album.artist?.id` off a non-included to-one, and iterate a `rendersData`
+    to-many for identifiers, without a second request. For any other to-many, include it or
+    follow the relation with `.rel(name).get()` or `.rel(name).related()` (see
     [reading](reads.md)).
 
 ## Naming a result type

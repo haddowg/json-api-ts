@@ -76,8 +76,8 @@ export async function read() {
     expect(album).toMatch(/^const album: \{\n {4}type: "albums";\n {4}id: string;\n/)
     expect(album).toContain('    title: string;\n')
     expect(album).toContain('    status: AlbumStatus;\n')
-    // An excluded to-many lists identifiers; the included `artist` is a nested object.
-    expect(album).toContain('    tracks: readonly (ResourceIdentifier<"tracks"> & EdgeMethods<')
+    // An excluded lazy to-many renders no data; the included `artist` is a nested object.
+    expect(album).toContain('    tracks: undefined;\n')
     expect(album).toContain('    artist: ({\n')
     expect(album).toMatch(/\} & ResourceMethods<\.\.\.>$/)
     expect(album).not.toContain('readonly attributes')
