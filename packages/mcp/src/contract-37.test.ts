@@ -9,7 +9,7 @@ import { fixture, source } from './test-fixtures'
  */
 describe('generator contract 37 (relatedQuery wherever resources of one type answer)', () => {
   it.each([
-    ['contract-witness', 49],
+    ['contract-witness', 50],
     ['music-catalog', 48],
   ] as const)('reads the %s document', (name, contract) => {
     const { document } = source(name)

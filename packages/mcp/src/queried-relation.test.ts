@@ -400,3 +400,31 @@ describe('a relation its resource never renders', () => {
     )
   })
 })
+
+/**
+ * The pinned contract witness marks its queried `MorphToMany`, `articles.citations`, with `x-mcp`
+ * `parentLinkage: false` on its relationship read.
+ */
+describe('a queried MorphToMany in the pinned witness', () => {
+  const witness = modelOf(source('contract-witness').document).model
+  const names = witness.tools.map((entry) => entry.tool.name)
+  const citationsOf = (tool: string) => {
+    const defs = (
+      witness.tools.find((entry) => entry.tool.name === tool)!.tool.outputSchema as JsonSchema
+    )['$defs'] as Record<string, JsonSchema>
+    return (defs['articles']!['properties'] as Record<string, JsonSchema>)['citations']!
+  }
+
+  it('reads citations through a linkage tool, with no related list', () => {
+    expect(names).toContain('articles_citations_linkage')
+    expect(names).not.toContain('articles_citations_list')
+  })
+
+  it('points articles_get and articles_list at the linkage tool', () => {
+    for (const tool of ['articles_get', 'articles_list']) {
+      expect(citationsOf(tool)['description'], tool).toBe(
+        'Not rendered here. Read it with the `articles_citations_linkage` tool.',
+      )
+    }
+  })
+})

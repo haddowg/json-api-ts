@@ -278,7 +278,7 @@ describe('generator contract 49 in the pinned witness', () => {
   const witness = fixture('contract-witness').model
 
   it('reads the witness', () => {
-    expect(witness.contract).toBe(49)
+    expect(witness.contract).toBe(50)
   })
 
   it('takes only the narrowed cases as a write argument, the length after the table', () => {
