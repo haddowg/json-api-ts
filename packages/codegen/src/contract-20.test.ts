@@ -56,7 +56,7 @@ function witnessClient() {
 
 describe('generator contract 20 (sort families)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(49)
+    expect(witness.info?.['x-generator']?.contract).toBe(50)
     expect(checkContract(witness)).toBeUndefined()
   })
 

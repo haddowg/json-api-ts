@@ -11,6 +11,7 @@ import { buildDescriptor } from './build-descriptor'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument } from './openapi'
+import { documentPath } from '../test/documents'
 
 /**
  * A document core projected from a server with a queried `MorphToMany`: `targets.options`, over
@@ -281,5 +282,51 @@ describe('a queried MorphToMany at runtime', () => {
     const { client } = clientAnswering(() => ({ data: [] }))
     expect(client.targets.id('t-1').options['related']).toBeUndefined()
     expect(typeof client.targets.id('t-1').reachableOptions['related']).toBe('function')
+  })
+})
+
+/**
+ * The pinned contract witness carries a queried `MorphToMany` too: `articles.citations`, over
+ * people and images, with no related endpoint and a relationship read that takes `page`.
+ */
+describe('a queried MorphToMany in the pinned witness', () => {
+  const witness = JSON.parse(
+    readFileSync(documentPath('contract-witness.json'), 'utf8'),
+  ) as OpenApiDocument
+  const witnessDescriptor = buildDescriptor(witness)
+  const articles = witnessDescriptor['articles']!
+
+  it('reads the relationship endpoint and no related endpoint, and never renders its data', () => {
+    expect(articles.relations['citations']).toMatchObject({
+      cardinality: 'many',
+      types: ['people', 'images'],
+      polymorphic: true,
+      related: false,
+      mutations: { add: true, remove: true, replace: true },
+      sortable: [],
+      filterable: [],
+    })
+    expect(articles.relations['citations']!.rendersData).toBeUndefined()
+    expect(articles.includable ?? []).not.toContain('citations')
+  })
+
+  it('types the slot undefined and reads the members through the relationship read', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false',
+      'export async function probe(): Promise<void> {',
+      "  const article = await api.articles.get('art-1')",
+      '  const slot: Same<typeof article.citations, undefined> = true',
+      "  const linkage = await api.articles.id('art-1').rel('citations').get({ page: { number: 2 } })",
+      "  const types: Same<(typeof linkage)[number]['type'], 'people' | 'images'> = true",
+      '  void [slot, types]',
+      '  // @ts-expect-error citations has no related endpoint',
+      "  await api.articles.id('art-1').rel('citations').related()",
+      '  // @ts-expect-error nothing includes citations',
+      "  await api.articles.get('art-1', { include: ['citations'] })",
+      '}',
+    ]
+    const source = emit(witness, witnessDescriptor)
+    expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })

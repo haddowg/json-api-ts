@@ -11,11 +11,13 @@ import { checkContract, MAXIMUM_CONTRACT } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { documentPath, renderedLinkageWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
-const witness = renderedLinkageWitness() as OpenApiDocument
-const pinned = JSON.parse(
+const witness = JSON.parse(
   readFileSync(documentPath('contract-witness.json'), 'utf8'),
+) as OpenApiDocument
+const baseline = JSON.parse(
+  readFileSync(documentPath('contract-witness-baseline.json'), 'utf8'),
 ) as OpenApiDocument
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-rendered-linkage-'))
@@ -125,8 +127,8 @@ describe('generator contract 50 (a to-many that always renders its linkage)', ()
     }
   })
 
-  it('marks nothing in a document that carries no marker', () => {
-    for (const resource of Object.values(buildDescriptor(pinned))) {
+  it('marks nothing in the baseline witness, which carries no marker', () => {
+    for (const resource of Object.values(buildDescriptor(baseline))) {
       for (const relation of Object.values(resource.relations)) {
         expect(relation.rendersData).toBeUndefined()
       }
