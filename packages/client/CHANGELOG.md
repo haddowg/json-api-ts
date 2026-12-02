@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.33.1](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.33.0...json-api-client-v1.33.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **client:** type a to-many slot undefined unless the read can carry it ([40eb0f1](https://github.com/haddowg/json-api-ts/commit/40eb0f146f98309a62c35c89e4decca3300afcbc))
+* **client:** type no $pivot for a write pivot that takes no member ([59303e6](https://github.com/haddowg/json-api-ts/commit/59303e6a63c1441d7a8a503c2fa9201e7fc41c3a))
+
 ## [1.33.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.32.0...json-api-client-v1.33.0) (2026-12-01)
 
 

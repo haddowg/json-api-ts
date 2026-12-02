@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.34.0...json-api-mcp-v1.35.0) (2026-12-02)
+
+
+### Features
+
+* **mcp:** read a relation with no related endpoint through a linkage tool; the linkage tools in a model 1.35 generates need json-api-mcp 1.35 or later at runtime ([6f1932b](https://github.com/haddowg/json-api-ts/commit/6f1932b8fe43b63f61d29eb78bb486fa895a6a34))
+* **mcp:** read generator contract 50 and to-manys that always render data ([fcfa212](https://github.com/haddowg/json-api-ts/commit/fcfa212aeedd1a1be26409016d5534b739def6a6))
+
+
+### Bug Fixes
+
+* **mcp:** describe a relation as included only where an include path names it ([9fbe884](https://github.com/haddowg/json-api-ts/commit/9fbe88433f3195467299e235b1a720f7a353f481))
+* **mcp:** point a relation its resource never renders to the tool that reads it, from the x-mcp parentLinkage mark ([1261e53](https://github.com/haddowg/json-api-ts/commit/1261e53ada46c58a1394b51f0fc39452b9f7033b))
+* **mcp:** take no pivot for a relation whose write pivot takes no member ([bee47cc](https://github.com/haddowg/json-api-ts/commit/bee47cc6b338c846cf6933a589f2de00f1126fdf))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.33.1
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.31.0
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.31.0
+
 ## [1.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.33.1...json-api-mcp-v1.34.0) (2026-12-01)
 
 
