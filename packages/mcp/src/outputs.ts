@@ -302,39 +302,22 @@ export function resourceLinkNames(
   return out
 }
 
-/**
- * The description core gives a relationship that never renders `data` on its resource, whose
- * linkage only its relationship endpoint serves.
- */
-const ENDPOINT_ONLY_LINKAGE = 'renders no `data`'
-
 /** What a type's relation descriptions depend on beyond the type itself. */
 interface RelationNotes {
   /** The relations an include path of the tool names, from {@link includedRelations}. */
   included: ReadonlySet<string>
-  /** The linkage tool reading each relation that has one, keyed `<type>.<relation>`. */
-  linkageTools: ReadonlyMap<string, string>
-}
-
-/** Whether a resource schema's relationship never renders `data`, as its description says. */
-function rendersNoData(
-  doc: OpenApiDocument,
-  resource: JsonSchema | undefined,
-  name: string,
-): boolean {
-  const props = isObject(resource?.['properties']) ? resource['properties'] : {}
-  const relationships = deref<JsonSchema>(doc, props['relationships'] as JsonSchema | undefined)
-  const relProps = isObject(relationships?.['properties']) ? relationships['properties'] : {}
-  const relationship = deref<JsonSchema>(doc, relProps[name] as JsonSchema | undefined)
-  const description = relationship?.['description']
-  return typeof description === 'string' && description.includes(ENDPOINT_ONLY_LINKAGE)
+  /**
+   * The tool reading each relation its resource never renders, keyed `<type>.<relation>`, for
+   * the relations the server marks.
+   */
+  readTools: ReadonlyMap<string, string>
 }
 
 /**
  * One type's flattened resource schema: id, type, attributes, relations and named links, all
  * optional but id and type. A relation's description says it may hold the resources themselves
  * only where an `include` path of the tool names it, and points a relation the resource never
- * renders to the linkage tool that reads it.
+ * renders to the tool that reads it.
  */
 function flatResource(
   doc: OpenApiDocument,
@@ -383,13 +366,13 @@ function flatResource(
     const member = full.length === 0 ? identifier : { anyOf: [identifier, ...full] }
     const target = relation.types.join(' or ')
     const includable = notes.included.has(`${type}.${name}`)
-    const linkageTool = notes.linkageTools.get(`${type}.${name}`)
-    if (!includable && linkageTool !== undefined && rendersNoData(doc, resource, name)) {
+    const readTool = notes.readTools.get(`${type}.${name}`)
+    if (!includable && readTool !== undefined) {
       properties[name] = {
         ...(relation.cardinality === 'many'
           ? { type: 'array', items: identifier }
           : { anyOf: [identifier, { type: 'null' }] }),
-        description: `Not rendered here. Read it with the \`${linkageTool}\` tool.`,
+        description: `Not rendered here. Read it with the \`${readTool}\` tool.`,
       }
       continue
     }
@@ -564,8 +547,8 @@ export interface OutputContext {
   operation: OperationObject
   /** The include paths the tool may ask for, already capped at the model's include depth. */
   includes: readonly string[]
-  /** The linkage tool reading each relation that has one, keyed `<type>.<relation>`. */
-  linkageTools?: ReadonlyMap<string, string>
+  /** The tool reading each relation its resource never renders, keyed `<type>.<relation>`. */
+  readTools?: ReadonlyMap<string, string>
   /** The success statuses whose document meta the output reads. Absent means every one. */
   statuses?: (status: string) => boolean
 }
@@ -706,7 +689,7 @@ export function collectionOutput(ctx: OutputContext, types: readonly string[]): 
     required: withRequiredMeta(ctx, ['data', 'links']),
     $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable, {
       included: includedRelations(ctx.descriptor, types, ctx.includes),
-      linkageTools: ctx.linkageTools ?? new Map(),
+      readTools: ctx.readTools ?? new Map(),
     }),
   }
 }
@@ -736,7 +719,7 @@ export function resourceOutput(
     required: withRequiredMeta(ctx, ['data']),
     $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable, {
       included: includedRelations(ctx.descriptor, types, ctx.includes),
-      linkageTools: ctx.linkageTools ?? new Map(),
+      readTools: ctx.readTools ?? new Map(),
     }),
   }
 }
@@ -936,7 +919,7 @@ function acceptedOutput(ctx: OutputContext, accepted: AcceptedDescriptor): Objec
     ...(required.length > 0 ? { required } : {}),
     $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, new Set([accepted.jobType]), {
       included: new Set(),
-      linkageTools: ctx.linkageTools ?? new Map(),
+      readTools: ctx.readTools ?? new Map(),
     }),
   }
 }

@@ -315,42 +315,88 @@ describe('the linkage read of a relation with no related endpoint', () => {
 })
 
 describe('a relation its resource never renders', () => {
-  const defsOf = (built: typeof model, name: string) =>
-    (built.tools.find((entry) => entry.tool.name === name)!.tool.outputSchema as JsonSchema)[
-      '$defs'
-    ] as Record<string, JsonSchema>
-  const relationOf = (built: typeof model, name: string, type: string, rel: string) =>
-    (defsOf(built, name)[type]!['properties'] as Record<string, JsonSchema>)[rel]!
+  const OPTIONS = '/targets/{id}/relationships/options'
+  const REACHABLE = '/targets/{id}/relationships/reachableOptions'
+  const REACHABLE_RELATED = '/targets/{id}/reachableOptions'
+  const USUAL = /^The related agencies or advertisers or publishers resources: type and id\./
 
-  it('points a parent read to the linkage tool that reads it', () => {
-    for (const name of ['targets_get', 'targets_list', 'targets_create', 'targets_update']) {
-      const options = relationOf(model, name, 'targets', 'options')
-      expect(options['description'], name).toBe(
+  /** The fixture with `x-mcp` set on the GET of each path given. */
+  const marked = (marks: Record<string, unknown>) => {
+    const copy = structuredClone(doc)
+    for (const [path, value] of Object.entries(marks)) {
+      copy.paths![path]!.get!['x-mcp'] = value
+    }
+    return modelOf(copy).model
+  }
+  const relationOf = (built: typeof model, tool: string, rel: string) => {
+    const defs = (
+      built.tools.find((entry) => entry.tool.name === tool)!.tool.outputSchema as JsonSchema
+    )['$defs'] as Record<string, JsonSchema>
+    return (defs['targets']!['properties'] as Record<string, JsonSchema>)[rel]!
+  }
+  const names = (built: typeof model) => built.tools.map((entry) => entry.tool.name)
+
+  it('gets no pointer from a document that does not mark it', () => {
+    expect(relationOf(model, 'targets_get', 'options')['description']).toMatch(USUAL)
+  })
+
+  it('points a parent read to the linkage tool, where the relationship read is marked', () => {
+    const built = marked({ [OPTIONS]: { parentLinkage: false } })
+    for (const tool of ['targets_get', 'targets_list', 'targets_create', 'targets_update']) {
+      const options = relationOf(built, tool, 'options')
+      expect(options['description'], tool).toBe(
         'Not rendered here. Read it with the `targets_options_linkage` tool.',
       )
-      expect(options['type'], name).toBe('array')
+      expect(options['type'], tool).toBe('array')
     }
+    expect(names(built)).toContain('targets_options_linkage')
+    expect(relationOf(built, 'targets_get', 'reachableOptions')['description']).toMatch(USUAL)
   })
 
-  it('leaves a never-rendered relation with a related endpoint as it was', () => {
-    expect(relationOf(model, 'targets_get', 'targets', 'reachableOptions')['description']).toBe(
-      'The related agencies or advertisers or publishers resources: type and id. It may be absent.',
+  it('names the tool x-mcp renames, and points nowhere when x-mcp hides it', () => {
+    const renamed = marked({ [OPTIONS]: { parentLinkage: false, name: 'target_options' } })
+    expect(relationOf(renamed, 'targets_get', 'options')['description']).toBe(
+      'Not rendered here. Read it with the `target_options` tool.',
     )
+    expect(
+      relationOf(marked({ [OPTIONS]: false }), 'targets_get', 'options')['description'],
+    ).toMatch(USUAL)
   })
 
-  it('names the tool x-mcp renames, and points nowhere when x-mcp leaves it out', () => {
-    const withMcp = (value: unknown) => {
-      const copy = structuredClone(doc)
-      copy.paths!['/targets/{id}/relationships/options']!.get!['x-mcp'] = value
-      return modelOf(copy).model
+  it('gives no pointer where the author sets parentLinkage true', () => {
+    const built = marked({ [OPTIONS]: { parentLinkage: true } })
+    expect(relationOf(built, 'targets_get', 'options')['description']).toMatch(USUAL)
+    expect(names(built)).toContain('targets_options_linkage')
+  })
+
+  it('points to the related list tool of a relation with a related endpoint', () => {
+    for (const marks of [
+      { [REACHABLE_RELATED]: { parentLinkage: false } },
+      { [REACHABLE]: { parentLinkage: false } },
+    ]) {
+      const built = marked(marks)
+      expect(relationOf(built, 'targets_get', 'reachableOptions')['description']).toBe(
+        'Not rendered here. Read it with the `targets_reachableOptions_list` tool.',
+      )
+      expect(names(built)).not.toContain('targets_reachableOptions_linkage')
     }
-    expect(
-      relationOf(withMcp({ name: 'target_options' }), 'targets_get', 'targets', 'options')[
-        'description'
-      ],
-    ).toBe('Not rendered here. Read it with the `target_options` tool.')
-    expect(relationOf(withMcp(false), 'targets_get', 'targets', 'options')['description']).toBe(
-      'The related agencies or advertisers or publishers resources: type and id. It may be absent.',
+    const renamed = marked({
+      [REACHABLE]: { parentLinkage: false },
+      [REACHABLE_RELATED]: { name: 'target_reach' },
+    })
+    expect(relationOf(renamed, 'targets_get', 'reachableOptions')['description']).toBe(
+      'Not rendered here. Read it with the `target_reach` tool.',
+    )
+    const hidden = marked({ [REACHABLE]: { parentLinkage: false }, [REACHABLE_RELATED]: false })
+    expect(relationOf(hidden, 'targets_get', 'reachableOptions')['description']).toMatch(USUAL)
+  })
+
+  it('still ignores the rest of x-mcp on a relationship read that is not a tool', () => {
+    const built = marked({ [REACHABLE]: { parentLinkage: false, name: 42, title: 'ignored' } })
+    expect(names(built)).not.toContain('targets_reachableOptions_linkage')
+    expect(built.skipped).toEqual([])
+    expect(relationOf(built, 'targets_get', 'reachableOptions')['description']).toBe(
+      'Not rendered here. Read it with the `targets_reachableOptions_list` tool.',
     )
   })
 })

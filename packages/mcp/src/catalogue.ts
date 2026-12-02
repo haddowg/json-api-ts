@@ -9,7 +9,7 @@ import {
   updateInput,
   type ToolInput,
 } from './inputs'
-import { type McpToolOverrides, readMcpExtension } from './extension'
+import { MCP_EXTENSION, type McpToolOverrides, readMcpExtension } from './extension'
 import {
   checkToolNames,
   parseLinkageOperationId,
@@ -19,6 +19,7 @@ import {
 } from './names'
 import {
   HTTP_METHODS,
+  isObject,
   type JsonSchema,
   type OpenApiDocument,
   operationParameters,
@@ -201,7 +202,7 @@ export function buildCatalogue(
   const schemas = resourceSchemas(doc)
   const resourceLinks = resourceLinkNames(doc, descriptor, schemas)
   const relatedReads = relatedReadIds(doc)
-  const linkageTools = linkageToolNames(doc, descriptor, relatedReads)
+  const readTools = unrenderedRelationTools(doc, descriptor)
 
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     for (const method of HTTP_METHODS) {
@@ -249,7 +250,7 @@ export function buildCatalogue(
         schemas,
         operation,
         includes: capIncludePaths(includePaths(doc, operation), includeDepth),
-        linkageTools,
+        readTools,
       }
       if (parsed.kind === 'update' && resource.singleton === true) {
         // The update tool reads the singleton first for the id its body needs.
@@ -303,32 +304,60 @@ function linkageRead(
 }
 
 /**
- * The name of each linkage tool the catalogue builds, keyed `<type>.<relation>`, so a resource's
- * output can point a relation it never renders to the tool that reads it. An `x-mcp` name wins,
- * and an operation `x-mcp` leaves out has none.
+ * The `parentLinkage` an operation's `x-mcp` object declares, read without checking the rest of
+ * the object, since a relationship endpoint that isn't a tool keeps its `x-mcp` unread.
  */
-function linkageToolNames(
+function parentLinkage(operation: OperationObject | undefined): boolean | undefined {
+  const raw = operation?.[MCP_EXTENSION]
+  const value = isObject(raw) ? raw['parentLinkage'] : undefined
+  return typeof value === 'boolean' ? value : undefined
+}
+
+/**
+ * The tool a parent read points each relation it never renders to, keyed `<type>.<relation>`:
+ * the relation's related read where it has one, else its linkage read, under the name the
+ * catalogue gives it. The server marks such a relation with `x-mcp` `parentLinkage: false` on its
+ * relationship or related read; a `true` there, a hidden tool or no mark at all gives no pointer.
+ */
+function unrenderedRelationTools(
   doc: OpenApiDocument,
   descriptor: ApiDescriptor,
-  relatedReads: ReadonlySet<string>,
 ): Map<string, string> {
-  const out = new Map<string, string>()
+  const reads = new Map<string, { related?: OperationObject; linkage?: OperationObject }>()
   for (const item of Object.values(doc.paths ?? {})) {
     const operation = item.get
     const operationId = operation?.operationId
-    const parsed =
-      typeof operationId === 'string' ? linkageRead(operationId, relatedReads) : undefined
+    if (operation === undefined || typeof operationId !== 'string') {
+      continue
+    }
+    const related = parseOperationId(operationId)
+    const parsed = related?.kind === 'related' ? related : parseLinkageOperationId(operationId)
     if (
-      operation === undefined ||
       parsed === undefined ||
       descriptor[parsed.type]?.relations[parsed.relation!] === undefined
     ) {
       continue
     }
-    const overrides = readMcpExtension(operation, operationId!)
-    if (overrides !== false) {
-      out.set(`${parsed.type}.${parsed.relation!}`, overrides.name ?? toolName(parsed, descriptor))
+    const key = `${parsed.type}.${parsed.relation!}`
+    const entry = reads.get(key) ?? {}
+    entry[parsed.kind === 'related' ? 'related' : 'linkage'] = operation
+    reads.set(key, entry)
+  }
+  const out = new Map<string, string>()
+  for (const [key, { related, linkage }] of reads) {
+    const marks = [parentLinkage(related), parentLinkage(linkage)]
+    if (!marks.includes(false) || marks.includes(true)) {
+      continue
     }
+    const read = related ?? linkage!
+    const operationId = read.operationId!
+    const overrides = readMcpExtension(read, operationId)
+    if (overrides === false) {
+      continue
+    }
+    const parsed =
+      related === undefined ? parseLinkageOperationId(operationId)! : parseOperationId(operationId)!
+    out.set(key, overrides.name ?? toolName(parsed, descriptor))
   }
   return out
 }
