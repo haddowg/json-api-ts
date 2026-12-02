@@ -5,33 +5,7 @@ import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
 import { documentPath, modelOf } from './test-fixtures'
 
-/**
- * Core's contract witness from the pull request that adds `required: ["data"]` to a to-many that
- * always renders its linkage, built by applying the codegen fixture's recorded changes to the
- * pinned witness. Read the pinned witness instead once a core release carries it.
- */
-function renderedLinkageWitness(): OpenApiDocument {
-  const doc = JSON.parse(readFileSync(documentPath('contract-witness'), 'utf8')) as Record<
-    string,
-    unknown
-  >
-  const changes = JSON.parse(
-    readFileSync(
-      new URL('../../codegen/test/fixtures/contract-witness-50.graft.json', import.meta.url),
-      'utf8',
-    ),
-  ) as { path: string[]; value: unknown }[]
-  for (const { path, value } of changes) {
-    let node = doc
-    for (const key of path.slice(0, -1)) {
-      node = node[key] as Record<string, unknown>
-    }
-    node[path.at(-1)!] = value
-  }
-  return doc as OpenApiDocument
-}
-
-const doc = renderedLinkageWitness()
+const doc = JSON.parse(readFileSync(documentPath('contract-witness'), 'utf8')) as OpenApiDocument
 const { model } = modelOf(doc)
 
 /** The schema an output gives a member of the articles it answers with. */

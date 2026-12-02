@@ -31,8 +31,8 @@ describe('generator contract 33 (error documents named for the operation)', () =
   const mcp = createJsonApiMcp(modelOf(document, descriptor))
 
   it('reads the witness', () => {
-    expect(document.info?.['x-generator']?.contract).toBe(49)
-    expect(mcp.contract).toBe(49)
+    expect(document.info?.['x-generator']?.contract).toBe(50)
+    expect(mcp.contract).toBe(50)
   })
 
   it('builds the same tools without the error documents', () => {
