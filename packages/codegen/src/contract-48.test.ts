@@ -119,7 +119,7 @@ function pivotOptional(doc: OpenApiDocument): OpenApiDocument {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 49 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 50 })
     expect(baseline.info!['x-generator']).toEqual({ contract: 48 })
     expect(narrowing(witness, 'ArticlesSponsorsRelationship')).toEqual({
       type: 'object',
