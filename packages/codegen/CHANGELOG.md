@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.31.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.30.0...json-api-codegen-v2.31.0) (2026-12-02)
+
+
+### Features
+
+* **codegen:** read generator contract 50 and to-manys that always render data ([05fb10c](https://github.com/haddowg/json-api-ts/commit/05fb10c255783194bc35c148627f3a5a64c4aaea))
+
+
+### Bug Fixes
+
+* **codegen:** record a write pivot that takes no member ([f791e5a](https://github.com/haddowg/json-api-ts/commit/f791e5a34cf015ed5652dc87e8ec2ff25c90dfe8))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.33.1
+
 ## [2.30.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.29.0...json-api-codegen-v2.30.0) (2026-12-01)
 
 
