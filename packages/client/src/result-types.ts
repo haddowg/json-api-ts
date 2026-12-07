@@ -45,7 +45,14 @@ import type {
   RelationView,
   ResourceLinks,
 } from './materialise'
-import type { ExactPageParams, Page, PageOf, PageParams } from './pagination'
+import type {
+  ExactPageParams,
+  Page,
+  PageOf,
+  PageParams,
+  PartitionPageMeta,
+  Partitions,
+} from './pagination'
 import type { LocalIdentifier, ResourceIdentifier } from './types'
 
 /**
@@ -1096,10 +1103,37 @@ export type ListPageParams<D extends ApiDescriptor, T extends TypeName<D>> = Pag
  * return narrowing), a `withCount` constrained to the type's count tokens (`Cnt` drives `$count`
  * narrowing), a `page` typed by the collection's paginator (`Pg` drives the `$page` type), a
  * `relatedQuery` keyed by relation name, plus the loose JSON:API query families. `Inc`/`F`/`Cnt`
- * are inferred (as `const`) at the call site. Used for the COLLECTION read (`list`); the
- * single-resource read (`get`) uses {@link SingleReadQuery}.
+ * are inferred (as `const`) at the call site. A `page` naming a `partition` requires that list
+ * filter in `filter`. Used for the COLLECTION read (`list`); the single-resource read (`get`) uses
+ * {@link SingleReadQuery}.
  */
-export interface TypedReadQuery<
+export type TypedReadQuery<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  Inc extends readonly IncludePath<D, T>[],
+  F extends FieldsMap<D> = FieldsMap<D>,
+  Pg extends ListPageParams<D, T> | undefined = ListPageParams<D, T> | undefined,
+  Cnt extends readonly CountToken<D, T>[] = readonly CountToken<D, T>[],
+> = ReadQueryMembers<D, T, Inc, F, Pg, Cnt> & PartitionFilter<Pg>
+
+/** The partition key a `page` argument names, or `never`. */
+type PartitionKeyIn<Pg> = Pg extends { readonly partition: infer K extends string } ? K : never
+
+/** A `filter` that must send the list filter a `page` argument partitions by. */
+type PartitionFilter<Pg> = [PartitionKeyIn<Pg>] extends [never]
+  ? unknown
+  : { filter: { readonly [K in PartitionKeyIn<Pg>]-?: NonNullable<unknown> } }
+
+/**
+ * A collection read's `$partitions`, when its `page` argument `Pg` names a `partition`: each
+ * value's ids, members and page meta. `C` as it is otherwise.
+ */
+export type WithPartitions<C, Member, P, Pg> = [PartitionKeyIn<Pg>] extends [never]
+  ? C
+  : C & { readonly $partitions: Partitions<Member, PartitionPageMeta<P>> }
+
+/** The members of {@link TypedReadQuery}. */
+interface ReadQueryMembers<
   D extends ApiDescriptor,
   T extends TypeName<D>,
   Inc extends readonly IncludePath<D, T>[],
@@ -3106,10 +3140,15 @@ export interface TypeAccessor<
   >(
     query?: TypedReadQuery<D, T, Inc, F, Pg, Cnt>,
   ): Promise<
-    Collection<
+    WithPartitions<
+      Collection<
+        ReadResult<D, A, T, Inc, F, Cnt[number]>,
+        PageOf<D[T]['paginator'], Pg>,
+        CollectionMeta<D, T>
+      >,
       ReadResult<D, A, T, Inc, F, Cnt[number]>,
       PageOf<D[T]['paginator'], Pg>,
-      CollectionMeta<D, T>
+      Pg
     >
   >
   get<

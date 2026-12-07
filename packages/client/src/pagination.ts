@@ -120,9 +120,30 @@ type StrategyOf<P> = P extends PaginatorKind
 /** Cursors are opaque strings; every other role is a count. */
 type RoleValue<R> = R extends 'after' | 'before' ? string : number
 
-/** The page members one strategy accepts, keyed by their wire names. */
+/** The list filters a strategy `S` may partition its page by, or `never`. */
+type PartitionKeyOf<S> = S extends { partitions: readonly (infer K)[] } ? K & string : never
+
+type RoleParams<K> = {
+  -readonly [R in keyof K as K[R] extends string ? K[R] : never]?: RoleValue<R>
+}
+
+/** The role members beside `partition`: a cursor marks a position in one partition, so none. */
+type PartitionedRoleParams<K> = {
+  -readonly [R in keyof K as K[R] extends string ? K[R] : never]?: R extends 'after' | 'before'
+    ? never
+    : RoleValue<R>
+}
+
+/**
+ * The page members one strategy accepts, keyed by their wire names. A strategy that partitions
+ * also takes `partition`, one of its partition keys, which no cursor may accompany.
+ */
 type StrategyParams<S> = S extends { keys: infer K }
-  ? { -readonly [R in keyof K as K[R] extends string ? K[R] : never]?: RoleValue<R> }
+  ? [PartitionKeyOf<S>] extends [never]
+    ? RoleParams<K>
+    :
+        | (RoleParams<K> & { partition?: undefined })
+        | (PartitionedRoleParams<K> & { partition: PartitionKeyOf<S> })
   : never
 
 /** True when `P` is the loose `PaginatorDescriptor` union rather than a generated literal. */
@@ -205,6 +226,26 @@ export type PageOf<P, Q = undefined> =
       : P extends 'none'
         ? TypedPage<'none', Record<never, never>>
         : StrategyPage<StrategyOf<P>>
+
+/** One value's page of a partitioned read, under `$partitions[value]`. */
+export interface Partition<T, M = Record<string, unknown>> {
+  /** The ids of the value's members, in the partition's order. Empty for a value with none. */
+  readonly ids: readonly string[]
+  /** The members those ids name, taken from the read's `data`, in the same order. */
+  readonly members: readonly T[]
+  /** The partition's page meta: the `meta.page` the plain read filtered to the value carries. */
+  readonly page: M
+}
+
+/** A partitioned read's partitions, keyed by filter value, one per value the read sent. */
+export type Partitions<T, M = Record<string, unknown>> = Readonly<Record<string, Partition<T, M>>>
+
+/** The page meta each partition of a read carries, given the `$page` type `P` the read has. */
+export type PartitionPageMeta<P> = P extends { kind: infer K extends PaginatorKind }
+  ? PaginatorKind extends K
+    ? Record<string, unknown>
+    : PageMeta<K>
+  : Record<string, unknown>
 
 /**
  * The `page` argument that reads another page from the strategy that answered `P` (a `$page`):

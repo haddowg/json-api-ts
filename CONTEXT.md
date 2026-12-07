@@ -114,6 +114,12 @@ _Avoid_: pagination kind
 **Menu**:
 A paginator offering several strategies, one picked per request by `kind` in `page`.
 
+**Partitioned page**:
+A collection read that answers one page per value of a list filter, named by `partition` in
+`page`. Its members appear once each, and `$partitions` maps each value to its ids, members and
+page meta.
+_Avoid_: grouped page, per-value page
+
 **Relationship count**:
 A relationship's `meta.total` from a `withCount` read, read as `$count(name)` on the resource.
 _Avoid_: relation total, count meta

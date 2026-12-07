@@ -1,0 +1,1840 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 51
+  },
+  {
+    "path": ["paths", "/articles", "get"],
+    "value": {
+      "tags": ["Articles"],
+      "summary": "List articles",
+      "description": "List every article the caller may read.",
+      "operationId": "fetchCollection.articles",
+      "parameters": [
+        {
+          "name": "filter[status]",
+          "in": "query",
+          "description": "Filter by status.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "published"
+        },
+        {
+          "name": "filter[wordCount]",
+          "in": "query",
+          "description": "Filter the collection by `wordCount`.",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "filter[priorities]",
+          "in": "query",
+          "description": "Filter the collection by `priorities`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Priority"
+                }
+              ]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "filter[archived]",
+          "in": "query",
+          "description": "Filter the collection by `archived`. Applied when present; value ignored.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "true"
+        },
+        {
+          "name": "filter[rating]",
+          "in": "query",
+          "description": "Matches values within the given inclusive numeric range.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          },
+          "style": "deepObject",
+          "explode": true,
+          "example": {
+            "min": 1,
+            "max": 5
+          }
+        },
+        {
+          "name": "filter[publishedAt]",
+          "in": "query",
+          "description": "Matches values within the given inclusive date-time range.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "max": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "style": "deepObject",
+          "explode": true
+        },
+        {
+          "name": "filter[labels]",
+          "in": "query",
+          "description": "Filter the collection by `labels`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "filter[search]",
+          "in": "query",
+          "description": "Search title or summary.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "filter[urgent]",
+          "in": "query",
+          "description": "Filter the collection by `urgent`. Applied when present; value ignored.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "true"
+        },
+        {
+          "name": "filter[featured]",
+          "in": "query",
+          "description": "Filter the collection by `featured`.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "filter[releasedOn]",
+          "in": "query",
+          "description": "Filter the collection by `releasedOn`.",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "filter[publishedOn]",
+          "in": "query",
+          "description": "Filter the collection by `publishedOn`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "filter[keywords]",
+          "in": "query",
+          "description": "Filter the collection by `keywords`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": false,
+          "example": ["php", "json"]
+        },
+        {
+          "name": "filter[author.name]",
+          "in": "query",
+          "description": "Filter the collection by `author.name`.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "filter[unpublished]",
+          "in": "query",
+          "description": "Articles not yet published. Applied when present; value ignored.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "true"
+        },
+        {
+          "name": "filter[tagged]",
+          "in": "query",
+          "description": "Filter the collection by `tagged`. Applied when present; value ignored.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "true"
+        },
+        {
+          "name": "filter[language]",
+          "in": "query",
+          "description": "Filter the collection by `language`.",
+          "schema": {
+            "type": "string",
+            "default": "en"
+          },
+          "example": "fr"
+        },
+        {
+          "name": "filter[state]",
+          "in": "query",
+          "description": "Filter the collection by `state`.",
+          "deprecated": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "filter[categories]",
+          "in": "query",
+          "description": "Filter the collection by `categories`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": false,
+          "example": ["news", "tech"]
+        },
+        {
+          "name": "filter[categories][]",
+          "in": "query",
+          "description": "Filter the collection by `categories`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": true,
+          "example": ["news", "tech"],
+          "x-filter-list": {
+            "key": "categories",
+            "delimited": true
+          }
+        },
+        {
+          "name": "filter[columns][]",
+          "in": "query",
+          "description": "Filter the collection by `columns`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": true,
+          "x-filter-list": {
+            "key": "columns",
+            "delimited": false
+          }
+        },
+        {
+          "name": "filter[excludedRegions]",
+          "in": "query",
+          "description": "Filter the collection by `excludedRegions`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "pipeDelimited",
+          "explode": false,
+          "example": ["eu", "us"]
+        },
+        {
+          "name": "filter[excludedRegions][]",
+          "in": "query",
+          "description": "Filter the collection by `excludedRegions`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": true,
+          "example": ["eu", "us"],
+          "x-filter-list": {
+            "key": "excludedRegions",
+            "delimited": true
+          }
+        },
+        {
+          "name": "filter",
+          "in": "query",
+          "description": "Filter the collection by keys a filter family answers: `filter[<prefix>.<suffix>]`, the suffix naming the value to filter on. A family that takes a list accepts `filter[<prefix>.<suffix>][]` once per member, and a comma-separated string unless its `x-filter-families` entry says `delimited: false`.\n\n- `filter[value.<suffix>]`: Matches a custom field value.",
+          "schema": {
+            "type": "object",
+            "patternProperties": {
+              "^value\\.(?:.+)$": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              "^exact\\.(?:[a-z][a-z_]*)$": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "^meta\\.(?:.+)$": {
+                "type": "string"
+              },
+              "^legacy\\.(?:.+)$": {
+                "type": "string"
+              }
+            },
+            "x-filter-families": [
+              {
+                "prefix": "value",
+                "suffixPattern": ".+",
+                "list": true,
+                "delimited": true,
+                "description": "Matches a custom field value.",
+                "example": {
+                  "value.cap": ["10", "20"]
+                }
+              },
+              {
+                "prefix": "exact",
+                "suffixPattern": "[a-z][a-z_]*",
+                "list": true,
+                "delimited": false
+              },
+              {
+                "prefix": "meta",
+                "suffixPattern": ".+",
+                "list": false
+              },
+              {
+                "prefix": "legacy",
+                "suffixPattern": ".+",
+                "list": false,
+                "deprecated": true
+              }
+            ]
+          },
+          "style": "deepObject",
+          "explode": true,
+          "example": {
+            "value.cap": ["10", "20"]
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "description": "A comma-separated list of sort fields. Prefix a field with `-` for descending order.\n\n| Sort | Description |\n| --- | --- |\n| `title` | Alphabetical by title. |\n| `wordCount` |  |\n| `length` |  |\n| `legacy.<suffix>` |  |\n| `meta.<suffix>` |  |\n| `custom.fields.<suffix>` | By a custom field value. |",
+          "schema": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["title", "-title", "wordCount", "-wordCount", "length", "-length"]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?legacy\\.(?:[^,]+)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?meta\\.(?:[a-z][a-z_]*)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^-?custom\\.fields\\.(?:[^,]+)$"
+                }
+              ]
+            },
+            "x-sort-families": [
+              {
+                "prefix": "legacy",
+                "suffixPattern": "[^,]+",
+                "deprecated": true
+              },
+              {
+                "prefix": "meta",
+                "suffixPattern": "[a-z][a-z_]*"
+              },
+              {
+                "prefix": "custom.fields",
+                "suffixPattern": "[^,]+",
+                "description": "By a custom field value."
+              }
+            ],
+            "x-deprecated-sorts": ["length"],
+            "x-sort-descriptions": {
+              "title": "Alphabetical by title."
+            }
+          },
+          "style": "form",
+          "explode": false,
+          "example": ["-wordCount"]
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "description": "A comma-separated list of relationship paths to include in a compound document.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["author", "tags", "author.company"]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "fields[articles]",
+          "in": "query",
+          "description": "A comma-separated list of `articles` fields to return (sparse fieldsets). Select single keys of `scores`, `totals`, `location` or `hero` as `<attribute>.<key>` under the [Nested Fieldsets profile](https://haddowg.github.io/json-api/profiles/nested-fieldsets/); listing the attribute itself selects all of it. Select keys of every item of `lines` or `sections` as `<attribute>.*.<key>`; the list keeps its length and order. A key of a nested object is selected as `<attribute>.<key>.<key>`, and listing the key itself selects all of it.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "title",
+                    "slug",
+                    "status",
+                    "priority",
+                    "reviewStatus",
+                    "reference",
+                    "stage",
+                    "weight",
+                    "code",
+                    "edition",
+                    "wordCount",
+                    "rating",
+                    "featured",
+                    "releasedOn",
+                    "publishedAt",
+                    "syncedAt",
+                    "archivedAt",
+                    "embargoLifts",
+                    "editorEmail",
+                    "canonicalUrl",
+                    "excerpt",
+                    "revision",
+                    "reviewNote",
+                    "originIp",
+                    "keywords",
+                    "priorities",
+                    "analytics",
+                    "address",
+                    "block",
+                    "shape",
+                    "contact",
+                    "createdAt",
+                    "legacyRef",
+                    "commentCount",
+                    "authorName",
+                    "score",
+                    "sources",
+                    "steps",
+                    "subtitle",
+                    "labels",
+                    "rows",
+                    "metrics",
+                    "scores",
+                    "totals",
+                    "location",
+                    "lines",
+                    "sections",
+                    "hero",
+                    "value",
+                    "threshold",
+                    "level",
+                    "amount",
+                    "reading",
+                    "defaultValue",
+                    "fallbackValue",
+                    "reviewedBy",
+                    "approvedBy",
+                    "aliases",
+                    "formerAliases",
+                    "placement",
+                    "author",
+                    "tags",
+                    "publisher",
+                    "cover",
+                    "locked",
+                    "attachments",
+                    "editor",
+                    "sponsors",
+                    "subject",
+                    "gallery",
+                    "formerAuthor",
+                    "contributors",
+                    "coAuthors",
+                    "mentions",
+                    "citations"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^scores\\.(?:[a-z][a-z0-9_]*)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^totals\\.[^.,*]+$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^location\\.(?:[a-z]+)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^location\\.geo\\.(?:lat|lng)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^lines\\.\\*$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^lines\\.\\*\\.(?:sku|quantity|price)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^lines\\.\\*\\.price\\.(?:amount|currency)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sections\\.\\*$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sections\\.\\*\\.(?:text|level)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sections\\.\\*\\.(?:src|size)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^sections\\.\\*\\.size\\.(?:width|height)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^hero\\.(?:src|alt)$"
+                }
+              ]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "fields[people]",
+          "in": "query",
+          "description": "A comma-separated list of `people` fields to return (sparse fieldsets).",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["name", "role", "company"]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "fields[tags]",
+          "in": "query",
+          "description": "A comma-separated list of `tags` fields to return (sparse fieldsets).",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["label", "articles"]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "description": "Pagination parameters, e.g. `page[number]=2&page[size]=10`.",
+          "schema": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "description": "The page number to retrieve.",
+                    "default": 1,
+                    "minimum": 1
+                  },
+                  "size": {
+                    "type": "integer",
+                    "description": "The number of resources per page.",
+                    "default": 15,
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "partition": {
+                    "type": "string",
+                    "description": "Returns one page per value of the list filter this key names, which the request must send.",
+                    "enum": ["categories"]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Selects the pagination strategy.",
+                    "const": "page"
+                  }
+                },
+                "additionalProperties": false,
+                "x-paginator": {
+                  "strategy": "page",
+                  "keys": {
+                    "number": "number",
+                    "size": "size"
+                  },
+                  "partitions": ["categories"]
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "after": {
+                    "type": "string",
+                    "description": "An opaque cursor; returns the page immediately AFTER this position."
+                  },
+                  "before": {
+                    "type": "string",
+                    "description": "An opaque cursor; returns the page immediately BEFORE this position."
+                  },
+                  "size": {
+                    "type": "integer",
+                    "description": "The number of resources per page.",
+                    "default": 15,
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "partition": {
+                    "type": "string",
+                    "description": "Returns one page per value of the list filter this key names, which the request must send.",
+                    "enum": ["categories"]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Selects the pagination strategy.",
+                    "const": "cursor"
+                  }
+                },
+                "additionalProperties": false,
+                "x-paginator": {
+                  "strategy": "cursor",
+                  "keys": {
+                    "after": "after",
+                    "before": "before",
+                    "size": "size"
+                  },
+                  "partitions": ["categories"]
+                }
+              }
+            ],
+            "discriminator": {
+              "propertyName": "kind"
+            },
+            "x-paginator": {
+              "strategy": "multi",
+              "default": "page"
+            }
+          },
+          "style": "deepObject",
+          "explode": true
+        },
+        {
+          "name": "withCount",
+          "in": "query",
+          "description": "A comma-separated list of count tokens (the Countable profile), recognised only when the Countable profile is negotiated. Request `withCount=_self_` to receive the collection total in the top-level `meta.total` (also in `meta.page.total` when the collection is paginated). Request a relation name, e.g. `withCount=tags`, to receive that relation's total on each resource in `relationships.tags.meta.total`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["_self_", "tags", "sponsors"]
+            }
+          },
+          "style": "form",
+          "explode": false,
+          "x-profile": "https://haddowg.github.io/json-api/profiles/countable/"
+        },
+        {
+          "$ref": "#/components/parameters/ArticlesRelatedQuery"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "A collection of articles.",
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ArticlesCollection"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ArticlesPartitionedCollection"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlesFetchCollection400"
+              },
+              "examples": {
+                "QUERY_PARAM_MALFORMED": {
+                  "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                },
+                "FIELDSET_MEMBER_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                },
+                "QUERY_PARAM_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                },
+                "CURSOR_MALFORMED": {
+                  "$ref": "#/components/examples/CURSOR_MALFORMED"
+                },
+                "CURSOR_STALE": {
+                  "$ref": "#/components/examples/CURSOR_STALE"
+                },
+                "FILTERING_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                },
+                "FILTER_VALUE_INVALID": {
+                  "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                },
+                "INCLUSION_DEPTH_EXCEEDED": {
+                  "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                },
+                "INCLUSION_NOT_ALLOWED": {
+                  "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                },
+                "INCLUSION_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                },
+                "PAGE_PARTITION_CURSOR_UNSUPPORTED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_CURSOR_UNSUPPORTED"
+                },
+                "PAGE_PARTITION_FILTER_MISSING": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_FILTER_MISSING"
+                },
+                "PAGE_PARTITION_LIMIT_EXCEEDED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_LIMIT_EXCEEDED"
+                },
+                "PAGE_PARTITION_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_UNRECOGNIZED"
+                },
+                "PAGINATION_KIND_UNKNOWN": {
+                  "$ref": "#/components/examples/PAGINATION_KIND_UNKNOWN"
+                },
+                "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                  "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                },
+                "SORTING_UNSUPPORTED": {
+                  "$ref": "#/components/examples/SORTING_UNSUPPORTED"
+                },
+                "SORTING_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/SORTING_UNRECOGNIZED"
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "description": "Forbidden — the request is not authorised.",
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlesFetchCollection403"
+              },
+              "examples": {
+                "INSUFFICIENT_SCOPE": {
+                  "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                }
+              }
+            }
+          }
+        },
+        "406": {
+          "$ref": "#/components/responses/NotAcceptable"
+        },
+        "500": {
+          "$ref": "#/components/responses/InternalServerError"
+        }
+      },
+      "security": [
+        {
+          "oauth2": ["articles:read"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["paths", "/tags", "get"],
+    "value": {
+      "tags": ["Tags"],
+      "summary": "List tags",
+      "description": "Returns a paginated collection of tags.\n\nThis operation may stop responding on or after 2027-06-30, its sunset date.",
+      "operationId": "fetchCollection.tags",
+      "parameters": [
+        {
+          "name": "filter[color]",
+          "in": "query",
+          "description": "Filter the collection by `color`.",
+          "schema": {
+            "type": "string",
+            "default": "blue"
+          }
+        },
+        {
+          "name": "filter[label]",
+          "in": "query",
+          "description": "Filter the collection by `label`.",
+          "schema": {
+            "type": "array",
+            "default": ["php", "json"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "filter[label][]",
+          "in": "query",
+          "description": "Filter the collection by `label`.",
+          "schema": {
+            "type": "array",
+            "default": ["php", "json"],
+            "items": {
+              "type": "string"
+            }
+          },
+          "style": "form",
+          "explode": true,
+          "x-filter-list": {
+            "key": "label",
+            "delimited": true
+          }
+        },
+        {
+          "name": "filter[excludeId]",
+          "in": "query",
+          "description": "Filter the collection by `excludeId`.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "filter[articleReleasedOn]",
+          "in": "query",
+          "description": "Filter the collection by `articleReleasedOn`, on the related `articles`.",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "filter[articlesPublishedAt]",
+          "in": "query",
+          "description": "Filter the collection by `articlesPublishedAt`, on the related `articles`.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "description": "A comma-separated list of sort fields. Prefix a field with `-` for descending order.",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["id", "-id"]
+            }
+          },
+          "style": "form",
+          "explode": false,
+          "example": ["-id"]
+        },
+        {
+          "name": "fields[tags]",
+          "in": "query",
+          "description": "A comma-separated list of `tags` fields to return (sparse fieldsets).",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["label", "articles"]
+            }
+          },
+          "style": "form",
+          "explode": false
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "description": "Pagination parameters, e.g. `page[number]=2&page[size]=10`.",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "after": {
+                "type": "string",
+                "description": "An opaque cursor; returns the page immediately AFTER this position."
+              },
+              "before": {
+                "type": "string",
+                "description": "An opaque cursor; returns the page immediately BEFORE this position."
+              },
+              "size": {
+                "type": "integer",
+                "description": "The number of resources per page.",
+                "default": 15,
+                "minimum": 1,
+                "maximum": 100
+              },
+              "partition": {
+                "type": "string",
+                "description": "Returns one page per value of the list filter this key names, which the request must send.",
+                "enum": ["label"]
+              }
+            },
+            "x-paginator": {
+              "strategy": "cursor",
+              "keys": {
+                "after": "after",
+                "before": "before",
+                "size": "size"
+              },
+              "partitions": ["label"]
+            }
+          },
+          "style": "deepObject",
+          "explode": true
+        },
+        {
+          "$ref": "#/components/parameters/TagsRelatedQuery"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "A collection of tags.",
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TagsCollection"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TagsPartitionedCollection"
+                  }
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "type": "tags",
+                    "id": "tag-1",
+                    "links": {
+                      "self": {
+                        "href": "https://api.example.com/tags/tag-1",
+                        "describedby": "/docs/openapi.json#/paths/~1tags~1%7Bid%7D/get"
+                      }
+                    },
+                    "attributes": {
+                      "label": "php"
+                    },
+                    "relationships": {
+                      "articles": {
+                        "links": {
+                          "self": {
+                            "href": "https://api.example.com/tags/tag-1/relationships/articles",
+                            "describedby": "/docs/openapi.json#/paths/~1tags~1%7Bid%7D~1relationships~1articles/get"
+                          },
+                          "related": {
+                            "href": "https://api.example.com/tags/tag-1/articles",
+                            "describedby": "/docs/openapi.json#/paths/~1tags~1%7Bid%7D~1articles/get"
+                          }
+                        },
+                        "data": [
+                          {
+                            "type": "articles",
+                            "id": "art-1"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ],
+                "links": {
+                  "first": {
+                    "href": "https://api.example.com/tags?page%5Bsize%5D=15",
+                    "describedby": "/docs/openapi.json#/paths/~1tags/get"
+                  },
+                  "prev": {
+                    "href": "https://api.example.com/tags?page%5Bbefore%5D=eyJpZCI6MTF9&page%5Bsize%5D=15",
+                    "describedby": "/docs/openapi.json#/paths/~1tags/get"
+                  },
+                  "next": {
+                    "href": "https://api.example.com/tags?page%5Bafter%5D=eyJpZCI6MjB9&page%5Bsize%5D=15",
+                    "describedby": "/docs/openapi.json#/paths/~1tags/get"
+                  },
+                  "self": {
+                    "href": "https://api.example.com/tags?page%5Bafter%5D=eyJpZCI6MTB9&page%5Bsize%5D=15",
+                    "describedby": "/docs/openapi.json#/paths/~1tags/get"
+                  },
+                  "describedby": {
+                    "href": "/docs/openapi.json#/paths/~1tags/get"
+                  }
+                },
+                "meta": {
+                  "page": {
+                    "perPage": 15,
+                    "from": "tag-1",
+                    "to": "tag-1",
+                    "hasMore": true
+                  }
+                },
+                "jsonapi": {
+                  "version": "1.1"
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagsFetchCollection400"
+              },
+              "examples": {
+                "QUERY_PARAM_MALFORMED": {
+                  "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                },
+                "FIELDSET_MEMBER_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                },
+                "QUERY_PARAM_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                },
+                "CURSOR_MALFORMED": {
+                  "$ref": "#/components/examples/CURSOR_MALFORMED"
+                },
+                "CURSOR_STALE": {
+                  "$ref": "#/components/examples/CURSOR_STALE"
+                },
+                "FILTERING_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                },
+                "FILTER_VALUE_INVALID": {
+                  "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                },
+                "INCLUSION_DEPTH_EXCEEDED": {
+                  "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                },
+                "INCLUSION_NOT_ALLOWED": {
+                  "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                },
+                "INCLUSION_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                },
+                "PAGE_PARTITION_CURSOR_UNSUPPORTED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_CURSOR_UNSUPPORTED"
+                },
+                "PAGE_PARTITION_FILTER_MISSING": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_FILTER_MISSING"
+                },
+                "PAGE_PARTITION_LIMIT_EXCEEDED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_LIMIT_EXCEEDED"
+                },
+                "PAGE_PARTITION_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/PAGE_PARTITION_UNRECOGNIZED"
+                },
+                "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                  "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                },
+                "SORTING_UNRECOGNIZED": {
+                  "$ref": "#/components/examples/SORTING_UNRECOGNIZED"
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "$ref": "#/components/responses/Unauthorized"
+        },
+        "403": {
+          "$ref": "#/components/responses/Forbidden"
+        },
+        "406": {
+          "$ref": "#/components/responses/NotAcceptable"
+        },
+        "500": {
+          "$ref": "#/components/responses/InternalServerError"
+        }
+      },
+      "deprecated": true
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesFetchCollection400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterCursorMalformed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionCursorUnsupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionFilterMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPaginationKindUnknown"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterSortingUnsupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterSortingUnrecognized"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesPartitionedCollection"],
+    "value": {
+      "description": "A partitioned page: one page per value of the filter `page[partition]` names. `data` holds each member once.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/ArticlesCollection"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "meta": {
+              "type": "object",
+              "properties": {
+                "partitions": {
+                  "type": "object",
+                  "description": "One entry per requested value, keyed by the value, empty partitions included.",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "ids": {
+                        "type": "array",
+                        "description": "The ids of the partition's members, in order. Each member is in `data`.",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "page": {
+                        "description": "The partition's page meta, as `meta.page` of the plain filtered read.",
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "currentPage": {
+                                "type": "integer"
+                              },
+                              "perPage": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "type": "integer"
+                              },
+                              "to": {
+                                "type": "integer"
+                              },
+                              "total": {
+                                "type": "integer"
+                              },
+                              "lastPage": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": ["currentPage", "perPage", "from"]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "perPage": {
+                                "type": "integer"
+                              },
+                              "from": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "to": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "hasMore": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": ["perPage", "hasMore"]
+                          }
+                        ]
+                      }
+                    },
+                    "required": ["ids", "page"]
+                  }
+                }
+              },
+              "required": ["partitions"]
+            }
+          },
+          "required": ["meta"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "Error400ParameterPagePartitionCursorUnsupported"],
+    "value": {
+      "title": "Cursor cannot page a partitioned page",
+      "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Error"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "title": "Cursor cannot page a partitioned page",
+                  "description": "A partitioned page by cursor returns the first page of each partition only. To read further, page through one partition with the plain filtered read and its own cursor links.",
+                  "const": "PAGE_PARTITION_CURSOR_UNSUPPORTED"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "400"
+            },
+            "source": {
+              "type": "object",
+              "required": ["parameter"]
+            }
+          },
+          "required": ["code", "status", "source"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "Error400ParameterPagePartitionFilterMissing"],
+    "value": {
+      "title": "Page partition filter is missing",
+      "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Error"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "title": "Page partition filter is missing",
+                  "description": "A partitioned page returns one partition per value of the filter its `page[partition]` names, so that filter is required. Send `filter[<key>]` with at least one value.",
+                  "const": "PAGE_PARTITION_FILTER_MISSING"
+                },
+                {
+                  "type": "string",
+                  "title": "Too many page partitions",
+                  "description": "A partitioned page asked for more partitions than the server allows. Split the values of the partition filter across several requests.",
+                  "const": "PAGE_PARTITION_LIMIT_EXCEEDED"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "400"
+            },
+            "source": {
+              "type": "object",
+              "required": ["parameter"]
+            }
+          },
+          "required": ["code", "status", "source"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "Error400ParameterPagePartitionUnrecognized"],
+    "value": {
+      "title": "Page partition is not supported",
+      "description": "A `400` error. Its `code` is one of the branches below, each describing what the code means and what a client should do about it. `source.parameter` names the query parameter at fault.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/Error"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "title": "Page partition is not supported",
+                  "description": "`page[partition]` names a key this collection does not partition its pages by. Use one of the keys the `detail` lists, or leave `page[partition]` out.",
+                  "const": "PAGE_PARTITION_UNRECOGNIZED"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "const": "400"
+            },
+            "source": {
+              "type": "object",
+              "required": ["parameter"]
+            }
+          },
+          "required": ["code", "status", "source"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ErrorDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "A JSON:API error object. The named shapes catalogue the codes this server documents; the leading generic `Error` keeps the list open, so an error carrying an undocumented `code` is still a valid error object.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403AccessDenied"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerAdditionProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error500"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerAtomicOperationsInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error401"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerClientGeneratedIdAlreadyExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerClientGeneratedIdRequired"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterCursorMalformed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400DataMemberMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              },
+              {
+                "$ref": "#/components/schemas/Error400LocalIdConflict"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error406Header"
+              },
+              {
+                "$ref": "#/components/schemas/Error415Header"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerMembershipChangeProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionCursorUnsupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionFilterMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPaginationKindUnknown"
+              },
+              {
+                "$ref": "#/components/schemas/Error422PointerRelatedAttributeOwnerMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error404RelationshipNotExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerRelationshipTypeInappropriate"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceIdConflict"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerResourceIdMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              },
+              {
+                "$ref": "#/components/schemas/Error500ResponseBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterSortingUnsupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterSortingUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error402"
+              },
+              {
+                "$ref": "#/components/schemas/Error409ArticleLocked"
+              },
+              {
+                "$ref": "#/components/schemas/Error402PaymentRequired"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "TagsFetchCollection400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterCursorMalformed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionCursorUnsupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionFilterMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterPagePartitionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterSortingUnrecognized"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "TagsPartitionedCollection"],
+    "value": {
+      "description": "A partitioned page: one page per value of the filter `page[partition]` names. `data` holds each member once.",
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/TagsCollection"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "meta": {
+              "type": "object",
+              "properties": {
+                "partitions": {
+                  "type": "object",
+                  "description": "One entry per requested value, keyed by the value, empty partitions included.",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "ids": {
+                        "type": "array",
+                        "description": "The ids of the partition's members, in order. Each member is in `data`.",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "page": {
+                        "type": "object",
+                        "description": "The partition's page meta, as `meta.page` of the plain filtered read.",
+                        "properties": {
+                          "perPage": {
+                            "type": "integer"
+                          },
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "to": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "hasMore": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["perPage", "hasMore"]
+                      }
+                    },
+                    "required": ["ids", "page"]
+                  }
+                }
+              },
+              "required": ["partitions"]
+            }
+          },
+          "required": ["meta"]
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "examples", "PAGE_PARTITION_CURSOR_UNSUPPORTED"],
+    "value": {
+      "summary": "Cursor cannot page a partitioned page",
+      "value": {
+        "errors": [
+          {
+            "status": "400",
+            "code": "PAGE_PARTITION_CURSOR_UNSUPPORTED",
+            "title": "Cursor cannot page a partitioned page",
+            "detail": "The cursor in 'page[after]' cannot be combined with 'page[partition]'; a partitioned page by cursor is the first page only.",
+            "source": {
+              "parameter": "page[after]"
+            }
+          }
+        ],
+        "jsonapi": {
+          "version": "1.1"
+        }
+      }
+    }
+  },
+  {
+    "path": ["components", "examples", "PAGE_PARTITION_FILTER_MISSING"],
+    "value": {
+      "summary": "Page partition filter is missing",
+      "value": {
+        "errors": [
+          {
+            "status": "400",
+            "code": "PAGE_PARTITION_FILTER_MISSING",
+            "title": "Page partition filter is missing",
+            "detail": "A page partitioned by 'campaign' needs at least one value in 'filter[campaign]'.",
+            "source": {
+              "parameter": "filter[campaign]"
+            }
+          }
+        ],
+        "jsonapi": {
+          "version": "1.1"
+        }
+      }
+    }
+  },
+  {
+    "path": ["components", "examples", "PAGE_PARTITION_LIMIT_EXCEEDED"],
+    "value": {
+      "summary": "Too many page partitions",
+      "value": {
+        "errors": [
+          {
+            "status": "400",
+            "code": "PAGE_PARTITION_LIMIT_EXCEEDED",
+            "title": "Too many page partitions",
+            "detail": "A page partitioned by 'campaign' asked for 60 partitions; at most 50 are allowed.",
+            "source": {
+              "parameter": "filter[campaign]"
+            }
+          }
+        ],
+        "jsonapi": {
+          "version": "1.1"
+        }
+      }
+    }
+  },
+  {
+    "path": ["components", "examples", "PAGE_PARTITION_UNRECOGNIZED"],
+    "value": {
+      "summary": "Page partition is not supported",
+      "value": {
+        "errors": [
+          {
+            "status": "400",
+            "code": "PAGE_PARTITION_UNRECOGNIZED",
+            "title": "Page partition is not supported",
+            "detail": "The collection cannot be partitioned by 'author'; use one of: campaign.",
+            "source": {
+              "parameter": "page[partition]"
+            }
+          }
+        ],
+        "jsonapi": {
+          "version": "1.1"
+        }
+      }
+    }
+  }
+]

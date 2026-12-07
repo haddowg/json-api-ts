@@ -1,0 +1,256 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Orders API",
+    "version": "1.0.0",
+    "x-generator": { "contract": 51 }
+  },
+  "servers": [{ "url": "https://api.example.com" }],
+  "paths": {
+    "/orders": {
+      "get": {
+        "operationId": "fetchCollection.orders",
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["customer", "customer.accountManager"] }
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "fields[orders]",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["total", "customer"] }
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "name": "fields[customers]",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["name", "accountManager"] }
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A collection of orders.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/OrdersCollection" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "fetchOne.orders",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["customer", "customer.accountManager"] }
+            },
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An order.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": { "$ref": "#/components/schemas/OrdersDocument" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OrdersResource": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "const": "orders" },
+          "id": { "type": "string" },
+          "attributes": { "$ref": "#/components/schemas/OrdersAttributes" },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "customer": { "$ref": "#/components/schemas/OrdersCustomerRelationship" }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["type", "id"]
+      },
+      "OrdersAttributes": {
+        "type": "object",
+        "properties": { "total": { "type": "integer" } },
+        "required": ["total"],
+        "additionalProperties": false
+      },
+      "OrdersCustomerRelationship": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/CustomersResourceIdentifier" },
+              { "type": "null" }
+            ]
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        }
+      },
+      "OrdersCollection": {
+        "type": "object",
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/OrdersResource" } },
+          "included": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/CustomersResource" },
+                { "$ref": "#/components/schemas/PeopleResource" }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "customers": "#/components/schemas/CustomersResource",
+                  "people": "#/components/schemas/PeopleResource"
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["data"]
+      },
+      "OrdersDocument": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/components/schemas/OrdersResource" },
+          "included": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/CustomersResource" },
+                { "$ref": "#/components/schemas/PeopleResource" }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "customers": "#/components/schemas/CustomersResource",
+                  "people": "#/components/schemas/PeopleResource"
+                }
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["data"]
+      },
+      "CustomersResource": {
+        "type": "object",
+        "x-remote": { "owner": "crm" },
+        "properties": {
+          "type": { "type": "string", "const": "customers" },
+          "id": { "type": "string" },
+          "attributes": { "$ref": "#/components/schemas/CustomersAttributes" },
+          "relationships": {
+            "type": "object",
+            "properties": {
+              "accountManager": {
+                "$ref": "#/components/schemas/CustomersAccountManagerRelationship"
+              }
+            }
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["type", "id"]
+      },
+      "CustomersAttributes": {
+        "type": "object",
+        "x-remote": { "owner": "crm" },
+        "properties": {
+          "name": { "type": "string" },
+          "tier": { "type": ["string", "null"], "enum": ["gold", "silver", null] }
+        },
+        "required": ["name", "tier"],
+        "additionalProperties": false
+      },
+      "CustomersAccountManagerRelationship": {
+        "type": "object",
+        "x-remote": { "owner": "crm" },
+        "properties": {
+          "data": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/PeopleResourceIdentifier" },
+              { "type": "null" }
+            ]
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        }
+      },
+      "CustomersResourceIdentifier": {
+        "type": "object",
+        "x-remote": { "owner": "crm" },
+        "properties": {
+          "type": { "type": "string", "const": "customers" },
+          "id": { "type": "string" },
+          "meta": { "type": "object" }
+        },
+        "required": ["type", "id"]
+      },
+      "PeopleResource": {
+        "type": "object",
+        "x-remote": { "owner": "directory" },
+        "properties": {
+          "type": { "type": "string", "const": "people" },
+          "id": { "type": "string" },
+          "attributes": { "$ref": "#/components/schemas/PeopleAttributes" },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["type", "id"]
+      },
+      "PeopleAttributes": {
+        "type": "object",
+        "x-remote": { "owner": "directory" },
+        "properties": { "email": { "type": "string", "format": "email" } },
+        "required": ["email"],
+        "additionalProperties": false
+      },
+      "PeopleResourceIdentifier": {
+        "type": "object",
+        "x-remote": { "owner": "directory" },
+        "properties": {
+          "type": { "type": "string", "const": "people" },
+          "id": { "type": "string" },
+          "meta": { "type": "object" }
+        },
+        "required": ["type", "id"]
+      },
+      "Meta": {
+        "type": "object",
+        "additionalProperties": {}
+      }
+    }
+  }
+}

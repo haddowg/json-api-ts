@@ -7,7 +7,7 @@ import ts from 'typescript'
 import { afterAll, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
-import { checkContract, MAXIMUM_CONTRACT } from './contract'
+import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
@@ -91,12 +91,9 @@ function requiresData(doc: OpenApiDocument, type: string, relation: string): boo
  * and a read that doesn't include a to-many without the flag types its slot `undefined`.
  */
 describe('generator contract 50 (a to-many that always renders its linkage)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(50)
+  it('reads core’s document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 50 })
     expect(checkContract(witness)).toBeUndefined()
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 51 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 50')
   })
 
   it('marks the to-manys whose relationship component requires data', () => {

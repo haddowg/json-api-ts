@@ -268,6 +268,18 @@ export function readQuery(args: Record<string, unknown>, plan: QueryPlan): ReadQ
     size = Math.max(1, plan.maxPageSize === undefined ? size : Math.min(size, plan.maxPageSize))
     query.page = { [plan.sizeKey]: size }
   }
+  const partition = args['partition']
+  if (plan.partitions !== undefined && partition !== null && partition !== undefined) {
+    if (typeof partition !== 'string' || !plan.partitions.includes(partition)) {
+      throw new ArgumentError(`partition must be one of ${plan.partitions.join(', ')}`)
+    }
+    if (query.filter?.[partition] === undefined) {
+      throw new ArgumentError(
+        `partition "${partition}" needs the values to split the page by in filter.${partition}`,
+      )
+    }
+    query.page = { ...query.page, partition }
+  }
   return query
 }
 

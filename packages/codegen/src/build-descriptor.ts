@@ -2192,9 +2192,8 @@ export class DescriptorBuilder {
   }
 
   private okResponseRef(op: OperationObject | undefined): string | undefined {
-    return this.sharedDocumentRef(
-      op?.responses?.['200']?.content?.['application/vnd.api+json']?.schema?.$ref,
-    )
+    const schema = op?.responses?.['200']?.content?.['application/vnd.api+json']?.schema
+    return this.sharedDocumentRef(schema === undefined ? undefined : documentArms(schema)[0]?.$ref)
   }
 }
 
@@ -2943,7 +2942,8 @@ function isLocationSchema(schema: SchemaObject): boolean {
  * contract 17): each `oneOf` member that isn't one, or the schema itself when it isn't one.
  */
 function documentArms(schema: SchemaObject): SchemaObject[] {
-  const arms = schema.oneOf ?? [schema]
+  // A collection read that partitions answers `anyOf` its plain and its partitioned document.
+  const arms = schema.oneOf ?? schema.anyOf ?? [schema]
   return arms.filter((arm) => !isLocationSchema(arm))
 }
 
@@ -3090,10 +3090,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 /**
  * Read a page schema's `x-paginator` stamp. A strategy keeps the wire key the stamp names for
- * each of its roles (a missing role keeps its canonical name) and collapses to the bare kind when
- * every key is canonical. A `multi` stamp reads each `oneOf` arm by its `kind` const: an arm's own
- * stamp decides it, an unstamped arm falls back to name inference, and an arm neither recognises
- * is left out of the menu.
+ * each of its roles (a missing role keeps its canonical name) and the partition keys the stamp
+ * lists, and collapses to the bare kind when every key is canonical and it partitions by none. A
+ * `multi` stamp reads each `oneOf` arm by its `kind` const: an arm's own stamp decides it, an
+ * unstamped arm falls back to name inference, and an arm neither recognises is left out of the
+ * menu.
  */
 function stampedPaginator(
   schema: SchemaObject,
@@ -3119,6 +3120,12 @@ function stampedPaginator(
     const key = typeof stamped[role] === 'string' ? stamped[role] : fallback
     keys[role] = key
     renamed ||= key !== fallback
+  }
+  const partitions = Array.isArray(stamp['partitions'])
+    ? stamp['partitions'].filter((key): key is string => typeof key === 'string')
+    : []
+  if (partitions.length > 0) {
+    return { strategy: kind, keys, partitions }
   }
   return renamed ? { strategy: kind, keys } : kind
 }

@@ -46,6 +46,7 @@ import {
   type TypeName,
   type OperationMeta,
   type WithDocumentMeta,
+  type WithPartitions,
 } from '@haddowg/json-api-client'
 import type { DataTag, InfiniteData, SkipToken } from '@tanstack/query-core'
 import {
@@ -61,7 +62,8 @@ import { scopeApi, type ScopeOption } from './scope'
 
 /**
  * What a collection read resolves to: the client's `Collection`, its `$page` typed by the strategy
- * and its `$meta` by the members the read's document declares.
+ * and its `$meta` by the members the read's document declares, with `$partitions` when its `page`
+ * names a partition.
  */
 export type ListResult<
   D extends ApiDescriptor,
@@ -71,10 +73,15 @@ export type ListResult<
   F = unknown,
   Pg = undefined,
   Cnt extends readonly string[] = [],
-> = Collection<
+> = WithPartitions<
+  Collection<
+    ReadResult<D, A, T, Inc, F, Cnt[number]>,
+    PageOf<D[T]['paginator'], Pg>,
+    CollectionMeta<D, T>
+  >,
   ReadResult<D, A, T, Inc, F, Cnt[number]>,
   PageOf<D[T]['paginator'], Pg>,
-  CollectionMeta<D, T>
+  Pg
 >
 
 /**

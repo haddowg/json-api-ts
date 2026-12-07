@@ -4,7 +4,7 @@ import type {
   PaginatorKind,
   RelationDescriptor,
 } from './descriptor'
-import { type Page, type ResolvedPaginator, resolvePaginator } from './pagination'
+import { type Page, type Partition, type ResolvedPaginator, resolvePaginator } from './pagination'
 import { type NestedFieldset, nestedFieldset } from './nested-fieldset'
 import type { Document } from './request'
 import { stampFromDocument } from './request-stamp'
@@ -863,7 +863,52 @@ function augmentArray(
         ? resolvePaginator(paginatorOverride)
         : paginatorOverride
   attachPage(arr, paginator, pageMeta(doc.meta), links, ctx, linkage)
+  const partitions = doc.meta?.['partitions']
+  if (!linkage && isObject(partitions)) {
+    // Read through `this`, so a cache layer's copy of the array matches ids to its own members.
+    const read = new WeakMap<object, Readonly<Record<string, Partition<object>>>>()
+    defineGetter(arr, '$partitions', function (this: object) {
+      let out = read.get(this)
+      if (out === undefined) {
+        out = readPartitions(partitions, this as readonly object[])
+        read.set(this, out)
+      }
+      return out
+    })
+  }
   return arr
+}
+
+/**
+ * A partitioned page's `meta.partitions`, each value's ids matched to the members of `data`
+ * carrying them. `data` holds every member once, so members shared by several values are the
+ * same object in each.
+ */
+function readPartitions(
+  raw: Record<string, unknown>,
+  members: readonly object[],
+): Readonly<Record<string, Partition<object>>> {
+  const byId = new Map<string, object>()
+  for (const member of members) {
+    const id = (member as { id?: unknown }).id
+    if (typeof id === 'string') {
+      byId.set(id, member)
+    }
+  }
+  const out: Record<string, Partition<object>> = {}
+  for (const [value, entry] of Object.entries(raw)) {
+    const ids = isObject(entry) && Array.isArray(entry['ids']) ? entry['ids'] : []
+    const strings = ids.filter((id): id is string => typeof id === 'string')
+    out[value] = {
+      ids: strings,
+      members: strings.flatMap((id) => {
+        const member = byId.get(id)
+        return member === undefined ? [] : [member]
+      }),
+      page: isObject(entry) && isObject(entry['page']) ? entry['page'] : {},
+    }
+  }
+  return out
 }
 
 /**

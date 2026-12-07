@@ -416,7 +416,9 @@ function declaredMetaMembers(
     const schema = isResultStatus(code)
       ? response.content?.[JSON_API_MEDIA_TYPE]?.schema
       : undefined
-    const ref = schema?.$ref ?? schema?.oneOf?.find((arm) => typeof arm.$ref === 'string')?.$ref
+    const ref =
+      schema?.$ref ??
+      (schema?.oneOf ?? schema?.anyOf)?.find((arm) => typeof arm.$ref === 'string')?.$ref
     const component = typeof ref === 'string' ? schemas[refName(ref) ?? ''] : undefined
     if (component?.['x-document-meta'] !== true) {
       continue

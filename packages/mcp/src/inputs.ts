@@ -254,6 +254,9 @@ export const WITH_COUNT_DESCRIPTION =
 export const PAGE_LINK_DESCRIPTION =
   'A pagination link (first, prev, next or last) copied from the links of an earlier result of this same tool, to fetch that page. When given, every other argument is ignored.'
 
+export const PARTITION_DESCRIPTION =
+  'A list filter to split the page by: the result holds one page for each value of that filter, which `filter` must also send. `data` lists each resource once, and `meta.partitions` gives, per value, the ids of its resources in order and its page meta. A partitioned result has no pagination links: for more of one value, call this tool again with only that value in the filter. Leave null for one page across every value.'
+
 /** How the handler reads a read tool's query arguments. */
 export interface QueryPlan {
   filter?: Decoder
@@ -277,6 +280,8 @@ export interface QueryPlan {
   defaultPageSize?: number
   /** Whether `pageLink` is offered: the endpoint paginates at all. */
   paginated: boolean
+  /** The list filters `partition` may name, sent as `page[partition]`. Absent when none. */
+  partitions?: readonly string[]
   /**
    * Whether `withCount` is offered: the endpoint counts its own collection under the Countable
    * profile, sent as `withCount=_self_` with this profile negotiated.
@@ -991,6 +996,15 @@ export interface InputContext {
   includeDepth: number | null
 }
 
+/** The partition keys of the strategy a read answers with by default, a menu's default arm. */
+function partitionKeys(paginator: PaginatorDescriptor | undefined): readonly string[] {
+  const strategy =
+    typeof paginator === 'object' && paginator.strategy === 'multi'
+      ? paginator.arms[paginator.default]
+      : paginator
+  return typeof strategy === 'object' ? (strategy.partitions ?? []) : []
+}
+
 /** A list or to-many related read. */
 export function collectionInput(
   ctx: InputContext,
@@ -999,6 +1013,16 @@ export function collectionInput(
   countable: CountableDescriptor | undefined,
 ): ToolInput {
   const { properties, plan } = queryInput(ctx, paginator, true)
+  // Only a type's own collection read partitions; its related reads ignore page[partition].
+  const partitions = parent === undefined ? partitionKeys(paginator) : []
+  if (plan.paginated && partitions.length > 0) {
+    properties['partition'] = nullable({
+      type: 'string',
+      enum: [...partitions],
+      description: PARTITION_DESCRIPTION,
+    })
+    plan.partitions = partitions
+  }
   if (countable !== undefined && countable.tokens.includes(SELF_COUNT)) {
     properties['withCount'] = nullable({ type: 'boolean', description: WITH_COUNT_DESCRIPTION })
     plan.countProfile = countable.profile
