@@ -296,10 +296,18 @@ export type PaginatorKind = PaginatorStrategy | 'none'
  */
 export type PaginatorRole = 'number' | 'size' | 'offset' | 'limit' | 'after' | 'before'
 
-/** A strategy whose roles are filled by renamed wire keys, e.g. `{ number: 'p', size: 'size' }`. */
+/**
+ * A strategy with the wire key that fills each role, e.g. `{ number: 'p', size: 'size' }`, and the
+ * list filters a collection read may partition its page by.
+ */
 export interface StrategyDescriptor {
   strategy: PaginatorStrategy
   keys: Readonly<Partial<Record<PaginatorRole, string>>>
+  /**
+   * The list filters `page[partition]` may name, which make the read answer one page per value of
+   * that filter (a partitioned page). Absent when the strategy partitions by none.
+   */
+  partitions?: readonly string[]
 }
 
 /**
@@ -314,8 +322,8 @@ export interface MenuDescriptor {
 
 /**
  * How an endpoint paginates. A bare kind uses the canonical wire keys (`page[number]`,
- * `page[size]`, ...); a {@link StrategyDescriptor} names renamed keys; a {@link MenuDescriptor}
- * offers several strategies.
+ * `page[size]`, ...); a {@link StrategyDescriptor} names its keys and any partition keys; a
+ * {@link MenuDescriptor} offers several strategies.
  */
 export type PaginatorDescriptor = PaginatorKind | StrategyDescriptor | MenuDescriptor
 

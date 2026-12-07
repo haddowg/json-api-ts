@@ -137,6 +137,57 @@ The kind is **declared per resource (and per relation) in the spec** and baked i
 !!! note "Why the client knows which knobs exist"
     Because the paginator kind travels in the descriptor, the client (and your editor) know up front which `page` knobs an endpoint accepts. Look at the generated descriptor to see it declared — e.g. [the generated client](../examples/spotify-clone/src/generated/music-catalog.gen.ts) carries a `paginator: "page"` on each paginated resource and `paginator: "none"` where an endpoint does not paginate.
 
+## Partitioned pages
+
+A collection can answer one page per value of a list filter in a single read: the first ten
+contacts of each of three campaigns, say. The server opts a collection in per filter
+(`partitionableBy('campaign')`), stamps the keys in the OpenAPI document, and the codegen carries
+them on the strategy:
+
+```ts
+// paginator: { strategy: 'page', keys: { number: 'number', size: 'size' }, partitions: ['campaign'] }
+
+const contacts = await client.contacts.list({
+  filter: { campaign: ['1', '3', '2'] },
+  page: { partition: 'campaign', size: 10 },
+})
+// sends the campaign filter with page[partition]=campaign&page[size]=10
+
+contacts.$partitions['3'].ids      // ['c4']
+contacts.$partitions['3'].members  // the contacts with those ids, materialised
+contacts.$partitions['3'].page     // { currentPage: 1, perPage: 10, from: 1, to: 1, total: 1 }
+```
+
+`page.partition` takes one of the collection's partition keys, and a read that sends one must
+send that filter too; leaving the filter out is a compile error. The other page members keep their
+meaning and apply to each partition: `{ partition: 'campaign', number: 2 }` reads page 2 of every
+campaign. A cursor only reads the first page of each partition, so `after` and `before` beside
+`partition` are a compile error as well.
+
+The collection itself holds every member once, in the order the members first appear across the
+partitions, because a member can belong to several values. `$partitions` says which belong where:
+one entry per value the read sent, keyed by the value, empty values included. Each entry has
+
+- `ids`: the member ids, in the partition's order
+- `members`: the members those ids name, the same objects as in the collection
+- `page`: the partition's page meta, typed by the strategy as `$page.meta` is (see the table above)
+
+`$partitions` exists only on a read whose `page` names a partition. A partitioned page has no
+`meta.page` and no navigation links, so `$page.meta` is `undefined` and `$next()` resolves to
+`undefined`. For more of one value, read the plain collection with the filter narrowed to it:
+`client.contacts.list({ filter: { campaign: ['3'] }, page: { number: 2 } })`.
+
+`$partitions` is a plain object, so values that look like integers come back in ascending
+numeric order whatever order the read sent them in. Iterate the values you sent when the order
+matters.
+
+A related or relationship read never partitions, so its `page` doesn't take `partition`. The
+server answers a bad partition with a `400`: `PAGE_PARTITION_UNRECOGNIZED` for a key the
+collection doesn't offer, `PAGE_PARTITION_FILTER_MISSING` when the filter has no value,
+`PAGE_PARTITION_LIMIT_EXCEEDED` past the server's cap on values (50 by default), and
+`PAGE_PARTITION_CURSOR_UNSUPPORTED` for a cursor beside `partition`. The response follows the
+[Partitioned Pages profile](https://haddowg.github.io/json-api/profiles/partitioned-pages/).
+
 ## Cursor pagination (advanced)
 
 Cursor pagination works exactly the same way at the call site — the difference is entirely in `$page.kind` and the knobs you pass. Instead of a page number you supply a cursor, and you follow `$next()` rather than incrementing:
