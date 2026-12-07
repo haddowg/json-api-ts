@@ -589,15 +589,28 @@ function documentSchemaMeta(doc: OpenApiDocument, schema: JsonSchema): ResponseM
     : { schema: outputSchema(doc, meta), required: false, declared: [] }
 }
 
+/**
+ * The documents a success response answers with: its one document, or each arm of the `anyOf` a
+ * collection read that partitions answers with, the plain collection first.
+ */
+function responseDocuments(doc: OpenApiDocument, raw: unknown): JsonSchema[] {
+  const response = deref<ResponseObject>(doc, raw as ResponseObject)
+  const schema = deref<JsonSchema>(doc, response?.content?.['application/vnd.api+json']?.schema)
+  if (schema === undefined) {
+    return []
+  }
+  const arms = Array.isArray(schema['anyOf']) ? (schema['anyOf'] as JsonSchema[]) : [schema]
+  return arms.flatMap((arm): JsonSchema[] => {
+    const resolved = deref<JsonSchema>(doc, arm)
+    return resolved === undefined ? [] : [resolved]
+  })
+}
+
 /** The `meta` the first success response the output reads declares. */
 function successMeta(ctx: OutputContext): ResponseMeta | undefined {
   for (const [status, raw] of Object.entries(ctx.operation.responses ?? {})) {
     if (!status.startsWith('2') || ctx.statuses?.(status) === false) continue
-    const response = deref<ResponseObject>(ctx.doc, raw)
-    const schema = deref<JsonSchema>(
-      ctx.doc,
-      response?.content?.['application/vnd.api+json']?.schema,
-    )
+    const schema = responseDocuments(ctx.doc, raw)[0]
     const meta = schema === undefined ? undefined : documentSchemaMeta(ctx.doc, schema)
     if (meta !== undefined) {
       return meta
@@ -622,11 +635,7 @@ export function declaredMetaMembers(ctx: OutputContext): string[] {
   const out = new Set<string>()
   for (const [status, raw] of Object.entries(ctx.operation.responses ?? {})) {
     if (!status.startsWith('2')) continue
-    const response = deref<ResponseObject>(ctx.doc, raw)
-    const schema = deref<JsonSchema>(
-      ctx.doc,
-      response?.content?.['application/vnd.api+json']?.schema,
-    )
+    const schema = responseDocuments(ctx.doc, raw)[0]
     for (const name of schema === undefined
       ? []
       : (documentSchemaMeta(ctx.doc, schema)?.declared ?? [])) {
@@ -675,16 +684,53 @@ function withRequiredMeta(ctx: OutputContext, required: string[]): string[] {
   return successMeta(ctx)?.required === true ? [...required, 'meta'] : required
 }
 
-/** A collection: `{ data, links, meta? }`. */
+/**
+ * The `meta.partitions` a partitioned page of the collection carries, read from the partitioned
+ * document beside the plain one in its `200`. `undefined` when the collection doesn't partition.
+ */
+function partitionsMeta(ctx: OutputContext): JsonSchema | undefined {
+  for (const [status, raw] of Object.entries(ctx.operation.responses ?? {})) {
+    if (!status.startsWith('2')) continue
+    for (const document of responseDocuments(ctx.doc, raw).slice(1)) {
+      for (const entry of Array.isArray(document['allOf'])
+        ? (document['allOf'] as unknown[])
+        : []) {
+        const narrowing = deref<JsonSchema>(ctx.doc, entry as JsonSchema)
+        const meta = isObject(narrowing?.['properties'])
+          ? deref<JsonSchema>(ctx.doc, narrowing['properties']['meta'] as JsonSchema)
+          : undefined
+        const partitions = isObject(meta?.['properties'])
+          ? meta['properties']['partitions']
+          : undefined
+        if (partitions !== undefined) {
+          return {
+            ...outputSchema(ctx.doc, partitions),
+            description:
+              'Present when the call names a `partition`: one entry per value of that filter, keyed by the value, each with the ids of its resources in order and its page meta. Every id is in `data`.',
+          }
+        }
+      }
+    }
+  }
+  return undefined
+}
+
+/** A collection: `{ data, links, meta? }`, its meta describing the partitions of a partitioned page. */
 export function collectionOutput(ctx: OutputContext, types: readonly string[]): ObjectSchema {
   const reachable = reachableTypes(ctx.descriptor, types, ctx.includes)
   const items = types.length === 1 ? ref(types[0]!) : { anyOf: types.map(ref) }
+  let meta = documentMeta(ctx, 'The document meta, such as page totals.')
+  const partitions = partitionsMeta(ctx)
+  if (partitions !== undefined) {
+    const properties = isObject(meta['properties']) ? meta['properties'] : {}
+    meta = { ...meta, properties: { ...properties, partitions } }
+  }
   return {
     type: 'object',
     properties: {
       data: { type: 'array', items, description: 'The resources on this page.' },
       links: LINKS,
-      meta: documentMeta(ctx, 'The document meta, such as page totals.'),
+      meta,
     },
     required: withRequiredMeta(ctx, ['data', 'links']),
     $defs: defsFor(ctx.doc, ctx.descriptor, ctx.schemas, reachable, {

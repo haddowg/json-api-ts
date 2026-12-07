@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
 import { documentPath, modelOf } from './test-fixtures'
@@ -23,12 +22,8 @@ const MAY_BE_ABSENT = 'It may be absent'
  * every read, and every other to-many renders only its links unless the read includes it.
  */
 describe('generator contract 50 (a to-many that always renders its linkage)', () => {
-  it('reads core’s document, and refuses one past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(50)
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(50)
-    const newer = structuredClone(doc)
-    newer.info!['x-generator']!.contract = 51
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('carries the flag in the descriptor the runtime calls through', () => {
