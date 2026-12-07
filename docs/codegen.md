@@ -62,7 +62,7 @@ document with no JSON:API resource types at all, which generates an empty client
 
 The document's `info.x-generator.contract` is a compatibility number the projector
 stamps, which moves only when the document's structure does. This codegen reads
-contracts 24 to 50. An older document is refused, because it describes its error codes in a form
+contracts 24 to 51. An older document is refused, because it describes its error codes in a form
 this codegen no longer reads: generate it with an older codegen release. A document with no
 contract is read as it is, and a newer one generates with a warning that the client may
 miss what the server added. What each server release added is in
@@ -671,6 +671,15 @@ The same component types the relation's slot in a create or update body, where t
 sends `data`, so the requirement changes nothing on writes. A to-one is typed as before, and a
 hand-written descriptor without the flag treats every to-many as possibly links-only.
 
+### Remote types
+
+A server can serve relations to types another server owns. It copies their components into its
+document and stamps each one `x-remote: { owner }`, but serves no operation for them. The codegen
+reads such a type as an ordinary type with no paths, as it does a related-only type: it gets its
+attribute interfaces and descriptor entry, and reads that include it type and materialise it like
+any other included resource. It has no accessor on the client, since nothing on this server reads
+it directly.
+
 ### Write-only relations
 
 A write-only relation is one the create and update bodies accept but no response
@@ -1088,6 +1097,15 @@ document's structure:
       `{ strategy: "multi", default: "page", arms: { page: "page", cursor: "cursor" } }`,
       keyed by each arm's `kind` const. An arm without its own stamp is inferred
       from its member names; an arm nothing recognises is left out with a warning.
+    - A stamp listing `partitions` names the list filters the collection read can
+      [partition its page by](pagination.md#partitioned-pages). The strategy then
+      always takes the object form, with its keys and the partition keys:
+      `{ strategy: "cursor", keys: { after: "after", before: "before", size: "size" }, partitions: ["label"] }`,
+      in each arm of a menu as in a single strategy. Such a collection's `200`
+      answers `anyOf` its plain collection document and a partitioned one; the
+      codegen reads the plain one, so the read's other types are as they'd be
+      without partitions. A relation's own reads never partition, so a to-many
+      whose related type partitions carries its own `paginator`.
     - Without a stamp (an older document, or a custom paginator that stamps
       nothing) the codegen infers the strategy from canonical member names, in
       either the `page` object parameter or the flattened `page[number]` form:
