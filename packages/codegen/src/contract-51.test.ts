@@ -331,3 +331,122 @@ describe('remote types', () => {
     expect(order.customer.accountManager.email).toBe('grace@example.com')
   })
 })
+
+/**
+ * Two federated servers from core's `Federation` test fixture: `crm` owns `contacts` and
+ * `organisations` and vendors `campaigns`, and `marketing` owns `campaigns` and vendors the other
+ * two. The marketing document is what a consumer of marketing alone generates from. Both fixtures
+ * come from core's `tests/Remote/Fixture/Federation.php`: `marketingDocument()`, and
+ * `DocumentMerger::merge()` over it and `crmDocument(importedCampaigns())`.
+ */
+describe('a federation', () => {
+  const read = (name: string) =>
+    JSON.parse(
+      readFileSync(new URL(`../test/fixtures/${name}.openapi.json`, import.meta.url), 'utf8'),
+    ) as OpenApiDocument
+  const merged = read('federation-merged')
+  const mergedDescriptor = buildDescriptor(merged)
+  const mergedSource = emit(merged, mergedDescriptor)
+  const marketing = read('federation-marketing')
+  const marketingDescriptor = buildDescriptor(marketing)
+  const marketingSource = emit(marketing, marketingDescriptor)
+
+  /** A campaign whose lead and contacts, and their organisation, are crm's types. */
+  const campaign = {
+    data: {
+      type: 'campaigns',
+      id: 'm1',
+      attributes: { name: 'Spring' },
+      relationships: {
+        lead: { data: { type: 'contacts', id: 'k1' } },
+        contacts: { data: [{ type: 'contacts', id: 'k1' }] },
+      },
+    },
+    included: [
+      {
+        type: 'contacts',
+        id: 'k1',
+        attributes: { name: 'Ada', email: 'ada@example.com' },
+        relationships: { organisation: { data: { type: 'organisations', id: 'o1' } } },
+      },
+      { type: 'organisations', id: 'o1', attributes: { name: 'Analytical Engines' } },
+    ],
+  }
+
+  async function readCampaign(d: ApiDescriptor) {
+    const client = createClient(d, {
+      baseUrl: 'https://api.example.com',
+      transport: async () => ({ status: 200, headers: {}, body: JSON.stringify(campaign) }),
+    }) as unknown as LooseClient
+    return (await client['campaigns']!.get('m1', {
+      include: ['lead.organisation', 'contacts'],
+    })) as {
+      lead: { name: string; email: string; organisation: { name: string } }
+      contacts: readonly { id: string }[]
+    }
+  }
+
+  const probes = [
+    "const api = createClient({ baseUrl: 'https://api.example' })",
+    'export async function probe(): Promise<void> {',
+    "  const campaign = await api.campaigns.get('m1', { include: ['lead.organisation', 'contacts.campaign'] })",
+    '  const email: string | null = campaign.lead!.email',
+    '  const organisation: string | null = campaign.lead!.organisation!.name',
+    '  const back: string | null = campaign.contacts[0]!.campaign!.name',
+    '  void [email, organisation, back]',
+    '}',
+  ]
+
+  it('reads both documents without a warning', () => {
+    expect(checkContract(merged)).toBeUndefined()
+    expect(checkContract(marketing)).toBeUndefined()
+  })
+
+  it('merges into one owned definition of each type', () => {
+    const schemas = merged.components!.schemas! as Record<string, Record<string, unknown>>
+    expect(Object.values(schemas).filter((schema) => 'x-remote' in schema)).toEqual([])
+    expect(Object.keys(mergedDescriptor).sort()).toEqual(['campaigns', 'contacts', 'organisations'])
+    expect(typecheck(mergedSource)).toEqual([])
+  })
+
+  it("gives a type remote in one input and owned in the other the owner's shape", () => {
+    expect(mergedDescriptor['contacts']).toMatchObject({
+      attributes: { name: 'string', email: 'string' },
+      paths: { fetchMany: '/contacts', fetchOne: '/contacts/{id}' },
+      paginator: 'page',
+      filterable: ['id', 'name', 'targetedBy'],
+      scopes: { fetchCollection: ['contacts:list'], fetchOne: ['contacts:read'] },
+      included: ['organisations', 'campaigns'],
+    })
+    expect(mergedDescriptor['campaigns']).toMatchObject({
+      paths: { fetchMany: '/campaigns', fetchOne: '/campaigns/{id}' },
+      included: ['contacts', 'organisations', 'campaigns'],
+    })
+  })
+
+  it('types and materialises includes across the boundary in the merged document', async () => {
+    expect(typecheck(`${mergedSource}\n${probes.join('\n')}\n`)).toEqual([])
+    const got = await readCampaign(mergedDescriptor)
+    expect(got.lead.email).toBe('ada@example.com')
+    expect(got.lead.organisation.name).toBe('Analytical Engines')
+    expect(got.contacts.map((contact) => contact.id)).toEqual(['k1'])
+  })
+
+  it("reads one server's x-remote types as ordinary types with no operations", async () => {
+    for (const type of ['contacts', 'organisations']) {
+      expect(marketingDescriptor[type]).toMatchObject({ paths: {}, paginator: 'none' })
+    }
+    expect(marketingDescriptor['contacts']).toMatchObject({
+      attributes: { name: 'string', email: 'string' },
+      relations: { organisation: { cardinality: 'one', types: ['organisations'] } },
+    })
+    expect(marketingDescriptor['campaigns']!.included).toEqual([
+      'contacts',
+      'organisations',
+      'campaigns',
+    ])
+    expect(typecheck(`${marketingSource}\n${probes.join('\n')}\n`)).toEqual([])
+    const got = await readCampaign(marketingDescriptor)
+    expect(got.lead.organisation.name).toBe('Analytical Engines')
+  })
+})
