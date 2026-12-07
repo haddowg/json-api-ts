@@ -154,3 +154,53 @@ describe('remote types', () => {
     expect(output.$defs['people']!.properties).toHaveProperty('email')
   })
 })
+
+/**
+ * Two federated servers from core's `Federation` test fixture, merged by core's `DocumentMerger`,
+ * and the marketing server's document alone, which vendors crm's `contacts` and `organisations`.
+ */
+describe('a federation', () => {
+  const read = (name: string) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../codegen/test/fixtures/${name}.openapi.json`, import.meta.url),
+        'utf8',
+      ),
+    ) as OpenApiDocument
+  const toolsOf = (name: string) =>
+    modelOf(read(name), undefined, { includeDepth: null }).model.tools.map((tool) => tool.tool)
+  const campaignDefs = (tools: ReturnType<typeof toolsOf>) =>
+    (
+      tools.find((tool) => tool.name === 'campaigns_get')!.outputSchema as unknown as {
+        $defs: Record<string, { properties: Record<string, unknown> }>
+      }
+    ).$defs
+
+  it('gives the merged document one set of tools for each owned type', () => {
+    const tools = toolsOf('federation-merged')
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'campaigns_contacts_list',
+      'campaigns_get',
+      'campaigns_list',
+      'contacts_get',
+      'contacts_list',
+      'organisations_get',
+      'organisations_list',
+    ])
+    expect(campaignDefs(tools)['contacts']!.properties).toHaveProperty('organisation')
+  })
+
+  it("gives one server's remote types no tools, and describes them in an output", () => {
+    const tools = toolsOf('federation-marketing')
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'campaigns_contacts_list',
+      'campaigns_get',
+      'campaigns_list',
+    ])
+    const defs = campaignDefs(tools)
+    expect(Object.keys(defs['contacts']!.properties)).toEqual(
+      expect.arrayContaining(['id', 'type', 'name', 'email', 'organisation']),
+    )
+    expect(defs['organisations']!.properties).toHaveProperty('name')
+  })
+})
