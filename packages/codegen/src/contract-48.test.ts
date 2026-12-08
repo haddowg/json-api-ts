@@ -77,6 +77,7 @@ const EXAMPLES: Record<string, unknown[]> = {
 const TYPED_LINKAGE = [
   ['articles', 'author'],
   ['articles', 'tags'],
+  ['articles', 'curator'],
   ['articles', 'attachments'],
   ['articles', 'sponsors'],
   ['bookings', 'rooms'],
@@ -119,7 +120,7 @@ function pivotOptional(doc: OpenApiDocument): OpenApiDocument {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 50 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 51 })
     expect(baseline.info!['x-generator']).toEqual({ contract: 48 })
     expect(narrowing(witness, 'ArticlesSponsorsRelationship')).toEqual({
       type: 'object',
@@ -182,7 +183,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
         ([type, rel]) => `The linkage of the "${rel}" relationship of the "${type}" type.`,
       ),
     )
-    const sponsors = typed[3]!.items!.allOf![1]!
+    const sponsors = typed[4]!.items!.allOf![1]!
     expect(sponsors.required).toEqual(['meta'])
     expect((sponsors.properties!['meta'] as SchemaObject).required).toEqual(['pivot'])
     const shared = union[1]!.oneOf!.map((entry) => entry.$ref)

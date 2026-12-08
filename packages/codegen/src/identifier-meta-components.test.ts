@@ -3,14 +3,36 @@ import { describe, expect, it, vi } from 'vitest'
 import { buildDescriptor } from './build-descriptor'
 import { checkContract } from './contract'
 import { emit } from './emit'
-import type { OpenApiDocument } from './openapi'
-import type { RelationDescriptor } from '@haddowg/json-api-client'
-import { documentPath, graftedWitness } from '../test/documents'
+import type { OpenApiDocument, SchemaObject } from './openapi'
+import { documentPath } from '../test/documents'
 
-const pinned = JSON.parse(
+const witness = JSON.parse(
   readFileSync(documentPath('contract-witness.json'), 'utf8'),
 ) as OpenApiDocument
-const witness = graftedWitness('identifier-meta') as unknown as OpenApiDocument
+
+/**
+ * The witness as it reads where `author`'s identifiers don't require `meta`: its relationship
+ * component doesn't list it and its writes take that component, with no request shapes of their
+ * own.
+ */
+function withOptionalAuthorMeta(doc: OpenApiDocument): OpenApiDocument {
+  const copy = structuredClone(doc)
+  const schemas = copy.components!.schemas!
+  for (const name of ['ArticlesAuthorRelationship', 'ArticlesAuthorRelationshipDocument']) {
+    const data = schemas[name]!.properties!['data'] as SchemaObject
+    delete (data.anyOf![0]!.allOf![1] as SchemaObject).required
+  }
+  for (const name of ['ArticlesCreateRequest', 'ArticlesUpdateRequest']) {
+    const data = schemas[name]!.properties!['data'] as SchemaObject
+    const relationships = data.properties!['relationships'] as SchemaObject
+    relationships.properties!['author'] = {
+      $ref: '#/components/schemas/ArticlesAuthorRelationship',
+    }
+  }
+  delete schemas['ArticlesAuthorWriteRelationship']
+  delete schemas['ArticlesAuthorRelationshipRequest']
+  return copy
+}
 
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const descriptor = buildDescriptor(witness)
@@ -47,20 +69,12 @@ describe('named and required identifier meta (generator contract 51)', () => {
     expect(relations['locked']!.metaRendered).toBeUndefined()
   })
 
-  it('describes every other relation as before, its write shapes split or not', () => {
-    const before = buildDescriptor(pinned)
-    for (const [type, resource] of Object.entries(before)) {
-      const { curator, ...relations }: Record<string, RelationDescriptor> =
-        descriptor[type]!.relations
-      if (type === 'articles') {
-        const { metaRendered, ...author } = relations['author']!
-        expect(metaRendered).toBe(true)
-        relations['author'] = author
-      }
-      expect(relations, type).toEqual(resource.relations)
-      expect(curator === undefined, type).toBe(type !== 'articles')
-    }
-    // `author` requires its identifier meta now, and its writes reference shapes of their own.
+  it('describes the author as it would with its meta optional, its write shapes split', () => {
+    const { metaRendered, ...author } = descriptor['articles']!.relations['author']!
+    expect(metaRendered).toBe(true)
+    expect(author).toEqual(
+      buildDescriptor(withOptionalAuthorMeta(witness))['articles']!.relations['author'],
+    )
     const create = witness.components!.schemas!['ArticlesCreateRequest']!
     expect(JSON.stringify(create)).toContain('ArticlesAuthorWriteRelationship')
   })

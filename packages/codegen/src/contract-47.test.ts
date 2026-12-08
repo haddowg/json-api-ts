@@ -27,7 +27,7 @@ function locationType(doc: OpenApiDocument, path: string): SchemaObject {
  */
 describe('generator contract 47 (a location type that varies)', () => {
   it('reads the document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 50 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 51 })
     expect(locationType(witness, '/articles/{id}/-actions/revision')).toEqual({
       type: 'string',
       examples: ['application/octet-stream'],

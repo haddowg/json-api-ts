@@ -38,8 +38,9 @@ function withoutIdentifierMeta(): OpenApiDocument {
 }
 
 /**
- * Core's witness declares identifier meta on four of articles' relations: `author` (a to-one),
- * `tags` (beside its pivot), `attachments` (polymorphic) and `locked` (mutation-locked).
+ * Core's witness declares identifier meta on five of articles' relations: `author` (a to-one, whose
+ * identifiers require it), `tags` (beside its pivot), `attachments` (polymorphic), `locked`
+ * (mutation-locked) and `curator` (through a shared, named component).
  */
 describe('generator contract 28 (declared identifier meta)', () => {
   const relations = buildDescriptor(witness)['articles']!.relations
@@ -57,6 +58,15 @@ describe('generator contract 28 (declared identifier meta)', () => {
         nullable: ['primary'],
         additional: false,
       },
+      metaRendered: true,
+    })
+  })
+
+  it('types the members a shared, named component declares', () => {
+    expect(relations['curator']!.identifierMeta).toEqual({
+      fields: { since: 'string' },
+      nullable: ['since'],
+      additional: false,
     })
   })
 
@@ -95,7 +105,7 @@ describe('generator contract 28 (declared identifier meta)', () => {
 
   it('leaves every other relation as it was', () => {
     for (const [name, relation] of Object.entries(plain)) {
-      if (!['author', 'tags', 'attachments', 'locked'].includes(name)) {
+      if (!['author', 'tags', 'attachments', 'locked', 'curator'].includes(name)) {
         expect(relations[name]).toEqual(relation)
         expect(relation.identifierMeta).toBeUndefined()
       }
