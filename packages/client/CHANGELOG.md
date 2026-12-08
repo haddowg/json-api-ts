@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.33.1...json-api-client-v1.34.0) (2026-12-08)
+
+
+### Features
+
+* **client:** type guaranteed to-ones and rendered identifier meta ([9c261af](https://github.com/haddowg/json-api-ts/commit/9c261afcb3d438de0278b21d0eead4da06345b0d))
+
 ## [1.33.1](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.33.0...json-api-client-v1.33.1) (2026-12-02)
 
 

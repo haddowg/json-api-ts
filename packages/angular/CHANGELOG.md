@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.3](https://github.com/haddowg/json-api-ts/compare/json-api-angular-v1.5.2...json-api-angular-v1.5.3) (2026-12-08)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.0
+  * devDependencies
+    * @haddowg/json-api-query bumped to 2.2.3
+  * peerDependencies
+    * @haddowg/json-api-query bumped to 2.2.3
+
 ## [1.5.2](https://github.com/haddowg/json-api-ts/compare/json-api-angular-v1.5.1...json-api-angular-v1.5.2) (2026-12-02)
 
 
