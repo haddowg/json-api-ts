@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -11,9 +11,11 @@ import { checkContract, MAXIMUM_CONTRACT } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
-const witness = graftedWitness('guaranteed-linkage') as unknown as OpenApiDocument
+const witness = JSON.parse(
+  readFileSync(documentPath('contract-witness.json'), 'utf8'),
+) as OpenApiDocument
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-guaranteed-linkage-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))

@@ -92,7 +92,7 @@ function requiresData(doc: OpenApiDocument, type: string, relation: string): boo
  */
 describe('generator contract 50 (a to-many that always renders its linkage)', () => {
   it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 50 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 51 })
     expect(checkContract(witness)).toBeUndefined()
   })
 
