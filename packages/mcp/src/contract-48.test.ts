@@ -23,6 +23,7 @@ const schemasOf = (doc: OpenApiDocument) =>
 const TYPED_LINKAGE = [
   ['articles', 'author'],
   ['articles', 'tags'],
+  ['articles', 'curator'],
   ['articles', 'attachments'],
   ['articles', 'sponsors'],
   ['bookings', 'rooms'],
@@ -68,7 +69,7 @@ function tools(doc: OpenApiDocument): unknown {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document', () => {
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(50)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(51)
     expect(createJsonApiMcp(modelOf(baseline)).contract).toBe(48)
   })
 

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { graftedWitness, modelOf } from './test-fixtures'
+import { modelOf, source } from './test-fixtures'
 
-const doc = graftedWitness('guaranteed-linkage')
+const doc = source('contract-witness').document
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const { model } = modelOf(doc)
 const warned = warn.mock.calls.map((call) => String(call[0]))
