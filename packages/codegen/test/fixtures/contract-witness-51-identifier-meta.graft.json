@@ -1,0 +1,2549 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 51
+  },
+  {
+    "path": [
+      "paths",
+      "/articles",
+      "get",
+      "parameters",
+      "26",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles",
+      "post",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}",
+      "patch",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/relationships/author",
+      "patch",
+      "requestBody",
+      "content",
+      "application/vnd.api+json",
+      "schema",
+      "$ref"
+    ],
+    "value": "#/components/schemas/ArticlesAuthorRelationshipRequest"
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/tags",
+      "get",
+      "parameters",
+      "8",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/publish",
+      "post",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/preview",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/revision",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/duplicate",
+      "post",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/restore",
+      "post",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": [
+      "paths",
+      "/tags/{id}/articles",
+      "get",
+      "parameters",
+      "25",
+      "schema",
+      "items",
+      "anyOf",
+      "0",
+      "enum"
+    ],
+    "value": [
+      "title",
+      "slug",
+      "status",
+      "priority",
+      "reviewStatus",
+      "reference",
+      "stage",
+      "weight",
+      "code",
+      "edition",
+      "wordCount",
+      "rating",
+      "featured",
+      "releasedOn",
+      "publishedAt",
+      "syncedAt",
+      "archivedAt",
+      "embargoLifts",
+      "editorEmail",
+      "canonicalUrl",
+      "excerpt",
+      "revision",
+      "reviewNote",
+      "originIp",
+      "keywords",
+      "priorities",
+      "analytics",
+      "address",
+      "block",
+      "shape",
+      "contact",
+      "createdAt",
+      "legacyRef",
+      "commentCount",
+      "authorName",
+      "score",
+      "sources",
+      "steps",
+      "subtitle",
+      "labels",
+      "rows",
+      "metrics",
+      "scores",
+      "totals",
+      "location",
+      "lines",
+      "sections",
+      "hero",
+      "value",
+      "threshold",
+      "level",
+      "amount",
+      "reading",
+      "defaultValue",
+      "fallbackValue",
+      "reviewedBy",
+      "approvedBy",
+      "aliases",
+      "formerAliases",
+      "placement",
+      "author",
+      "tags",
+      "publisher",
+      "cover",
+      "curator",
+      "locked",
+      "attachments",
+      "editor",
+      "sponsors",
+      "subject",
+      "gallery",
+      "formerAuthor",
+      "contributors",
+      "coAuthors",
+      "mentions",
+      "citations"
+    ]
+  },
+  {
+    "path": ["paths", "/articles/{id}/curator"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the article.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:art-[0-9]+)$"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["Articles"],
+        "summary": "Fetch the related curator of an article",
+        "description": "Returns the related `curator` resource of an article.",
+        "operationId": "fetchRelated.articles.curator",
+        "parameters": [
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "description": "Filter the collection by `name`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields[people]",
+            "in": "query",
+            "description": "A comma-separated list of `people` fields to return (sparse fieldsets).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["name", "role", "company"]
+              }
+            },
+            "style": "form",
+            "explode": false
+          },
+          {
+            "$ref": "#/components/parameters/PeopleRelatedQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The related curator resource.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorRelatedDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelated400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "FILTER_VALUE_INVALID": {
+                    "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelated403"
+                },
+                "examples": {
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelated404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["articles:read", "people:read"]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": ["paths", "/articles/{id}/relationships/curator"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the article.",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^(?:art-[0-9]+)$"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["Articles"],
+        "summary": "Fetch the curator relationship of an article",
+        "description": "Returns the `curator` relationship linkage of an article.",
+        "operationId": "fetchRelationship.articles.curator",
+        "parameters": [
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "description": "Filter the collection by `name`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The curator relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1",
+                    "meta": {
+                      "since": "2024"
+                    }
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/articles/art-1/relationships/curator",
+                      "describedby": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1relationships~1curator/get"
+                    },
+                    "related": {
+                      "href": "https://api.example.com/articles/art-1/curator",
+                      "describedby": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1curator/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1relationships~1curator/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "FILTER_VALUE_INVALID": {
+                    "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelationship403"
+                },
+                "examples": {
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorFetchRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["articles:read", "people:read"]
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Articles"],
+        "summary": "Replace the curator relationship of an article",
+        "description": "Fully replaces the `curator` relationship of an article with the supplied linkage.",
+        "operationId": "updateRelationship.articles.curator",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticlesCuratorRelationshipDocument"
+              },
+              "example": {
+                "data": {
+                  "type": "people",
+                  "id": "per-1"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated curator relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1",
+                    "meta": {
+                      "since": "2024"
+                    }
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/articles/art-1/relationships/curator",
+                      "describedby": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1relationships~1curator/get"
+                    },
+                    "related": {
+                      "href": "https://api.example.com/articles/art-1/curator",
+                      "describedby": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1curator/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1articles~1%7Bid%7D~1relationships~1curator/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorUpdateRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  },
+                  "RELATIONSHIP_TYPE_INAPPROPRIATE": {
+                    "$ref": "#/components/examples/RELATIONSHIP_TYPE_INAPPROPRIATE"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_MISSING"
+                  },
+                  "RESOURCE_IDENTIFIER_LID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_LID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_MISSING"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorUpdateRelationship403"
+                },
+                "examples": {
+                  "FULL_REPLACEMENT_PROHIBITED": {
+                    "$ref": "#/components/examples/FULL_REPLACEMENT_PROHIBITED"
+                  },
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  },
+                  "REMOVAL_PROHIBITED": {
+                    "$ref": "#/components/examples/REMOVAL_PROHIBITED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorUpdateRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  },
+                  "RELATIONSHIP_NOT_EXISTS": {
+                    "$ref": "#/components/examples/RELATIONSHIP_NOT_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesCuratorUpdateRelationship409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["articles:write"]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAtomicAdd",
+      "properties",
+      "relationships",
+      "properties",
+      "curator"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAtomicUpdate",
+      "properties",
+      "relationships",
+      "properties",
+      "curator"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAuthorRelationship",
+      "properties",
+      "data",
+      "anyOf",
+      "0",
+      "allOf",
+      "1",
+      "required"
+    ],
+    "value": ["meta"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAuthorRelationshipDocument",
+      "properties",
+      "data",
+      "anyOf",
+      "0",
+      "allOf",
+      "1",
+      "required"
+    ],
+    "value": ["meta"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesCreateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "author",
+      "$ref"
+    ],
+    "value": "#/components/schemas/ArticlesAuthorWriteRelationship"
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesCreateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "curator"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/ArticlesCuratorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesResource",
+      "properties",
+      "relationships",
+      "properties",
+      "curator"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/ArticlesCuratorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesUpdateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "author",
+      "$ref"
+    ],
+    "value": "#/components/schemas/ArticlesAuthorWriteRelationship"
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesUpdateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "curator"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/ArticlesCuratorRelationship"
+    }
+  },
+  {
+    "path": ["components", "schemas", "AtomicResult", "properties", "data", "anyOf"],
+    "value": [
+      {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ArticlesResource"
+          },
+          {
+            "$ref": "#/components/schemas/PeopleResource"
+          },
+          {
+            "$ref": "#/components/schemas/TagsResource"
+          },
+          {
+            "$ref": "#/components/schemas/VideosResource"
+          },
+          {
+            "$ref": "#/components/schemas/NoticesResource"
+          },
+          {
+            "$ref": "#/components/schemas/BookingsResource"
+          },
+          {
+            "$ref": "#/components/schemas/RoomsResource"
+          },
+          {
+            "$ref": "#/components/schemas/InboxesResource"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "articles": "#/components/schemas/ArticlesResource",
+            "people": "#/components/schemas/PeopleResource",
+            "tags": "#/components/schemas/TagsResource",
+            "videos": "#/components/schemas/VideosResource",
+            "notices": "#/components/schemas/NoticesResource",
+            "bookings": "#/components/schemas/BookingsResource",
+            "rooms": "#/components/schemas/RoomsResource",
+            "inboxes": "#/components/schemas/InboxesResource"
+          }
+        }
+      },
+      {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/ImagesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/VideosResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/CompaniesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/ArticlesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/NoticesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/RoomsResourceIdentifier"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "people": "#/components/schemas/PeopleResourceIdentifier",
+            "images": "#/components/schemas/ImagesResourceIdentifier",
+            "videos": "#/components/schemas/VideosResourceIdentifier",
+            "companies": "#/components/schemas/CompaniesResourceIdentifier",
+            "articles": "#/components/schemas/ArticlesResourceIdentifier",
+            "notices": "#/components/schemas/NoticesResourceIdentifier",
+            "rooms": "#/components/schemas/RoomsResourceIdentifier"
+          }
+        }
+      },
+      {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/ImagesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/VideosResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/CompaniesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/ArticlesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/NoticesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/RoomsResourceIdentifier"
+            }
+          ],
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "people": "#/components/schemas/PeopleResourceIdentifier",
+              "images": "#/components/schemas/ImagesResourceIdentifier",
+              "videos": "#/components/schemas/VideosResourceIdentifier",
+              "companies": "#/components/schemas/CompaniesResourceIdentifier",
+              "articles": "#/components/schemas/ArticlesResourceIdentifier",
+              "notices": "#/components/schemas/NoticesResourceIdentifier",
+              "rooms": "#/components/schemas/RoomsResourceIdentifier"
+            }
+          }
+        }
+      },
+      {
+        "description": "The linkage of the \"author\" relationship of the \"articles\" type.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "$ref": "#/components/schemas/ArticlesAuthorIdentifierMeta"
+              }
+            },
+            "required": ["meta"]
+          }
+        ]
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"tags\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TagsResourceIdentifier"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "$ref": "#/components/schemas/ArticlesTagsIdentifierMeta"
+                }
+              },
+              "required": ["meta"]
+            }
+          ]
+        }
+      },
+      {
+        "description": "The linkage of the \"curator\" relationship of the \"articles\" type.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "$ref": "#/components/schemas/CuratorMeta"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"attachments\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ImagesResourceIdentifier"
+                },
+                {
+                  "$ref": "#/components/schemas/VideosResourceIdentifier"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "images": "#/components/schemas/ImagesResourceIdentifier",
+                  "videos": "#/components/schemas/VideosResourceIdentifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "$ref": "#/components/schemas/ArticlesAttachmentsIdentifierMeta"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"sponsors\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PeopleResourceIdentifier"
+                },
+                {
+                  "$ref": "#/components/schemas/ImagesResourceIdentifier"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "people": "#/components/schemas/PeopleResourceIdentifier",
+                  "images": "#/components/schemas/ImagesResourceIdentifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "pivot": {
+                      "$ref": "#/components/schemas/ArticlesSponsorsPivot"
+                    }
+                  },
+                  "required": ["pivot"]
+                }
+              },
+              "required": ["meta"]
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"rooms\" relationship of the \"bookings\" type.",
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/RoomsResourceIdentifier"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "$ref": "#/components/schemas/BookingsRoomsIdentifierMeta"
+                }
+              },
+              "required": ["meta"]
+            }
+          ]
+        }
+      },
+      {
+        "type": "null"
+      }
+    ]
+  },
+  {
+    "path": ["components", "schemas", "ArticlesAuthorRelationshipRequest"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesAuthorWriteRelationship"],
+    "value": {
+      "type": "object",
+      "description": "Who wrote it.",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelated400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelated403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelated404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorFetchRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorRelatedDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/components/schemas/RelatedDocumentLinks"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorRelationship"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "$ref": "#/components/schemas/RelationshipLinks"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/PeopleResourceIdentifier"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/CuratorMeta"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "examples": [
+        {
+          "data": {
+            "type": "people",
+            "id": "per-1",
+            "meta": {
+              "since": "2024"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorRelationshipDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/PeopleResourceIdentifier"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/CuratorMeta"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/components/schemas/RelationshipDocumentLinks"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorUpdateRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerRelationshipTypeInappropriate"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorUpdateRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorUpdateRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404RelationshipNotExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "ArticlesCuratorUpdateRelationship409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "CuratorMeta"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": ["string", "null"],
+          "examples": ["2024"]
+        }
+      },
+      "required": ["since"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "path": ["components", "parameters", "ArticlesRelatedQuery", "schema", "properties", "curator"],
+    "value": {
+      "type": "object",
+      "description": "Sorts and filters the `curator` relationship as its related endpoint would.",
+      "properties": {
+        "filter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Filter the collection by `name`."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]
