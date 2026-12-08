@@ -441,11 +441,14 @@ function buildEntry(
             ? undefined
             : `The id of the \`${op.type}\` resource whose ${parsed.relation} to get.`,
         )
-        output = resourceOutput(
-          outputCtx,
-          relation.types,
-          'The related resource, or null when there is none.',
-        )
+        output =
+          relation.guaranteed === true
+            ? resourceOutput(outputCtx, relation.types)
+            : resourceOutput(
+                outputCtx,
+                relation.types,
+                'The related resource, or null when there is none.',
+              )
         result = 'item'
       }
       break

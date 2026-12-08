@@ -371,7 +371,9 @@ function flatResource(
       properties[name] = {
         ...(relation.cardinality === 'many'
           ? { type: 'array', items: identifier }
-          : { anyOf: [identifier, { type: 'null' }] }),
+          : relation.guaranteed === true
+            ? identifier
+            : { anyOf: [identifier, { type: 'null' }] }),
         description: `Not rendered here. Read it with the \`${readTool}\` tool.`,
       }
       continue
@@ -384,10 +386,15 @@ function flatResource(
             description: `The related ${target} resources: ${polymorphic ? 'type and id' : 'ids'}${includable ? ', or the resources themselves when included' : ''}.${relation.rendersData === true ? '' : includable ? ' It may be absent unless the read includes it.' : ' It may be absent.'}`,
           }
         : {
-            anyOf: [
-              ...(full.length === 0 ? [identifier] : [identifier, ...full]),
-              { type: 'null' },
-            ],
+            ...(relation.guaranteed === true && full.length === 0
+              ? identifier
+              : {
+                  anyOf: [
+                    identifier,
+                    ...full,
+                    ...(relation.guaranteed === true ? [] : [{ type: 'null' }]),
+                  ],
+                }),
             description: `The related ${target}: ${polymorphic ? 'its type and id' : 'its id'}${includable ? ', or the resource itself when included' : ''}.`,
           }
   }
@@ -803,6 +810,10 @@ function linkageMember(
       required.push('pivot')
     }
   }
+  // Identifiers that require `meta` render the members it declares on every member.
+  if (meta?.required === true && Object.keys(others).length > 0) {
+    required.push('meta')
+  }
   const metaDescription =
     pivot === undefined
       ? "The member's own meta, when it has any."
@@ -842,10 +853,13 @@ export function linkageOutput(ctx: OutputContext, relation: RelationDescriptor):
   return {
     type: 'object',
     properties: {
-      data: {
-        anyOf: [member, { type: 'null' }],
-        description: `The related ${target}, as type and id, or null when there is none.`,
-      },
+      data:
+        relation.guaranteed === true
+          ? { ...member, description: `The related ${target}, as type and id.` }
+          : {
+              anyOf: [member, { type: 'null' }],
+              description: `The related ${target}, as type and id, or null when there is none.`,
+            },
       meta: documentMeta(ctx, 'The document meta, when the API sends any.'),
     },
     required: withRequiredMeta(ctx, ['data']),
