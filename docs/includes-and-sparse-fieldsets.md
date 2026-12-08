@@ -161,7 +161,8 @@ album.tracks[0]!.title // each member is typed, no cast
 ```
 
 A to-one you include is `Resource | null` (an empty to-one materialises to `null`, even when
-included). A to-many you include is a `Collection` of hydrated members — the same augmented array
+included), or `Resource` when the descriptor marks it `guaranteed` because the server never
+renders it `null`. A to-many you include is a `Collection` of hydrated members — the same augmented array
 model used for top-level collections, so it still carries `$page` / `$links` / `$meta` and
 `$next()` / `$prev()`. A to-many you *don't* include is `undefined`, unless the descriptor marks
 it `rendersData` because the server always renders its linkage: then it is a `Collection` of
@@ -273,7 +274,8 @@ and you could add a `fields[albums]` entry to trim the included albums to just t
     An excluded relation is not hydrated, and a to-many may not be there at all:
 
     - **to-one, excluded** → `Identifier | null | undefined` (a bare `{ type, id }`, `null` for
-      an empty to-one, or `undefined` when the relation was links-only);
+      an empty to-one, or `undefined` when the relation was links-only), without the `null` for
+      one the descriptor marks `guaranteed`;
     - **to-many, excluded, marked `rendersData`** → a `Collection` of `Identifier` members: the
       server renders this relation's linkage on every read, as its relationship component
       requires `data`;

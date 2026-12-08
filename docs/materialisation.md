@@ -166,6 +166,13 @@ A member of the resource's own relationship types `$pivot` from the relation's p
 as the relationship endpoint does, optional where the relation isn't marked.
 A member of `.related()` is a resource object rather than linkage, so its `$pivot` stays optional.
 
+Where the response identifiers require `meta` but not its `pivot`, as they do when the server
+promises an identifier meta member, the descriptor marks the relation `metaRendered` instead. A
+member the server rendered then has `$edge` and `$edge.meta`, so `owner.$edge.meta.since` needs no
+`?.`, while `$pivot` stays optional. A member an optimistic write is still adding has no meta from
+the server yet, so while its `$optimistic` is `'pending'` its `$edge` may be `undefined` and every
+declared member of `$edge.meta` is optional.
+
 A member an [optimistic write](optimistic-updates.md) is still adding holds only the pivot values
 that write sent. A field no write can send, such as a read-only `addedAt` the server stamps on
 attach, isn't there until the response arrives, and neither is a field the write could have sent
