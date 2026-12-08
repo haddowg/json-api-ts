@@ -916,7 +916,9 @@ export class DescriptorBuilder {
       if (writeOnly) {
         delete descriptor.readPivot
         delete descriptor.pivotRendered
+        delete descriptor.metaRendered
         delete descriptor.rendersData
+        delete descriptor.guaranteed
         delete descriptor.identifierMeta
         descriptor.writeOnly = true
       }
@@ -1597,11 +1599,17 @@ export class DescriptorBuilder {
           merged.identifierMeta = entry.identifierMeta
         }
         merged.pivotRendered ||= entry.pivotRendered === true
+        merged.metaRendered ||= entry.metaRendered === true
       }
       return merged.types.length === 0 ? undefined : this.relationOf('one', merged)
     }
 
-    return undefined
+    // A to-one whose reads never render `null`: its `data` is the identifier alone.
+    const entry = this.linkageEntry(data)
+    if (entry === undefined || entry.types.length === 0) {
+      return undefined
+    }
+    return { ...this.relationOf('one', entry), guaranteed: true }
   }
 
   /**
@@ -1634,6 +1642,7 @@ export class DescriptorBuilder {
         ...(meta.pivot === undefined ? {} : { pivot: meta.pivot }),
         ...(meta.identifierMeta === undefined ? {} : { identifierMeta: meta.identifierMeta }),
         ...(pivotRequiredIn(schema.allOf, this.schemas) ? { pivotRendered: true } : {}),
+        ...(metaRequiredIn(schema.allOf) ? { metaRendered: true } : {}),
       }
     }
     const union = this.unionTypes(schema)
@@ -1652,6 +1661,8 @@ export class DescriptorBuilder {
     }
     if (pivot && entry.pivotRendered === true) {
       relation.pivotRendered = true
+    } else if (entry.metaRendered === true) {
+      relation.metaRendered = true
     }
     const identifierMeta = this.pivotDescriptor(entry.identifierMeta, 'read', 'identifierMeta')
     if (identifierMeta !== undefined) {
@@ -2208,6 +2219,8 @@ interface LinkageEntry {
   identifierMeta?: SchemaObject
   /** Whether the identifier requires `meta` and its `pivot`. */
   pivotRendered?: boolean
+  /** Whether the identifier requires `meta`. */
+  metaRendered?: boolean
 }
 
 /**
@@ -2277,6 +2290,12 @@ function pivotRequiredIn(
   )
 }
 
+/** Whether the `allOf` narrowing an identifier's `meta` requires it. */
+function metaRequiredIn(allOf: readonly SchemaObject[]): boolean {
+  const narrowing = allOf.find((entry) => isSchema(entry.properties?.['meta']))
+  return narrowing?.required?.includes('meta') === true
+}
+
 /** Whether an identifier's `meta` schema requires `pivot`, through a `$ref` or an `allOf` too. */
 function requiresPivot(
   meta: SchemaObject,
@@ -2302,7 +2321,7 @@ function pivotNodeFromAllOf(
 
 /**
  * The `meta.pivot` schema node of a relationship component or document: its to-many `items`
- * `allOf`, or a to-one `anyOf` entry's `allOf`.
+ * `allOf`, a to-one's `allOf`, or a nullable to-one's `anyOf` entry's `allOf`.
  */
 function pivotNodeOf(
   component: SchemaObject,
@@ -2314,6 +2333,9 @@ function pivotNodeOf(
   }
   if (Array.isArray(data.items?.allOf)) {
     return pivotNodeFromAllOf(data.items.allOf, schemas)
+  }
+  if (Array.isArray(data.allOf)) {
+    return pivotNodeFromAllOf(data.allOf, schemas)
   }
   for (const entry of data.anyOf ?? []) {
     if (Array.isArray(entry.allOf)) {

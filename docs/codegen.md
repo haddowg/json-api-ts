@@ -62,7 +62,7 @@ document with no JSON:API resource types at all, which generates an empty client
 
 The document's `info.x-generator.contract` is a compatibility number the projector
 stamps, which moves only when the document's structure does. This codegen reads
-contracts 24 to 50. An older document is refused, because it describes its error codes in a form
+contracts 24 to 51. An older document is refused, because it describes its error codes in a form
 this codegen no longer reads: generate it with an older codegen release. A document with no
 contract is read as it is, and a newer one generates with a warning that the client may
 miss what the server added. What each server release added is in
@@ -671,6 +671,24 @@ The same component types the relation's slot in a create or update body, where t
 sends `data`, so the requirement changes nothing on writes. A to-one is typed as before, and a
 hand-written descriptor without the flag treats every to-many as possibly links-only.
 
+### To-ones that are never null
+
+A to-one whose `<Type><Rel>Relationship` component types `data` as the identifier alone, with no
+`null` branch, is one the server promises every read renders as set, as a relation declared
+`guaranteed()` is. The codegen marks it `guaranteed: true`. An included slot, `.related()` and
+`.rel(name).get()` then resolve to the resource or identifier without `null`, and a slot the read
+leaves out is the identifier or `undefined`, since a read may still render only its links:
+
+```ts
+const article = await client.articles.get('1', { include: ['owner'] })
+article.owner.name                                  // no null check
+await client.articles.id('1').rel('owner').set(null) // still allowed where the write takes null
+```
+
+The linkage `data` can be a `$ref` to the identifier, an `allOf` that types its meta, or a
+`oneOf` for a polymorphic relation. Writes read their own request shapes, which still take `null`
+unless [`nonNullOn`](#required-relations) says otherwise.
+
 ### Write-only relations
 
 A write-only relation is one the create and update bodies accept but no response
@@ -765,6 +783,12 @@ related resource's own meta can sit there too:
 const article = await client.articles.get('1')
 article.author?.$edge?.meta?.role // string
 ```
+
+Where the response identifiers require `meta`, as they do when the server promises one of its
+members, the codegen marks the relation `metaRendered: true` (or `pivotRendered: true` when they
+require its `pivot` too). A member the server rendered then types `$edge.meta` as present; see
+[materialisation](materialisation.md). The members can also come from a component the server names
+and shares between relations; the codegen reads it the same way.
 
 Identifier meta is read-only, so no write takes it, and the related endpoint doesn't render
 it: its members are resource objects, not linkage. A polymorphic relation types the meta of
@@ -1055,7 +1079,8 @@ document's structure:
   [`readPivot` and `writePivot`](#pivot-fields)), its declared
   [`identifierMeta`](#identifier-meta), whether it is
   [`writeOnly`](#write-only-relations), whether a to-many renders its linkage on every read
-  ([`rendersData`](#to-manys-that-always-render-data)), whether a create must send it
+  ([`rendersData`](#to-manys-that-always-render-data)), whether a to-one is never `null` on a
+  read ([`guaranteed`](#to-ones-that-are-never-null)), whether a create must send it
   (`requiredOnCreate`), the writes refusing `null` for it (`nonNullOn`) or an empty list
   (`nonEmptyOn`, see
   [required relations](#required-relations)), its `uriField` when its paths use a

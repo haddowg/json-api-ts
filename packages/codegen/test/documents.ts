@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -23,4 +24,33 @@ export type DocumentName = keyof typeof DOCUMENTS
 /** The installed path of a pinned server document. */
 export function documentPath(name: DocumentName): string {
   return require.resolve(DOCUMENTS[name])
+}
+
+/** The grafts recorded from core pull requests whose witness no pinned release carries yet. */
+export type WitnessGraft = 'guaranteed-linkage' | 'identifier-meta'
+
+/**
+ * Core's contract witness from an unreleased pull request, built by applying the changes recorded
+ * in `fixtures/contract-witness-51-<graft>.graft.json` to the pinned witness. Each change sets the
+ * value at a path. Read the pinned witness instead once a core release carries it.
+ */
+export function graftedWitness(graft: WitnessGraft): Record<string, unknown> {
+  const doc = JSON.parse(readFileSync(documentPath('contract-witness.json'), 'utf8')) as Record<
+    string,
+    unknown
+  >
+  const changes = JSON.parse(
+    readFileSync(
+      new URL(`fixtures/contract-witness-51-${graft}.graft.json`, import.meta.url),
+      'utf8',
+    ),
+  ) as { path: string[]; value: unknown }[]
+  for (const { path, value } of changes) {
+    let node = doc
+    for (const key of path.slice(0, -1)) {
+      node = node[key] as Record<string, unknown>
+    }
+    node[path.at(-1)!] = value
+  }
+  return doc
 }
