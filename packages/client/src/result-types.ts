@@ -104,7 +104,8 @@ export interface ListMethods<P = Page, TType extends string = string>
  * `meta.pivot` (relationship/related endpoints), `undefined` otherwise. `Meta` types
  * `$edge.meta` where the linkage renders the relation's declared identifier meta. `Rendered` is
  * `true` for a member of a linkage that renders `meta.pivot` on every member, whose `$edge`,
- * `$edge.meta` and `$pivot` are then always present.
+ * `$edge.meta` and `$pivot` are then always present, and `'meta'` for one that renders `meta` on
+ * every member, whose `$edge` and `$edge.meta` are then present on a member the server rendered.
  *
  * `Pending` is the pivot and edge meta a pending optimistic member carries, when they differ from
  * a confirmed one's: such a member holds only the pivot values its write sent, so every field the
@@ -114,13 +115,19 @@ export interface ListMethods<P = Page, TType extends string = string>
 export type EdgeMembers<
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Pending extends PendingEdge = never,
 > = [Pending] extends [never]
   ? EdgeAccessors<Pivot, Meta, Rendered, 'pending' | undefined>
   :
       | EdgeAccessors<Pivot, Meta, Rendered, undefined>
       | EdgeAccessors<Pending['pivot'], Pending['meta'], Rendered, 'pending'>
+
+/**
+ * Which of a linkage member's edge accessors every response renders: `true` for `$edge`,
+ * `$edge.meta` and `$pivot`, `'meta'` for `$edge` and `$edge.meta`, `false` for none of them.
+ */
+export type EdgeRendering = boolean | 'meta'
 
 /** The pivot and edge meta of a pending optimistic member, as {@link EdgeMembers} takes them. */
 export interface PendingEdge {
@@ -132,7 +139,7 @@ export interface PendingEdge {
 type EdgeAccessors<
   Pivot,
   Meta extends Record<string, unknown>,
-  Rendered extends boolean,
+  Rendered extends EdgeRendering,
   Optimistic extends 'pending' | undefined,
 > = [Optimistic] extends ['pending']
   ? PendingEdgeMethods<Pivot, Meta, Rendered>
@@ -142,10 +149,10 @@ type EdgeAccessors<
 export interface EdgeMethods<
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Optimistic extends 'pending' | undefined = 'pending' | undefined,
 > {
-  readonly $edge: Rendered extends true
+  readonly $edge: Rendered extends true | 'meta'
     ? Edge<Meta> & { readonly meta: Meta }
     : Edge<Meta> | undefined
   readonly $pivot: Rendered extends true ? Pivot : Pivot | undefined
@@ -156,11 +163,14 @@ export interface EdgeMethods<
   readonly $optimistic?: Optimistic
 }
 
-/** The {@link EdgeMethods} of a member a pending write holds, with only the pivot that write sent. */
+/**
+ * The {@link EdgeMethods} of a member a pending write holds, with only the pivot that write sent.
+ * It carries no meta the server adds, so only a rendered pivot makes `$edge` present.
+ */
 export interface PendingEdgeMethods<
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
 > {
   readonly $edge: Rendered extends true
     ? Edge<Meta> & { readonly meta: Meta }
@@ -409,7 +419,7 @@ export type IdentifierMember<
   TType extends string,
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Pending extends PendingEdge = never,
 > = [EdgeMembers<Pivot, Meta, Rendered, Pending>] extends [infer EdgeM]
   ? // Built inline, not through an alias, so an editor shows the identifier and not this name.
@@ -432,7 +442,7 @@ export type HydratedMember<
   F = unknown,
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Pending extends PendingEdge = never,
   Inc = never,
 > = TType extends unknown
@@ -449,7 +459,7 @@ type Hydrated<
   F = unknown,
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Pending extends PendingEdge = never,
   Inc = never,
 > =
@@ -497,14 +507,20 @@ type NamedPendingEdge<
   Pivot = NamedPivot<A, T, R, 'pending', PendingPivotOf<D, T, R>>,
 > = [PendingEdgeOf<D, T, R>] extends [never]
   ? never
-  : { readonly pivot: Pivot; readonly meta: EdgeMetaOf<D, T, R, Pivot> }
+  : {
+      readonly pivot: Pivot
+      // A pending member carries no meta the server adds, so none of its declared members.
+      readonly meta: D[T]['relations'][R] extends { metaRendered: true }
+        ? Partial<EdgeMetaOf<D, T, R, Pivot>>
+        : EdgeMetaOf<D, T, R, Pivot>
+    }
 
 /** An identifier related value distributes over a polymorphic union of related types. */
 type Identifier<
   TType extends string,
   Pivot = Record<string, unknown>,
   Meta extends Record<string, unknown> = Record<string, unknown>,
-  Rendered extends boolean = false,
+  Rendered extends EdgeRendering = false,
   Pending extends PendingEdge = never,
 > = TType extends string ? IdentifierMember<TType, Pivot, Meta, Rendered, Pending> : never
 
@@ -519,6 +535,20 @@ type PivotRendered<
 > = D[T]['relations'][R] extends { pivotRendered: true } ? true : false
 
 /**
+ * Which edge accessors relation `R`'s members always have: `true` where it renders `meta.pivot` on
+ * every member, `'meta'` where it renders `meta` on every member, else `false`.
+ */
+type EdgeRenderedOf<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+> = D[T]['relations'][R] extends { pivotRendered: true }
+  ? true
+  : D[T]['relations'][R] extends { metaRendered: true }
+    ? 'meta'
+    : false
+
+/**
  * `true` when every response renders relation `R`'s linkage as `data`, as the descriptor's
  * `rendersData` says.
  */
@@ -529,12 +559,25 @@ type RendersData<
 > = D[T]['relations'][R] extends { rendersData: true } ? true : false
 
 /**
+ * `V`, or `V | null` unless the descriptor marks to-one `R` `guaranteed`, as a relation no read
+ * renders `null` for.
+ */
+type ToOne<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  V,
+> = D[T]['relations'][R] extends { guaranteed: true } ? V : V | null
+
+/**
  * The static value of one relation slot, resolved by cardinality and whether one of the read's
  * include paths `Inc` starts with the relation's name:
  *
  * - to-one, included  -> the hydrated related resource, or `null` (an empty to-one with
- *   `data: null` materialises to `null` even when included);
- * - to-one, excluded  -> `Identifier | null | undefined` (absent/links-only/empty are valid);
+ *   `data: null` materialises to `null` even when included) unless the descriptor marks it
+ *   `guaranteed`;
+ * - to-one, excluded  -> `Identifier | null | undefined` (absent/links-only/empty are valid),
+ *   without the `null` for a `guaranteed` one;
  * - to-many, included -> a `Collection` of hydrated members;
  * - to-many, excluded, and the descriptor's `rendersData` says every response renders its
  *   linkage -> a `Collection` of identifier members;
@@ -563,23 +606,28 @@ type RelationValue<
             F,
             ReadPivot<D, A, T, R>,
             EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-            PivotRendered<D, T, R>,
+            EdgeRenderedOf<D, T, R>,
             NamedPendingEdge<D, A, T, R>,
             IncludeTail<Inc, R>
           >,
           RelationPage<D, T, R>
         >
-      : Hydrated<
+      : ToOne<
           D,
-          A,
-          RelatedType<D, T, R>,
-          F,
-          ReadPivot<D, A, T, R>,
-          EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-          PivotRendered<D, T, R>,
-          NamedPendingEdge<D, A, T, R>,
-          IncludeTail<Inc, R>
-        > | null
+          T,
+          R,
+          Hydrated<
+            D,
+            A,
+            RelatedType<D, T, R>,
+            F,
+            ReadPivot<D, A, T, R>,
+            EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
+            EdgeRenderedOf<D, T, R>,
+            NamedPendingEdge<D, A, T, R>,
+            IncludeTail<Inc, R>
+          >
+        >
     : IsMany<D, T, R> extends true
       ? RendersData<D, T, R> extends true
         ? RelationCollection<
@@ -587,21 +635,25 @@ type RelationValue<
               RelatedType<D, T, R>,
               ReadPivot<D, A, T, R>,
               EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-              PivotRendered<D, T, R>,
+              EdgeRenderedOf<D, T, R>,
               NamedPendingEdge<D, A, T, R>
             >,
             RelationPage<D, T, R>
           >
         : undefined
       :
-          | Identifier<
-              RelatedType<D, T, R>,
-              ReadPivot<D, A, T, R>,
-              EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-              PivotRendered<D, T, R>,
-              NamedPendingEdge<D, A, T, R>
+          | ToOne<
+              D,
+              T,
+              R,
+              Identifier<
+                RelatedType<D, T, R>,
+                ReadPivot<D, A, T, R>,
+                EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
+                EdgeRenderedOf<D, T, R>,
+                NamedPendingEdge<D, A, T, R>
+              >
             >
-          | null
           | undefined
 
 /**
@@ -1216,7 +1268,10 @@ export type ResourceDataOf<D extends ApiDescriptor, A, T extends TypeName<D>, In
       | undefined
   }
 
-/** The plain data of relation `R`: a list of members for a to-many, one or `null` for a to-one. */
+/**
+ * The plain data of relation `R`: a list of members for a to-many, one or `null` for a to-one,
+ * never `null` for a `guaranteed` one.
+ */
 type RelationData<
   D extends ApiDescriptor,
   A,
@@ -1226,7 +1281,7 @@ type RelationData<
 > =
   IsMany<D, T, R> extends true
     ? readonly MemberData<D, A, T, R, Inc>[]
-    : MemberData<D, A, T, R, Inc> | null
+    : ToOne<D, T, R, MemberData<D, A, T, R, Inc>>
 
 /** One member of relation `R` as plain data, with its `$pivot` where the relation carries one. */
 type MemberData<
@@ -1510,8 +1565,9 @@ export type PendingPivotOf<
 
 /**
  * The {@link PendingEdge} of the linkage members of relation `R`, where the relation renders its
- * pivot on every member and requires a field of it that the write pivot doesn't. `never` otherwise:
- * a pending member then types like a confirmed one.
+ * pivot on every member and requires a field of it that the write pivot doesn't, or renders `meta`
+ * on every member, which a pending member lacks. `never` otherwise: a pending member then types
+ * like a confirmed one.
  */
 type PendingEdgeOf<
   D extends ApiDescriptor,
@@ -1524,7 +1580,12 @@ type PendingEdgeOf<
         readonly pivot: PendingPivotOf<D, T, R>
         readonly meta: EdgeMetaOf<D, T, R, PendingPivotOf<D, T, R>>
       }
-  : never
+  : D[T]['relations'][R] extends { metaRendered: true }
+    ? {
+        readonly pivot: PendingPivotOf<D, T, R>
+        readonly meta: Partial<EdgeMetaOf<D, T, R, PendingPivotOf<D, T, R>>>
+      }
+    : never
 
 /** Whether a {@link PivotDescriptor} takes no member at all: no field, and closed. */
 type TakesNoMember<P> = P extends { fields: infer Fl }
@@ -1808,8 +1869,8 @@ export type DeleteResult<D extends ApiDescriptor, T extends TypeName<D>> = [
 /**
  * A hydrated related VALUE for relation `R` of type `T`, resolved by cardinality over the
  * (possibly polymorphic) related type(s): a `Collection` of hydrated members for to-many,
- * the hydrated member (or `null`) for to-one. Each member's `$pivot` is typed from the
- * relation's `readPivot`.
+ * the hydrated member (or `null`, unless the relation is `guaranteed`) for to-one. Each member's
+ * `$pivot` is typed from the relation's `readPivot`.
  */
 type RelatedValue<
   D extends ApiDescriptor,
@@ -1824,14 +1885,20 @@ type RelatedValue<
         RelationPage<D, T, R, Q>,
         MetaOrLoose<RelatedMeta<D, T, R>>
       >
-    : WithDocumentMeta<
-        Hydrated<D, A, RelatedType<D, T, R>, unknown, ReadPivot<D, A, T, R>>,
-        RelatedMeta<D, T, R>
-      > | null
+    : ToOne<
+        D,
+        T,
+        R,
+        WithDocumentMeta<
+          Hydrated<D, A, RelatedType<D, T, R>, unknown, ReadPivot<D, A, T, R>>,
+          RelatedMeta<D, T, R>
+        >
+      >
 
 /**
  * A linkage VALUE for relation `R` (the `/relationships/{rel}` endpoint, identifiers only):
- * a `Collection` of identifier members for to-many, a single identifier (or `null`) for to-one.
+ * a `Collection` of identifier members for to-many, a single identifier (or `null`, unless the
+ * relation is `guaranteed`) for to-one.
  * Each member's `$pivot` is typed from the relation's `readPivot`, and its `$edge.meta` from its
  * `identifierMeta`. `Settled` is `true` for linkage no cache layer can hold pending, such as an
  * atomic result, whose members are typed only as confirmed.
@@ -1850,18 +1917,23 @@ type LinkageValue<
           RelatedType<D, T, R>,
           ReadPivot<D, A, T, R>,
           EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-          PivotRendered<D, T, R>,
+          EdgeRenderedOf<D, T, R>,
           Settled extends true ? never : NamedPendingEdge<D, A, T, R>
         >,
         RelationPage<D, T, R, Q>
       >
-    : Identifier<
-        RelatedType<D, T, R>,
-        ReadPivot<D, A, T, R>,
-        EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
-        PivotRendered<D, T, R>,
-        Settled extends true ? never : NamedPendingEdge<D, A, T, R>
-      > | null
+    : ToOne<
+        D,
+        T,
+        R,
+        Identifier<
+          RelatedType<D, T, R>,
+          ReadPivot<D, A, T, R>,
+          EdgeMetaOf<D, T, R, ReadPivot<D, A, T, R>>,
+          EdgeRenderedOf<D, T, R>,
+          Settled extends true ? never : NamedPendingEdge<D, A, T, R>
+        >
+      >
 
 /**
  * The query relation `R`'s relationship read takes, its `sort` and `filter` narrowed to what the

@@ -248,7 +248,8 @@ Every read materialises the wire document into flat resource objects:
 - a **single** read (`get`) resolves to one materialised resource, with `$self`, `$meta`,
   `$links` and `$rel(name)` on the side;
 - a **linkage** read (`.rel(name).get()`) resolves to resource identifiers (a `Collection`
-  of identifiers for to-many, a single identifier or `null` for to-one).
+  of identifiers for to-many, a single identifier or `null` for to-one, never `null` for one the
+  descriptor marks `guaranteed`).
 
 A `204`/empty response resolves to `undefined`. The full materialisation model — flat props,
 `$`-accessors, augmented arrays, link-driven navigation — is

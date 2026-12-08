@@ -133,12 +133,28 @@ export interface RelationDescriptor {
    */
   pivotRendered?: boolean
   /**
+   * `true` when a response renders `meta` on every member of the relation's linkage, as its
+   * response identifiers require `meta`, such as where the server's identifier meta resolver
+   * promises a member. A member the server rendered then always has `$edge` and `$edge.meta`; a
+   * pending optimistic member, which carries no server meta, may not. {@link pivotRendered}
+   * implies it, so a relation carries one flag or the other.
+   */
+  metaRendered?: boolean
+  /**
    * `true` for a to-many whose linkage every response renders as `data`, as its relationship
    * component requires `data`: a resource read then types its slot as a list of identifiers when
    * the read doesn't include it. Absent means a response may render only the relation's links,
    * so the slot is `undefined` unless the read includes it.
    */
   rendersData?: boolean
+  /**
+   * `true` for a to-one whose linkage no read renders as `null`, as its relationship component's
+   * `data` is the identifier alone (the server's `guaranteed()`). An included slot, the related
+   * read and the relationship read are then typed without `null`, and an excluded slot as an
+   * identifier or `undefined`. Writes still take `null` unless {@link nonNullOn} names them.
+   * Absent means a read may render `null`.
+   */
+  guaranteed?: boolean
   /**
    * The `meta.pivot` a request may send on each member (`<Type><Rel>WritePivot`): a create,
    * update or atomic body, or a relationship mutation. One with no `fields` and no `additional`
