@@ -1,14 +1,37 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import type { JsonSchema } from './openapi'
-import { graftedWitness, modelOf, source } from './test-fixtures'
+import type { JsonSchema, OpenApiDocument } from './openapi'
+import { modelOf, source } from './test-fixtures'
 
-const doc = graftedWitness('identifier-meta')
+const doc = source('contract-witness').document
+
+/**
+ * The witness as it reads where `author`'s identifiers don't require `meta`: its relationship
+ * component doesn't list it and its writes take that component, with no request shapes of their
+ * own.
+ */
+function withOptionalAuthorMeta(from: OpenApiDocument): OpenApiDocument {
+  const copy = structuredClone(from) as unknown as {
+    components: { schemas: Record<string, Record<string, any>> }
+  }
+  const schemas = copy.components.schemas
+  for (const name of ['ArticlesAuthorRelationship', 'ArticlesAuthorRelationshipDocument']) {
+    delete schemas[name]!['properties']['data'].anyOf[0].allOf[1].required
+  }
+  for (const name of ['ArticlesCreateRequest', 'ArticlesUpdateRequest']) {
+    schemas[name]!['properties']['data'].properties.relationships.properties.author = {
+      $ref: '#/components/schemas/ArticlesAuthorRelationship',
+    }
+  }
+  delete schemas['ArticlesAuthorWriteRelationship']
+  delete schemas['ArticlesAuthorRelationshipRequest']
+  return copy as unknown as OpenApiDocument
+}
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const { model } = modelOf(doc)
 const warned = warn.mock.calls.map((call) => String(call[0]))
 warn.mockRestore()
-const before = modelOf(source('contract-witness').document).model
+const before = modelOf(withOptionalAuthorMeta(doc)).model
 
 const tool = (from: typeof model, name: string) =>
   from.tools.find((entry) => entry.tool.name === name)!.tool
@@ -30,7 +53,7 @@ describe('named and required identifier meta (generator contract 51)', () => {
     })
   })
 
-  it('takes the same author on a create or an update as before', () => {
+  it('takes the same author on a create or an update as with its meta optional', () => {
     for (const name of ['articles_create', 'articles_update']) {
       const input = (from: typeof model) =>
         (tool(from, name).inputSchema as unknown as { properties: Record<string, JsonSchema> })
@@ -39,7 +62,7 @@ describe('named and required identifier meta (generator contract 51)', () => {
     }
   })
 
-  it('describes the author it reads as before', () => {
+  it('describes the author it reads as with its meta optional', () => {
     const output = (from: typeof model) =>
       (
         tool(from, 'articles_get').outputSchema as unknown as {
@@ -65,9 +88,6 @@ describe('named and required identifier meta (generator contract 51)', () => {
     const required = member(withoutRelated(doc))
     expect(required.required).toEqual(['type', 'id', 'meta'])
     expect(Object.keys(required.properties['meta']!['properties'] as object)).toContain('role')
-    expect(member(withoutRelated(source('contract-witness').document)).required).toEqual([
-      'type',
-      'id',
-    ])
+    expect(member(withoutRelated(withOptionalAuthorMeta(doc))).required).toEqual(['type', 'id'])
   })
 })

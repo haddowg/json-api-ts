@@ -12,8 +12,8 @@ const { document: witness } = source('contract-witness')
  */
 describe('generator contract 44 (closed range filters)', () => {
   it('reads the witness', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(50)
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(50)
+    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(51)
   })
 
   it('takes a range filter as an object of its bounds and nothing else', () => {

@@ -20,8 +20,8 @@ const filterOf = (tool: string): Record<string, JsonSchema> => {
  */
 describe('generator contract 45 (date formats on filter values)', () => {
   it('reads the witness', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(50)
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(50)
+    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(51)
   })
 
   it("carries a date filter's format into the tool's filter argument", () => {

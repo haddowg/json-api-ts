@@ -23,7 +23,7 @@ const MAY_BE_ABSENT = 'It may be absent'
  */
 describe('generator contract 50 (a to-many that always renders its linkage)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(50)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(51)
   })
 
   it('carries the flag in the descriptor the runtime calls through', () => {
