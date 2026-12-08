@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.32.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.31.0...json-api-codegen-v2.32.0) (2026-12-08)
+
+
+### Features
+
+* **codegen:** read generator contract 51 and to-ones that are never null ([f6c6542](https://github.com/haddowg/json-api-ts/commit/f6c654274c4b176fa47d6e618c492fb8ad4cc18a))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.0
+
 ## [2.31.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.30.0...json-api-codegen-v2.31.0) (2026-12-02)
 
 

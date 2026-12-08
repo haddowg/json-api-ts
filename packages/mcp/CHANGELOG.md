@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.36.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.35.0...json-api-mcp-v1.36.0) (2026-12-08)
+
+
+### Features
+
+* **mcp:** read generator contract 51 and to-ones that are never null ([f7d3220](https://github.com/haddowg/json-api-ts/commit/f7d32207c0e75b3c21a7110c0b00fb762d5016f3))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.0
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.0
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.0
+
 ## [1.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.34.0...json-api-mcp-v1.35.0) (2026-12-02)
 
 
