@@ -322,9 +322,9 @@ function isResourceCountOperation(
  * `202 Accepted` job until it's done.
  */
 interface WriteOpts {
-  include?: readonly string[]
-  fields?: Record<string, readonly string[]>
-  withCount?: readonly string[]
+  include?: readonly string[] | undefined
+  fields?: Readonly<Record<string, readonly string[]>> | undefined
+  withCount?: readonly string[] | undefined
   relatedQuery?: ReadQuery['relatedQuery']
   wait?: boolean | PollOptions
   /** The request document's top-level `meta`. */
@@ -633,11 +633,8 @@ function actionValue(
  * it answers with as they shape a read's.
  */
 function actionDocumentQuery(options: ActionCallOptions): ReadQuery | undefined {
-  return writeQuery({
-    ...(options.include === undefined ? {} : { include: options.include }),
-    ...(options.fields === undefined ? {} : { fields: options.fields }),
-    ...(options.withCount === undefined ? {} : { withCount: options.withCount }),
-  })
+  const { include, fields, withCount } = options
+  return writeQuery({ include, fields, withCount })
 }
 
 /**
