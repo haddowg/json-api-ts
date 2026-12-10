@@ -834,11 +834,17 @@ export type ResourceCountToken<
   T extends TypeName<D>,
   Op extends ResourceCountOperation,
 > = Op extends ResourceCountOperation
-  ? D[T] extends { resourceCountable: { [K in Op]: { tokens: infer Tokens } } }
-    ? Tokens extends readonly (infer Token)[]
-      ? Exclude<Token & string, '_self_'>
-      : never
+  ? D[T] extends { resourceCountable: { [K in Op]: infer C } }
+    ? CountTokensOf<C>
     : never
+  : never
+
+/**
+ * The relations a {@link CountableDescriptor} `C` counts on one resource: its `tokens`, never
+ * `_self_`. `never` when `C` lists none.
+ */
+type CountTokensOf<C> = C extends { tokens: readonly (infer Token)[] }
+  ? Exclude<Token & string, '_self_'>
   : never
 
 /**
@@ -2338,6 +2344,24 @@ export type SingletonUpdateInput<D extends ApiDescriptor, W, T extends TypeName<
 > & { id: string }
 
 /**
+ * The options that shape the resource document a create, an update or an action answers with:
+ * the `include` paths, the sparse `fields` per type and the relations to count, each typed and
+ * narrowing the materialised result as a read's do.
+ */
+export interface ShapeOptions<Inc, F, Cnt> {
+  /** The relation paths to include in the response document. */
+  include?: Inc
+  /** Sparse fieldsets per type — narrows the materialised response. */
+  fields?: F
+  /**
+   * The relations to count (the Countable profile), comma-joined onto `withCount`. Each reads back
+   * as a `number` from `$count` on the resource answered with. Present only when the call
+   * advertises it.
+   */
+  withCount?: Cnt
+}
+
+/**
  * Options for a create/update write: an optional `include`/`fields` narrowing the materialised
  * response, and the `withCount` write `Op` advertises.
  */
@@ -2348,15 +2372,7 @@ export interface WriteOptions<
   F extends FieldsMap<D> = FieldsMap<D>,
   Op extends AcceptedOperation = AcceptedOperation,
   Cnt extends readonly ResourceCountToken<D, T, Op>[] = readonly ResourceCountToken<D, T, Op>[],
-> {
-  include?: Inc
-  /** Sparse fieldsets per type — narrows the materialised write response. */
-  fields?: F
-  /**
-   * The relations to count (the Countable profile), comma-joined onto `withCount`. Each reads back
-   * as a `number` from `$count` on the written resource. Present only when the write advertises it.
-   */
-  withCount?: Cnt
+> extends ShapeOptions<Inc, F, Cnt> {
   /**
    * A `filter` and `sort` per relation of the written resource (the Relationship Queries
    * profile). Present only when the write advertises it.
@@ -2841,21 +2857,22 @@ type ActionIncludePath<D extends ApiDescriptor, Act> = Act extends {
   : never
 
 /** A relation an action counts with `withCount`, or `never`. */
-type ActionCountToken<Act> = Act extends { countable: { tokens: readonly (infer Token)[] } }
-  ? Exclude<Token & string, '_self_'>
-  : never
+type ActionCountToken<Act> = Act extends { countable: infer C } ? CountTokensOf<C> : never
 
 /**
- * The `include`, `fields` and `withCount` options of an action answering with a resource
- * document, each present only when the action takes it; `unknown` (adding nothing) otherwise.
+ * The {@link ShapeOptions} of an action answering with a resource document, each present only
+ * when the action takes it; none otherwise.
  */
-type ActionShapeOptions<D extends ApiDescriptor, Act, Inc, F, Cnt> = ([
-  ActionIncludePath<D, Act>,
-] extends [never]
-  ? unknown
-  : { include?: Inc }) &
-  (Act extends { sparseFieldsets: true } ? { fields?: F } : unknown) &
-  ([ActionCountToken<Act>] extends [never] ? unknown : { withCount?: Cnt })
+type ActionShapeOptions<D extends ApiDescriptor, Act, Inc, F, Cnt> = Pick<
+  ShapeOptions<Inc, F, Cnt>,
+  ActionShapeKey<D, Act>
+>
+
+/** The {@link ShapeOptions} an action takes. */
+type ActionShapeKey<D extends ApiDescriptor, Act> =
+  | ([ActionIncludePath<D, Act>] extends [never] ? never : 'include')
+  | (Act extends { sparseFieldsets: true } ? 'fields' : never)
+  | ([ActionCountToken<Act>] extends [never] ? never : 'withCount')
 
 /** The raw response media types an action declares (`[]` when none). */
 type RawOutputOf<Act> = Act extends { rawOutput: infer R extends readonly RawOutputMedia[] }
