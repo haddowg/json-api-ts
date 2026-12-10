@@ -1340,10 +1340,9 @@ export class DescriptorBuilder {
         ) {
           action.sparseFieldsets = true
         }
-        const countable = withCountParam(op)
-        const tokens = countable?.tokens.filter((token) => token !== '_self_') ?? []
-        if (countable !== undefined && tokens.length > 0) {
-          action.countable = { tokens, profile: countable.profile }
+        const countable = resourceCountableOf(op)
+        if (countable !== undefined && countable.tokens.length > 0) {
+          action.countable = countable
         }
         // A `200` and a `201` naming different types can't share one output view; the first wins.
         for (const ref of documents.slice(1)) {
@@ -2075,12 +2074,9 @@ export class DescriptorBuilder {
     ]
     const out: Partial<Record<ResourceCountOperation, CountableDescriptor>> = {}
     for (const [operation, op] of operations) {
-      const countable = withCountParam(op)
+      const countable = resourceCountableOf(op)
       if (countable !== undefined) {
-        out[operation] = {
-          tokens: countable.tokens.filter((token) => token !== '_self_'),
-          profile: countable.profile,
-        }
+        out[operation] = countable
       }
     }
     return Object.keys(out).length > 0 ? out : undefined
@@ -2556,6 +2552,20 @@ function withCountParam(op: OperationObject | undefined): CountableDescriptor | 
     return { tokens, profile }
   }
   return undefined
+}
+
+/**
+ * The `withCount` of an operation answering with one resource, as {@link withCountParam} reads it,
+ * less `_self_`, which counts a collection.
+ */
+function resourceCountableOf(op: OperationObject | undefined): CountableDescriptor | undefined {
+  const countable = withCountParam(op)
+  return countable === undefined
+    ? undefined
+    : {
+        tokens: countable.tokens.filter((token) => token !== '_self_'),
+        profile: countable.profile,
+      }
 }
 
 /** The schema of the operation's parameter of that name, if it carries one. */
