@@ -270,7 +270,11 @@ function applyRelatedQuery(
     }
     return matchers.get(rel)?.(key) ?? false
   }
-  const profile = ctx.descriptor[rendered]?.relatedQuery?.profile
+  addProfile(req, ctx.descriptor[rendered]?.relatedQuery?.profile)
+}
+
+/** Add a profile to the request's negotiated `profiles`, once. */
+function addProfile(req: JsonApiRequest, profile: string | undefined): void {
   if (profile !== undefined && !(req.profiles ?? []).includes(profile)) {
     req.profiles = [...(req.profiles ?? []), profile]
   }
@@ -291,21 +295,26 @@ function negotiateProfiles(
   relationForCount?: string,
   operation?: string,
 ): void {
-  const profiles: string[] = []
+  const descriptor = ctx.descriptor[type]
+  negotiateCountable(
+    query,
+    relationForCount !== undefined
+      ? descriptor?.relations[relationForCount]?.countable?.profile
+      : ((isResourceCountOperation(operation)
+          ? descriptor?.resourceCountable?.[operation]?.profile
+          : undefined) ?? descriptor?.countable?.profile),
+    req,
+  )
+}
+
+/** Negotiate the Countable `profile` when the query counts at least one relation. */
+function negotiateCountable(
+  query: ReadQuery,
+  profile: string | undefined,
+  req: JsonApiRequest,
+): void {
   if (query.withCount !== undefined && query.withCount.length > 0) {
-    const descriptor = ctx.descriptor[type]
-    const profile =
-      relationForCount !== undefined
-        ? descriptor?.relations[relationForCount]?.countable?.profile
-        : ((isResourceCountOperation(operation)
-            ? descriptor?.resourceCountable?.[operation]?.profile
-            : undefined) ?? descriptor?.countable?.profile)
-    if (profile !== undefined) {
-      profiles.push(profile)
-    }
-  }
-  if (profiles.length > 0) {
-    req.profiles = [...(req.profiles ?? []), ...profiles]
+    addProfile(req, profile)
   }
 }
 
@@ -518,10 +527,7 @@ async function runAction(
   const shape = actionDocumentQuery(options)
   if (shape !== undefined) {
     req.query = { ...req.query, ...shape }
-    const profile = action.countable?.profile
-    if (shape.withCount !== undefined && profile !== undefined) {
-      req.profiles = [...(req.profiles ?? []), profile]
-    }
+    negotiateCountable(shape, action.countable?.profile, req)
   }
   if (options.relatedQuery !== undefined) {
     req.query = { ...req.query, relatedQuery: options.relatedQuery }
