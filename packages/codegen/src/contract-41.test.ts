@@ -87,6 +87,7 @@ describe('generator contract 41 (typed document meta)', () => {
       outputType: 'notices',
       outputCardinality: 'one',
       relatedQuery: true,
+      sparseFieldsets: true,
       documentMeta: { '200': { fields: { marked: 'integer' } } },
     })
     // A collection read whose document narrows `<Type>Collection` still names the collection path.
@@ -106,6 +107,7 @@ describe('generator contract 41 (typed document meta)', () => {
       outputType: 'notices',
       outputCardinality: 'one',
       relatedQuery: true,
+      sparseFieldsets: true,
       documentMeta: {
         '200': { fields: { unchanged: 'boolean' } },
         '201': { fields: { snapshotOf: 'string' } },

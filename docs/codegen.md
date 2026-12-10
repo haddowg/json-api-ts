@@ -1177,7 +1177,10 @@ document's structure:
   type aliases. See [custom actions](custom-actions.md). An action needing OAuth
   scopes carries them as `scopes`, and one declaring a `202 Accepted` carries
   `accepted: { jobType }`. Its `output` and `outputType` come from its other success
-  responses, since a `202`'s body is the job.
+  responses, since a `202`'s body is the job. An action answering with a resource document
+  carries what its operation documents for shaping it, rooted at the `outputType`:
+  `includable` (its `include` enum), `sparseFieldsets: true` (it takes `fields[<type>]`) and
+  `countable` (its `withCount` tokens and profile).
 - **`accepted`** — the writes that declare a `202 Accepted`, keyed `create` or `update`,
   each `{ jobType }`: the job type the `202` body's primary `data` names, from a `$ref` to
   that type's document or an inline document of a type the server doesn't register.

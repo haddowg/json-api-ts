@@ -229,6 +229,22 @@ describe('buildDescriptor — custom actions', () => {
       outputCardinality: 'one',
       // it answers with an album, so it takes the albums' relatedQuery.
       relatedQuery: true,
+      // and the include paths, sparse fieldsets and withCount an album read takes.
+      includable: [
+        'artist',
+        'artist.albums',
+        'tracks',
+        'tracks.album',
+        'tracks.playlists',
+        'tracklist',
+        'tracklist.album',
+        'tracklist.playlists',
+      ],
+      sparseFieldsets: true,
+      countable: {
+        tokens: ['tracks', 'tracklist'],
+        profile: 'https://haddowg.github.io/json-api/profiles/countable/',
+      },
       scopes: ['catalog:write'],
       // Its 200 declares the release date the album had before.
       documentMeta: {
