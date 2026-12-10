@@ -672,6 +672,8 @@ async function runAction(
   const options = {
     ...(env.signal === undefined ? {} : { signal: env.signal }),
     ...(query?.filter === undefined ? {} : { filter: query.filter }),
+    ...(query?.include === undefined ? {} : { include: query.include }),
+    ...(query?.fields === undefined ? {} : { fields: query.fields }),
     ...metaOptions(args, entry.input),
   }
   const plan = entry.input.action!
