@@ -492,7 +492,9 @@ async function runWrite(ctx: ClientContext, spec: WriteSpec): Promise<unknown> {
  * the caller picks with `options.accept`: JSON:API as above, or a `string`, a `Blob` or
  * `ArrayBuffer`, or parsed JSON by the media type's kind. A collection action that takes filters
  * sends `options.filter` in the query string as a collection read does, and an action answering
- * with a resource sends `options.relatedQuery` as a read does. A `202` the action
+ * with a resource sends `options.relatedQuery` as a read does. An action answering with a resource
+ * document sends `options.include`, `options.fields` and `options.withCount` as a read does, and
+ * its included resources materialise into the result the same way. A `202` the action
  * declares resolves to an `Accepted` job, or with `options.wait` to the value its job URL ends at.
  */
 async function runAction(
@@ -511,6 +513,14 @@ async function runAction(
     const listFilter = listFilterMatcher(action)
     if (listFilter !== undefined) {
       req.listFilter = listFilter
+    }
+  }
+  const shape = actionDocumentQuery(options)
+  if (shape !== undefined) {
+    req.query = { ...req.query, ...shape }
+    const profile = action.countable?.profile
+    if (shape.withCount !== undefined && profile !== undefined) {
+      req.profiles = [...(req.profiles ?? []), profile]
     }
   }
   if (options.relatedQuery !== undefined) {
@@ -571,7 +581,7 @@ async function runAction(
     }
     const res = await executeResponse(ctx.request, req)
     const complete = (doc: Document | undefined) =>
-      stampFromDocument(doc, actionValue(ctx, action, doc))
+      stampFromDocument(doc, actionValue(ctx, action, doc, shape?.fields))
     if (res.status === 202 && action.accepted !== undefined) {
       const wait = waitOptions(options.wait)
       const signal = wait?.signal ?? options.signal
@@ -597,6 +607,7 @@ function actionValue(
   ctx: ClientContext,
   action: ActionDescriptor,
   doc: Document | undefined,
+  fields?: Readonly<Record<string, readonly string[]>>,
 ): unknown {
   if (action.location !== undefined) {
     const location = doc === undefined ? undefined : readActionLocation(doc, action.location)
@@ -614,7 +625,19 @@ function actionValue(
   if (action.output === 'meta' || (action.metaResult === true && !('data' in doc))) {
     return doc.meta
   }
-  return materialise(doc, ctx.materialise)
+  return materialise(doc, withFields(ctx.materialise, fields))
+}
+
+/**
+ * The `include`, `fields` and `withCount` of an action call, which shape the resource document
+ * it answers with as they shape a read's.
+ */
+function actionDocumentQuery(options: ActionCallOptions): ReadQuery | undefined {
+  return writeQuery({
+    ...(options.include === undefined ? {} : { include: options.include }),
+    ...(options.fields === undefined ? {} : { fields: options.fields }),
+    ...(options.withCount === undefined ? {} : { withCount: options.withCount }),
+  })
 }
 
 /**

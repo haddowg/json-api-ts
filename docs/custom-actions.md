@@ -169,6 +169,21 @@ await client.albums.id('1').actions.reissue(input, {
 
 An action answering with another type, such as the witness's `videos` action `credit` answering with a credit, takes that type's relations.
 
+## Includes, sparse fieldsets and counts on an action's result
+
+An action answering with a resource document takes `include`, `fields` and `withCount` where the server documents them, the same options a read of that resource takes. They're rooted at the type the action answers with, not the one it's mounted on. The descriptor records them as the action's `includable`, `sparseFieldsets` and `countable`. The client sends them in the query string, negotiates the Countable profile for `withCount`, and materialises the included resources into the result the way a read does, so the result is typed by what you asked for:
+
+```ts
+// POST /albums/1/-actions/reissue?include=tracks&fields[albums]=title,tracks
+const album = await client.albums.id('1').actions.reissue(input, {
+  include: ['tracks'],
+  fields: { albums: ['title', 'tracks'] },
+})
+album.tracks[0]?.title // a hydrated track, not an identifier
+```
+
+An action answering `204`, `202`, `303` or with only meta has no resource document to shape, so passing it any of these is a compile error. A path the action doesn't document is one too. Waiting on an accepted job with `wait` resolves to the job's resource without them, as a write does.
+
 ## Safety
 
 An action's method doesn't say whether it changes anything: a search sent as `POST` reads like a write. An action can declare it, and the descriptor carries each declared flag as `readOnly`, `destructive` or `idempotent`. A flag the server doesn't declare is absent, so `undefined` means unknown, not `false`. The action's JSDoc repeats them, so an editor hover on `client.articles.id(id).actions.purge` reads "The server declares this action destructive."

@@ -2646,16 +2646,33 @@ type ActionOutputBody<E> = 'output' extends keyof E ? E['output'] : unknown
  * - `meta` — the response document's top-level `meta` object;
  * - `none` — `void` (a `204`).
  */
-type ActionResult<D extends ApiDescriptor, A, Act extends ActionDescriptor, E> = Promise<
-  ActionValue<D, A, Act, E> | ActionAccepted<D, A, Act, E>
->
+type ActionResult<
+  D extends ApiDescriptor,
+  A,
+  Act extends ActionDescriptor,
+  E,
+  Inc = [],
+  F = {},
+  Cnt = never,
+> = Promise<ActionValue<D, A, Act, E, Inc, F, Cnt> | ActionAccepted<D, A, Act, E>>
 
-/** The value an action answers with when it answers synchronously. */
-type ActionValue<D extends ApiDescriptor, A, Act extends ActionDescriptor, E> = Act extends {
+/**
+ * The value an action answers with when it answers synchronously, its resource document shaped by
+ * the call's include paths `Inc`, sparse fieldsets `F` and counted relations `Cnt`.
+ */
+type ActionValue<
+  D extends ApiDescriptor,
+  A,
+  Act extends ActionDescriptor,
+  E,
+  Inc = [],
+  F = {},
+  Cnt = never,
+> = Act extends {
   location: object
 }
-  ? ActionDocumentValue<D, A, Act, E> | ActionLocation
-  : ActionDocumentValue<D, A, Act, E>
+  ? ActionDocumentValue<D, A, Act, E, Inc, F, Cnt> | ActionLocation
+  : ActionDocumentValue<D, A, Act, E, Inc, F, Cnt>
 
 /** The {@link Accepted} job of an action that declares a `202`, or `never`. */
 type ActionAccepted<D extends ApiDescriptor, A, Act extends ActionDescriptor, E> = Act extends {
@@ -2679,14 +2696,21 @@ type ActionDocumentValue<
   A,
   Act extends ActionDescriptor,
   E,
+  Inc = [],
+  F = {},
+  Cnt = never,
 > = Act extends {
   output: 'document'
 }
   ?
       | (Act extends { outputType: infer OT extends TypeName<D> }
           ? Act extends { outputCardinality: 'many' }
-            ? Collection<ReadResult<D, A, OT>, Page, MetaOrLoose<ActionDocumentMeta<Act>>>
-            : WithDocumentMeta<ReadResult<D, A, OT>, ActionDocumentMeta<Act>>
+            ? Collection<
+                ActionReadResult<D, A, OT, Inc, F, Cnt>,
+                Page,
+                MetaOrLoose<ActionDocumentMeta<Act>>
+              >
+            : WithDocumentMeta<ActionReadResult<D, A, OT, Inc, F, Cnt>, ActionDocumentMeta<Act>>
           : ActionOutputBody<E>)
       | (Act extends { metaResult: true } ? ActionStatusMeta<Act, '200'> : never)
   : Act extends { output: 'meta' }
@@ -2694,6 +2718,16 @@ type ActionDocumentValue<
     : Act extends { output: 'location' }
       ? never
       : void
+
+/** The resource view of an action's output type `OT`, shaped as a read with the same query. */
+type ActionReadResult<D extends ApiDescriptor, A, OT extends TypeName<D>, Inc, F, Cnt> = ReadResult<
+  D,
+  A,
+  OT,
+  Inc extends readonly IncludePath<D, OT>[] ? Inc : [],
+  F,
+  Cnt
+>
 
 /**
  * The `meta` of an action's meta-only document at status `S`, else the loose record. A meta-only
@@ -2755,6 +2789,15 @@ export interface ActionCallOptions {
    * Queries profile), for an action that takes it.
    */
   relatedQuery?: LooseRelatedQuery
+  /**
+   * The relation paths to include in the resource document the action answers with, for an
+   * action that takes them.
+   */
+  include?: readonly string[]
+  /** Sparse fieldsets per type for the resource document the action answers with. */
+  fields?: Readonly<Record<string, readonly string[]>>
+  /** The relations to count (the Countable profile), for an action that takes `withCount`. */
+  withCount?: readonly string[]
   /** Poll a `202 Accepted` job until it's done, for an action that declares one. */
   wait?: boolean | PollOptions
   /** The request document's top-level `meta`, for an action whose request declares it. */
@@ -2788,6 +2831,31 @@ type ActionRelatedQueryOptions<D extends ApiDescriptor, Act> = Act extends {
 /** The options an action takes beside its media and `wait` choices: `filter` and `relatedQuery`. */
 type ActionQueryOptions<D extends ApiDescriptor, Act> = ActionFilterOptions<Act> &
   ActionRelatedQueryOptions<D, Act>
+
+/** An include path an action takes, rooted at its output type, or `never`. */
+type ActionIncludePath<D extends ApiDescriptor, Act> = Act extends {
+  includable: readonly (infer P)[]
+  outputType: infer OT extends TypeName<D>
+}
+  ? Extract<P & string, IncludePath<D, OT>>
+  : never
+
+/** A relation an action counts with `withCount`, or `never`. */
+type ActionCountToken<Act> = Act extends { countable: { tokens: readonly (infer Token)[] } }
+  ? Exclude<Token & string, '_self_'>
+  : never
+
+/**
+ * The `include`, `fields` and `withCount` options of an action answering with a resource
+ * document, each present only when the action takes it; `unknown` (adding nothing) otherwise.
+ */
+type ActionShapeOptions<D extends ApiDescriptor, Act, Inc, F, Cnt> = ([
+  ActionIncludePath<D, Act>,
+] extends [never]
+  ? unknown
+  : { include?: Inc }) &
+  (Act extends { sparseFieldsets: true } ? { fields?: F } : unknown) &
+  ([ActionCountToken<Act>] extends [never] ? unknown : { withCount?: Cnt })
 
 /** The raw response media types an action declares (`[]` when none). */
 type RawOutputOf<Act> = Act extends { rawOutput: infer R extends readonly RawOutputMedia[] }
@@ -2904,8 +2972,11 @@ type ActionResultIn<
   E,
   M,
   RT,
+  Inc = [],
+  F = {},
+  Cnt = never,
 > = M extends JsonApiMediaType
-  ? ActionResult<D, A, Act, E>
+  ? ActionResult<D, A, Act, E, Inc, F, Cnt>
   : Promise<RawResponseValue<Act, E, M, RT>>
 
 /** The `accept` / `responseType` options of an action with raw responses. */
@@ -2937,7 +3008,9 @@ type WithInput<D extends ApiDescriptor, W, Act, E> = Act extends { input: 'docum
  * in raw media types takes an `accept` naming one, and resolves to that media type's value. An
  * action listing several request media types takes a `contentType` naming one, and its body is
  * typed by that media type. An action that takes filters takes a `filter` option keyed by them,
- * and one that takes `relatedQuery` takes it typed by its output type.
+ * and one that takes `relatedQuery` takes it typed by its output type. An action answering with a
+ * resource document takes the `include`, `fields` and `withCount` it documents, typed and shaping
+ * its result as a read's do.
  */
 type ActionMethod<D extends ApiDescriptor, A, W, Act extends ActionDescriptor, E> = Act extends {
   inputMedia: readonly InputMedia[]
@@ -2946,40 +3019,52 @@ type ActionMethod<D extends ApiDescriptor, A, W, Act extends ActionDescriptor, E
       const C extends ContentTypeOf<Act> = Extract<DefaultContentType<Act>, ContentTypeOf<Act>>,
       const M extends AcceptOf<Act> = Extract<DefaultAccept<Act>, AcceptOf<Act>>,
       RT extends BinaryResponseType = 'blob',
+      const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+      const F extends FieldsMap<D> = {},
+      const Cnt extends readonly ActionCountToken<Act>[] = [],
     >(
       input: InputBodyFor<D, W, Act, E, C>,
       ...options: ActionOptionsArg<
         Act,
         { signal?: AbortSignal; contentType?: C } & ResponseOptions<Act, M, RT> &
           ActionQueryOptions<D, Act> &
+          ActionShapeOptions<D, Act, Inc, F, Cnt> &
           ActionWaitOption<Act>
       >
-    ) => ActionResultIn<D, A, Act, E, M, RT>
+    ) => ActionResultIn<D, A, Act, E, M, RT, Inc, F, Cnt[number]>
   : Act extends { rawOutput: readonly RawOutputMedia[] }
     ? Act extends { input: 'none' }
       ? <
           const M extends AcceptOf<Act> = Extract<DefaultAccept<Act>, AcceptOf<Act>>,
           RT extends BinaryResponseType = 'blob',
+          const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+          const F extends FieldsMap<D> = {},
+          const Cnt extends readonly ActionCountToken<Act>[] = [],
         >(
           ...options: ActionOptionsArg<
             Act,
             { signal?: AbortSignal } & ResponseOptions<Act, M, RT> &
               ActionQueryOptions<D, Act> &
+              ActionShapeOptions<D, Act, Inc, F, Cnt> &
               ActionWaitOption<Act>
           >
-        ) => ActionResultIn<D, A, Act, E, M, RT>
+        ) => ActionResultIn<D, A, Act, E, M, RT, Inc, F, Cnt[number]>
       : <
           const M extends AcceptOf<Act> = Extract<DefaultAccept<Act>, AcceptOf<Act>>,
           RT extends BinaryResponseType = 'blob',
+          const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+          const F extends FieldsMap<D> = {},
+          const Cnt extends readonly ActionCountToken<Act>[] = [],
         >(
           input: WithInput<D, W, Act, E>,
           ...options: ActionOptionsArg<
             Act,
             { signal?: AbortSignal } & ResponseOptions<Act, M, RT> &
               ActionQueryOptions<D, Act> &
+              ActionShapeOptions<D, Act, Inc, F, Cnt> &
               ActionWaitOption<Act>
           >
-        ) => ActionResultIn<D, A, Act, E, M, RT>
+        ) => ActionResultIn<D, A, Act, E, M, RT, Inc, F, Cnt[number]>
     : Act extends { accepted: object }
       ? AcceptedActionMethod<D, A, W, Act, E>
       : Act extends
@@ -2987,20 +3072,33 @@ type ActionMethod<D extends ApiDescriptor, A, W, Act extends ActionDescriptor, E
             | { filterFamilies: readonly unknown[] }
             | { relatedQuery: true }
             | { requestMeta: object }
+            | { includable: readonly string[] }
+            | { sparseFieldsets: true }
+            | { countable: object }
         ? Act extends { input: 'none' }
-          ? (
+          ? <
+              const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+              const F extends FieldsMap<D> = {},
+              const Cnt extends readonly ActionCountToken<Act>[] = [],
+            >(
               ...options: ActionOptionsArg<
                 Act,
-                { signal?: AbortSignal } & ActionQueryOptions<D, Act>
+                { signal?: AbortSignal } & ActionQueryOptions<D, Act> &
+                  ActionShapeOptions<D, Act, Inc, F, Cnt>
               >
-            ) => ActionResult<D, A, Act, E>
-          : (
+            ) => ActionResult<D, A, Act, E, Inc, F, Cnt[number]>
+          : <
+              const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+              const F extends FieldsMap<D> = {},
+              const Cnt extends readonly ActionCountToken<Act>[] = [],
+            >(
               input: WithInput<D, W, Act, E>,
               ...options: ActionOptionsArg<
                 Act,
-                { signal?: AbortSignal } & ActionQueryOptions<D, Act>
+                { signal?: AbortSignal } & ActionQueryOptions<D, Act> &
+                  ActionShapeOptions<D, Act, Inc, F, Cnt>
               >
-            ) => ActionResult<D, A, Act, E>
+            ) => ActionResult<D, A, Act, E, Inc, F, Cnt[number]>
         : Act extends { input: 'none' }
           ? () => ActionResult<D, A, Act, E>
           : (input: WithInput<D, W, Act, E>) => ActionResult<D, A, Act, E>
@@ -3022,12 +3120,17 @@ type AcceptedActionMethod<
           WaitOptions &
           ActionMetaOption<Act>,
       ): Promise<ActionValue<D, A, Act, E>>
-      (
+      <
+        const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+        const F extends FieldsMap<D> = {},
+        const Cnt extends readonly ActionCountToken<Act>[] = [],
+      >(
         ...options: ActionOptionsArg<
           Act,
-          { signal?: AbortSignal; wait?: false } & ActionQueryOptions<D, Act>
+          { signal?: AbortSignal; wait?: false } & ActionQueryOptions<D, Act> &
+            ActionShapeOptions<D, Act, Inc, F, Cnt>
         >
-      ): ActionResult<D, A, Act, E>
+      ): ActionResult<D, A, Act, E, Inc, F, Cnt[number]>
     }
   : {
       (
@@ -3036,13 +3139,18 @@ type AcceptedActionMethod<
           WaitOptions &
           ActionMetaOption<Act>,
       ): Promise<ActionValue<D, A, Act, E>>
-      (
+      <
+        const Inc extends readonly ActionIncludePath<D, Act>[] = [],
+        const F extends FieldsMap<D> = {},
+        const Cnt extends readonly ActionCountToken<Act>[] = [],
+      >(
         input: WithInput<D, W, Act, E>,
         ...options: ActionOptionsArg<
           Act,
-          { signal?: AbortSignal; wait?: false } & ActionQueryOptions<D, Act>
+          { signal?: AbortSignal; wait?: false } & ActionQueryOptions<D, Act> &
+            ActionShapeOptions<D, Act, Inc, F, Cnt>
         >
-      ): ActionResult<D, A, Act, E>
+      ): ActionResult<D, A, Act, E, Inc, F, Cnt[number]>
     }
 
 /** The top-level `meta` an action's request document declares, or `never`. */
