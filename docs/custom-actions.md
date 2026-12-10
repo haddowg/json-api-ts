@@ -182,7 +182,7 @@ const album = await client.albums.id('1').actions.reissue(input, {
 album.tracks[0]?.title // a hydrated track, not an identifier
 ```
 
-An action answering `204`, `202`, `303` or with only meta has no resource document to shape, so passing it any of these is a compile error. A path the action doesn't document is one too. Waiting on an accepted job with `wait` resolves to the job's resource without them, as a write does.
+An action answering `204`, `202`, `303` or with only meta has no resource document to shape, so passing it any of these is a compile error. A path the action doesn't document is one too. An action that may answer `202` sends them with `wait` too, but the job's resource it waits for doesn't carry them, so that call's result is typed without them.
 
 ## Safety
 
