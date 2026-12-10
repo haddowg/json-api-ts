@@ -1134,7 +1134,8 @@ function pickBody(
  * A custom action's input: the resource id at resource scope, except on a singleton, then the
  * body. A JSON:API body
  * whose type the descriptor knows is flat, like a create; any other body is one `body` argument.
- * A collection action that takes filters also takes `filter`, as a list tool does.
+ * A collection action that takes filters also takes `filter`, as a list tool does, and an action
+ * answering with a resource document takes the `include` and `fields` a read of it takes.
  * `undefined` when every media type the action takes is one a model can't send, such as binary.
  */
 export function actionInput(
@@ -1144,25 +1145,47 @@ export function actionInput(
   action: ActionDescriptor,
 ): ToolInput | undefined {
   const input = actionBodyInput(ctx, type, name, action)
-  const filter = action.scope === 'collection' ? filterInput(ctx.doc, ctx.params) : undefined
-  if (input === undefined || filter === undefined) {
-    return input
+  if (input === undefined) {
+    return undefined
   }
+  const filter = action.scope === 'collection' ? filterInput(ctx.doc, ctx.params) : undefined
+  const shape = queryInput(ctx, undefined, false)
   const properties = input.schema['properties'] as Record<string, JsonSchema>
-  if ('filter' in properties) {
-    throw new Error(
-      `the ${name} action of "${type}" takes filters and a body member named filter, which a tool can't tell apart`,
-    )
+  const extra: Record<string, JsonSchema> = {}
+  if (filter !== undefined) {
+    if ('filter' in properties) {
+      throw new Error(
+        `the ${name} action of "${type}" takes filters and a body member named filter, which a tool can't tell apart`,
+      )
+    }
+    extra['filter'] = filter.schema
+  }
+  // A body member of the same name keeps the argument, so the tool leaves that option out.
+  const include = shape.properties['include'] !== undefined && !('include' in properties)
+  const fields = shape.properties['fields'] !== undefined && !('fields' in properties)
+  if (include) {
+    extra['include'] = shape.properties['include']!
+  }
+  if (fields) {
+    extra['fields'] = shape.properties['fields']!
+  }
+  if (Object.keys(extra).length === 0) {
+    return input
   }
   return {
     ...input,
-    schema: closedObject({ ...properties, filter: filter.schema }) as ToolInput['schema'],
+    schema: closedObject({ ...properties, ...extra }) as ToolInput['schema'],
     query: {
-      filter: filter.decoder,
-      ...(filter.families.length > 0 ? { filterFamilies: filter.families } : {}),
+      ...(filter === undefined ? {} : { filter: filter.decoder }),
+      ...(filter !== undefined && filter.families.length > 0
+        ? { filterFamilies: filter.families }
+        : {}),
       sort: false,
-      include: false,
-      fields: [],
+      include,
+      ...(include && shape.plan.includePaths !== undefined
+        ? { includePaths: shape.plan.includePaths }
+        : {}),
+      fields: fields ? shape.plan.fields : [],
       paginated: false,
     },
   }

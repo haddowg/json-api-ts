@@ -357,6 +357,50 @@ describe('actions', () => {
     })
   })
 
+  it('sends the include and fields a resource action takes and returns what it included', async () => {
+    const { requests, tools } = await session(() => ({
+      json: {
+        data: album('1'),
+        included: [
+          { type: 'tracks', id: '1', attributes: { title: 'Come Together' } },
+          { type: 'tracks', id: '2', attributes: { title: 'Something' } },
+        ],
+      },
+    }))
+    const result = await tools.callTool('albums_reissue', {
+      id: '1',
+      releasedAt: '2001-10-01T00:00:00+00:00',
+      include: ['tracks'],
+      fields: { albums: ['title', 'tracks'], tracks: ['title'] },
+    })
+    expect(decodeURIComponent(requests[0]!.url)).toBe(
+      'https://music.example/albums/1/-actions/reissue?include=tracks&fields[albums]=title,tracks&fields[tracks]=title',
+    )
+    const data = (result.structuredContent as { data: { tracks: unknown } }).data
+    expect(data.tracks).toEqual([
+      expect.objectContaining({ id: '1', title: 'Come Together' }),
+      expect.objectContaining({ id: '2', title: 'Something' }),
+    ])
+  })
+
+  it('refuses an include path the action does not document', async () => {
+    const { requests, tools } = await session(() => ({ json: { data: album('1') } }))
+    const result = await tools.callTool('albums_reissue', {
+      id: '1',
+      releasedAt: '2001-10-01T00:00:00+00:00',
+      include: ['label'],
+    })
+    expect(result.isError).toBe(true)
+    expect(requests).toHaveLength(0)
+  })
+
+  it('offers no include or fields on an action without a resource document', async () => {
+    const { tools } = await session(() => ({ json: { meta: {} } }))
+    const summary = tools.tools.find((tool) => tool.name === 'albums_summary')!
+    expect(summary.inputSchema['properties'] ?? {}).not.toHaveProperty('include')
+    expect(summary.inputSchema['properties'] ?? {}).not.toHaveProperty('fields')
+  })
+
   it('returns a meta-only result as structured content', async () => {
     const { tools } = await session(() => ({ json: { meta: { albums: { total: 15 } } } }))
     const result = await tools.callTool('albums_summary', {})

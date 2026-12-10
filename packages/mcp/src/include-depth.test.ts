@@ -85,7 +85,7 @@ describe.each([1, 2, null])('include depth %s', (depth) => {
         const include = (tool.tool.inputSchema['properties'] as Record<string, JsonSchema>)[
           'include'
         ]
-        const allowed = ['list', 'get', 'related'].includes(tool.operation.kind)
+        const allowed = ['list', 'get', 'related', 'action'].includes(tool.operation.kind)
           ? declared(document, tool.operation.operationId).filter(within)
           : []
         if (allowed.length === 0) {
