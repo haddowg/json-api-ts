@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.34.1](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.0...json-api-client-v1.34.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **client:** negotiate the Countable profile for an action only when it counts ([82768de](https://github.com/haddowg/json-api-ts/commit/82768dee97b4cded07f0faf3633b1e21e495bbc4))
+* **client:** send include and fields on actions that return a resource ([2f6aecc](https://github.com/haddowg/json-api-ts/commit/2f6aecc77f40c0a465ee8177646b6f47658106e5))
+* **client:** take include, fields and withCount on an action call that waits ([30d12cd](https://github.com/haddowg/json-api-ts/commit/30d12cd0f1cf991adf3c48067cf469167b2f4152))
+
 ## [1.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.33.1...json-api-client-v1.34.0) (2026-12-08)
 
 

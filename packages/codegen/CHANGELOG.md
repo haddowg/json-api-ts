@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.32.1](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.32.0...json-api-codegen-v2.32.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **codegen:** record the include, fields and withCount an action takes ([740aaac](https://github.com/haddowg/json-api-ts/commit/740aaac85225431ddcc13b69fcaf690218385640))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.1
+
 ## [2.32.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.31.0...json-api-codegen-v2.32.0) (2026-12-08)
 
 
