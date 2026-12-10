@@ -3122,7 +3122,9 @@ type ActionMethod<D extends ApiDescriptor, A, W, Act extends ActionDescriptor, E
 
 /**
  * An action that declares a `202`: `wait` polls the accepted job and resolves to the action's
- * value; without it the call may resolve to an {@link Accepted}.
+ * value; without it the call may resolve to an {@link Accepted}. A call with `wait` still sends
+ * the {@link ShapeOptions} the action takes, but the job's resource doesn't carry them, so its
+ * value is typed without them.
  */
 type AcceptedActionMethod<
   D extends ApiDescriptor,
@@ -3134,6 +3136,7 @@ type AcceptedActionMethod<
   ? {
       (
         options: { signal?: AbortSignal } & ActionQueryOptions<D, Act> &
+          WaitedShapeOptions<D, Act> &
           WaitOptions &
           ActionMetaOption<Act>,
       ): Promise<ActionValue<D, A, Act, E>>
@@ -3153,6 +3156,7 @@ type AcceptedActionMethod<
       (
         input: WithInput<D, W, Act, E>,
         options: { signal?: AbortSignal } & ActionQueryOptions<D, Act> &
+          WaitedShapeOptions<D, Act> &
           WaitOptions &
           ActionMetaOption<Act>,
       ): Promise<ActionValue<D, A, Act, E>>
@@ -3169,6 +3173,15 @@ type AcceptedActionMethod<
         >
       ): ActionResult<D, A, Act, E, Inc, F, Cnt[number]>
     }
+
+/** The {@link ShapeOptions} an accepted action takes with `wait`, which don't type its value. */
+type WaitedShapeOptions<D extends ApiDescriptor, Act> = ActionShapeOptions<
+  D,
+  Act,
+  readonly ActionIncludePath<D, Act>[],
+  FieldsMap<D>,
+  readonly ActionCountToken<Act>[]
+>
 
 /** The top-level `meta` an action's request document declares, or `never`. */
 type ActionRequestMeta<Act> = Act extends { requestMeta: infer P extends { fields: object } }

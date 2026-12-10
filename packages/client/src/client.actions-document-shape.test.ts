@@ -7,7 +7,8 @@ const BASE = 'https://api.example'
 const COUNTABLE = 'https://example.test/profiles/countable/'
 
 // `reissue` answers with the album it reissued and documents the album read's include paths,
-// fieldsets and withCount; `recent` answers with a collection of them. `archive` answers 204 and
+// fieldsets and withCount, as does `remaster`, which may also answer 202; `recent` answers with a
+// collection of them. `archive` answers 204 and
 // `summary` with a meta-only document, so neither has a resource document to shape.
 const descriptor = {
   albums: {
@@ -32,6 +33,18 @@ const descriptor = {
         includable: ['artist', 'tracks'],
         sparseFieldsets: true,
         countable: { tokens: ['tracks'], profile: COUNTABLE },
+      },
+      remaster: {
+        scope: 'resource',
+        path: '/albums/{id}/-actions/remaster',
+        input: 'none',
+        output: 'document',
+        outputType: 'albums',
+        outputCardinality: 'one',
+        includable: ['artist', 'tracks'],
+        sparseFieldsets: true,
+        countable: { tokens: ['tracks'], profile: COUNTABLE },
+        accepted: { jobType: 'remaster-jobs' },
       },
       recent: {
         scope: 'collection',
@@ -134,6 +147,18 @@ describe('actions answering with a resource document', () => {
     const { requests, client } = respond(reissued)
     await client.albums.id('1').actions.reissue({ withCount: [] })
     expect(requests[0]!.headers['Accept']).not.toContain('profile')
+  })
+
+  it('send them when waiting on an accepted job too, typed against the output type', async () => {
+    const { requests, client } = respond(reissued)
+    await client.albums
+      .id('1')
+      .actions.remaster({ wait: true, include: ['tracks'], fields: { tracks: ['title'] } })
+    expect(decodeURIComponent(requests[0]!.url)).toBe(
+      `${BASE}/albums/1/-actions/remaster?include=tracks&fields[tracks]=title`,
+    )
+    // @ts-expect-error -- `label` is not a relation of an album.
+    await client.albums.id('1').actions.remaster({ wait: true, include: ['label'] })
   })
 
   it('send no query string when the call names none', async () => {
