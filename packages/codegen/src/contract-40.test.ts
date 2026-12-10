@@ -93,6 +93,7 @@ describe('generator contract 40 (singleton types)', () => {
         outputType: 'inboxes',
         outputCardinality: 'one',
         relatedQuery: true,
+        sparseFieldsets: true,
       },
     })
     expect(inboxes.relatedQuery).toMatchObject({

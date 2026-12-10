@@ -43,7 +43,7 @@ describe('generator contract 47 (a location type that varies)', () => {
 
   it('emits the declared media type as the open location of the action', () => {
     expect(emit(witness, buildDescriptor(witness))).toMatch(
-      /-actions\/revision",[^}]*location: \{\s*mediaType: "application\/octet-stream"\s*\}/,
+      /-actions\/revision",(?:(?!-actions\/)[\s\S])*?location: \{\s*mediaType: "application\/octet-stream"\s*\}/,
     )
   })
 })

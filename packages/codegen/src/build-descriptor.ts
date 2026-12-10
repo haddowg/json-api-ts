@@ -1329,6 +1329,22 @@ export class DescriptorBuilder {
         if (primary.cardinality === 'one' && this.takesRelatedQuery(op, primary.type)) {
           action.relatedQuery = true
         }
+        // The resource document it answers with takes the read's `include`, `fields` and
+        // `withCount`, each rooted at the output type.
+        const includable = this.includable(op)
+        if (includable !== undefined) {
+          action.includable = includable
+        }
+        if (
+          (op.parameters ?? []).some((p) => p.in === 'query' && /^fields\[.+\]$/.test(p.name ?? ''))
+        ) {
+          action.sparseFieldsets = true
+        }
+        const countable = withCountParam(op)
+        const tokens = countable?.tokens.filter((token) => token !== '_self_') ?? []
+        if (countable !== undefined && tokens.length > 0) {
+          action.countable = { tokens, profile: countable.profile }
+        }
         // A `200` and a `201` naming different types can't share one output view; the first wins.
         for (const ref of documents.slice(1)) {
           const other = this.documentPrimary(ref)
