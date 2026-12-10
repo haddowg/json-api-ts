@@ -436,6 +436,18 @@ export interface ActionDescriptor {
    */
   relatedQuery?: boolean
   /**
+   * The relation paths the action takes in `include`, rooted at its {@link outputType}. Absent
+   * when it documents no `include`.
+   */
+  includable?: readonly string[]
+  /** `true` when the action takes `fields[<type>]` sparse fieldsets for the document it answers with. */
+  sparseFieldsets?: boolean
+  /**
+   * The `withCount` the action takes for the resources it answers with (the Countable profile):
+   * its {@link outputType}'s countable relations. Absent when it documents no `withCount`.
+   */
+  countable?: CountableDescriptor
+  /**
    * The declared request media type for a `raw`-input action (e.g. `application/octet-stream`),
    * sent verbatim as the `Content-Type` so the server accepts the non-JSON:API body. Absent for
    * `document` (the JSON:API media type) and `none` (no body) inputs.
