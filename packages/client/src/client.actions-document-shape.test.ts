@@ -130,6 +130,12 @@ describe('actions answering with a resource document', () => {
     expect(requests[0]!.headers['Accept']).toBe(`application/vnd.api+json; profile="${COUNTABLE}"`)
   })
 
+  it('negotiate no Countable profile for an empty withCount, as a read does', async () => {
+    const { requests, client } = respond(reissued)
+    await client.albums.id('1').actions.reissue({ withCount: [] })
+    expect(requests[0]!.headers['Accept']).not.toContain('profile')
+  })
+
   it('send no query string when the call names none', async () => {
     const { requests, client } = respond(reissued)
     await client.albums.id('1').actions.reissue()
