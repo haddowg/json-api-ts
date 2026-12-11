@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.36.2](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.36.1...json-api-mcp-v1.36.2) (2026-12-11)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.2
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.2
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.2
+
 ## [1.36.1](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.36.0...json-api-mcp-v1.36.1) (2026-12-10)
 
 
