@@ -2736,11 +2736,18 @@ type ActionDocumentValue<
       : void
 
 /** The resource view of an action's output type `OT`, shaped as a read with the same query. */
-type ActionReadResult<D extends ApiDescriptor, A, OT extends TypeName<D>, Inc, F, Cnt> = ReadResult<
+type ActionReadResult<
+  D extends ApiDescriptor,
+  A,
+  OT extends TypeName<D>,
+  Inc,
+  F,
+  Cnt,
+> = ResourceObjectView<
   D,
   A,
   OT,
-  Inc extends readonly IncludePath<D, OT>[] ? Inc : [],
+  Inc extends readonly string[] ? (WideInclude<Inc> extends true ? never : Inc[number]) : never,
   F,
   Cnt
 >
@@ -2848,12 +2855,15 @@ type ActionRelatedQueryOptions<D extends ApiDescriptor, Act> = Act extends {
 type ActionQueryOptions<D extends ApiDescriptor, Act> = ActionFilterOptions<Act> &
   ActionRelatedQueryOptions<D, Act>
 
-/** An include path an action takes, rooted at its output type, or `never`. */
+/**
+ * An include path an action takes, rooted at its output type, or `never`. The action's own list
+ * decides, as an output type with no read endpoint advertises no `includable` of its own.
+ */
 type ActionIncludePath<D extends ApiDescriptor, Act> = Act extends {
   includable: readonly (infer P)[]
-  outputType: infer OT extends TypeName<D>
+  outputType: TypeName<D>
 }
-  ? Extract<P & string, IncludePath<D, OT>>
+  ? P & string
   : never
 
 /** A relation an action counts with `withCount`, or `never`. */
