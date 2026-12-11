@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.2](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.1...json-api-client-v1.34.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **client:** take an action's include paths from its own list ([#277](https://github.com/haddowg/json-api-ts/issues/277)) ([7e6ae78](https://github.com/haddowg/json-api-ts/commit/7e6ae78668f813ff77540e5a89552f38e508ce8c))
+
 ## [1.34.1](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.0...json-api-client-v1.34.1) (2026-12-10)
 
 
