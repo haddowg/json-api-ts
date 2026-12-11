@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.36.1](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.36.0...json-api-mcp-v1.36.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **mcp:** offer include and fields on actions that return a resource ([d4ce15f](https://github.com/haddowg/json-api-ts/commit/d4ce15fd573b53a9129c19c75ba964091ff19d22))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.34.1
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.1
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.32.1
+
 ## [1.36.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.35.0...json-api-mcp-v1.36.0) (2026-12-08)
 
 
