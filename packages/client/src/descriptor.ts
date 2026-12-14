@@ -725,9 +725,27 @@ export interface ResourceDescriptor {
    * {@link requestMeta}, read from the atomic operation kinds the type has of its own.
    */
   atomicRequestMeta?: Readonly<Partial<Record<RequestMetaOperation, DocumentMetaDescriptor>>>
+  /**
+   * The operations the type has that an atomic batch can't carry, because the server leaves the
+   * type out of that operation's atomic kinds. Absent when a batch may carry every one of them.
+   */
+  atomicExcluded?: readonly AtomicOperationName[]
   /** The `meta` of the type's resource objects, as a read renders it and a write sends it. */
   resourceMeta?: ResourceMetaDescriptor
 }
+
+/**
+ * An operation inside an atomic batch, by the name of the standalone operation it stands for:
+ * `create` is an `add` of a resource, `delete` a `remove`, and the relationship ones the `add`,
+ * `update` and `remove` of a relationship.
+ */
+export type AtomicOperationName =
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'addRelationship'
+  | 'updateRelationship'
+  | 'removeRelationship'
 
 /** A write that can answer `202 Accepted`. */
 export type AcceptedOperation = 'create' | 'update'

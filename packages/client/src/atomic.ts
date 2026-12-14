@@ -26,7 +26,7 @@
  * (`application/vnd.api+json; ext="…"`) for both `Content-Type` and `Accept` — the generalised
  * media-type path the rest of the runtime shares.
  */
-import type { ApiDescriptor, RequestMetaOperation } from './descriptor'
+import type { ApiDescriptor, AtomicOperationName, RequestMetaOperation } from './descriptor'
 import { JsonApiError } from './errors'
 import { materialise, type MaterialiseContext } from './materialise'
 import { executeResponse, type JsonApiContext, type JsonApiRequest } from './request'
@@ -65,6 +65,37 @@ export type AtomicRef =
   | LocalIdentifier
   | { type: string; lid: string }
 
+/** What each atomic operation does to its target, as the message refusing it words it. */
+const ATOMIC_REFUSAL_VERBS = {
+  create: 'create',
+  update: 'update',
+  delete: 'delete',
+  addRelationship: 'add relationship members of',
+  updateRelationship: 'replace relationships of',
+  removeRelationship: 'remove relationship members of',
+} as const satisfies Record<AtomicOperationName, string>
+
+type AtomicRefusalVerbs = typeof ATOMIC_REFUSAL_VERBS
+
+/** True when the server leaves type `T` out of the atomic kinds of operation `Op`. */
+export type AtomicExcludes<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  Op extends AtomicOperationName,
+> = D[T] extends { atomicExcluded: readonly (infer O)[] } ? (Op extends O ? true : false) : false
+
+/**
+ * The `type` an atomic operation `Op` on type `T` takes: `T` itself, or, when the server leaves
+ * `T` out of that operation's atomic kinds, a message no type name matches, which is the error a
+ * caller sees. `T` is still inferred from the input's `type` through either branch.
+ */
+export type AtomicTarget<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  Op extends AtomicOperationName,
+> =
+  AtomicExcludes<D, T, Op> extends true ? `atomic batches can't ${AtomicRefusalVerbs[Op]} ${T}` : T
+
 /**
  * Flat create input for type `T`: the `type` discriminant plus the type's flat create
  * attributes/relation slots (reusing {@link CreateInput}; relation slots may reference a prior
@@ -72,7 +103,7 @@ export type AtomicRef =
  * the loose defaults keep a codegen-less caller compiling.
  */
 export type AtomicCreateInput<D extends ApiDescriptor, W, T extends TypeName<D>> = {
-  type: T
+  type: AtomicTarget<D, T, 'create'>
 } & CreateInput<D, W, T, 'atomicCreate'>
 
 /**
@@ -81,8 +112,18 @@ export type AtomicCreateInput<D extends ApiDescriptor, W, T extends TypeName<D>>
  * attributes/relation slots (reusing {@link UpdateInput}).
  */
 export type AtomicUpdateInput<D extends ApiDescriptor, W, T extends TypeName<D>> =
-  | ({ type: T; id: string; lid?: never } & UpdateInput<D, W, T, 'atomicUpdate'>)
-  | ({ type: T; lid: string; id?: never } & UpdateInput<D, W, T, 'atomicUpdate'>)
+  | ({ type: AtomicTarget<D, T, 'update'>; id: string; lid?: never } & UpdateInput<
+      D,
+      W,
+      T,
+      'atomicUpdate'
+    >)
+  | ({ type: AtomicTarget<D, T, 'update'>; lid: string; id?: never } & UpdateInput<
+      D,
+      W,
+      T,
+      'atomicUpdate'
+    >)
 
 /**
  * The options argument of an atomic operation of type `T`: the operation's `meta`, typed by the
@@ -174,10 +215,36 @@ export type AtomicHandle =
   | AtomicDeleteHandle
   | AtomicRelationshipHandle<string, string>
 
+/** The atomic operation each relationship verb records. */
+const ATOMIC_RELATIONSHIP_OPERATIONS = {
+  add: 'addRelationship',
+  remove: 'removeRelationship',
+  replace: 'updateRelationship',
+  set: 'updateRelationship',
+} as const satisfies Record<MutationVerb, AtomicOperationName>
+
+type AtomicRelationshipOperations = typeof ATOMIC_RELATIONSHIP_OPERATIONS
+
+/**
+ * The `type` {@link AtomicRecorder.rel} takes for a resource of type `T`: `T`, or a message when
+ * the server leaves `T` out of every atomic relationship kind.
+ */
+export type AtomicRelationshipTarget<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+> = true extends {
+  [V in MutationVerb]: AtomicExcludes<D, T, AtomicRelationshipOperations[V]> extends true
+    ? never
+    : true
+}[MutationVerb]
+  ? T
+  : `atomic batches can't change relationships of ${T}`
+
 /**
  * A relationship verb inside an atomic batch: present only when relation `R`'s cardinality matches
  * the verb's and the relation advertises it in its `mutations` flags, as the standalone accessor's
- * verbs are gated, and `never` otherwise.
+ * verbs are gated, and `never` otherwise. When the server leaves `T` out of the verb's atomic kind,
+ * its `members` take only the message that says so.
  */
 type AtomicRelationMutation<
   D extends ApiDescriptor,
@@ -186,10 +253,12 @@ type AtomicRelationMutation<
   V extends MutationVerb,
 > =
   TakesVerb<D, T, R, V> extends true
-    ? (
-        members: RelationshipMembers<D, T, R, V>,
-        ...opts: AtomicRelationshipArgs<D, T, R, V>
-      ) => AtomicRelationshipHandle<T, R>
+    ? AtomicExcludes<D, T, AtomicRelationshipOperations[V]> extends true
+      ? (members: AtomicTarget<D, T, AtomicRelationshipOperations[V]>) => never
+      : (
+          members: RelationshipMembers<D, T, R, V>,
+          ...opts: AtomicRelationshipArgs<D, T, R, V>
+        ) => AtomicRelationshipHandle<T, R>
     : never
 
 /**
@@ -229,7 +298,8 @@ type AtomicIdentity = { id: string } | { lid: string }
  * methods are generic over `T` (inferred from the input's `type`), so a create/update is typed
  * by the type's write-input ({@link CreateInput}/{@link UpdateInput}) and its handle resolves to
  * the materialised resource of `T`. `create` still returns a usable `{ type, lid }` ref so a
- * just-created resource wires into a later op without a server id.
+ * just-created resource wires into a later op without a server id. An operation the server leaves
+ * the type out of (its descriptor's `atomicExcluded`) is refused through {@link AtomicTarget}.
  */
 export interface AtomicRecorder<D extends ApiDescriptor, W> {
   create<T extends TypeName<D>>(
@@ -241,7 +311,7 @@ export interface AtomicRecorder<D extends ApiDescriptor, W> {
     ...opts: AtomicOperationArgs<D, T, 'update'>
   ): AtomicUpdateHandle<T>
   delete<T extends TypeName<D>>(
-    ref: AtomicRef & { type: T },
+    ref: AtomicRef & { type: AtomicTarget<D, T, 'delete'> },
     ...opts: AtomicOperationArgs<D, T, 'delete'>
   ): AtomicDeleteHandle
   /**
@@ -250,7 +320,7 @@ export interface AtomicRecorder<D extends ApiDescriptor, W> {
    * a relation that takes at least one verb is accepted.
    */
   rel<T extends TypeName<D>, R extends WritableRelationName<D, T>>(
-    ref: AtomicRef & { type: T },
+    ref: AtomicRef & { type: AtomicRelationshipTarget<D, T> },
     relationship: R,
   ): AtomicRelationshipRecorder<D, T, R>
 }
@@ -341,6 +411,13 @@ export async function runAtomic(
   /** The relation each relationship op writes, by index, which its pointers are remapped under. */
   const relationByOp = new Map<number, { rel: string; hasPivot: boolean }>()
 
+  /** Throw before anything is sent when the server leaves `type` out of `operation`'s atomic kinds. */
+  const allow = (type: string, operation: AtomicOperationName): void => {
+    if (descriptor[type]?.atomicExcluded?.includes(operation) === true) {
+      throw new Error(`Atomic batches can't ${ATOMIC_REFUSAL_VERBS[operation]} "${type}"`)
+    }
+  }
+
   const relationship = (
     verb: MutationVerb,
     { type, identity }: { type: string; identity: AtomicIdentity },
@@ -348,6 +425,7 @@ export async function runAtomic(
     members: unknown,
     opts: AtomicOperationOptions | undefined,
   ): AtomicRelationshipHandle => {
+    allow(type, ATOMIC_RELATIONSHIP_OPERATIONS[verb])
     const opIndex = operations.length
     const { data } = toRelationshipDocument(members, verb === 'set' ? 'one' : 'many')
     operations.push(
@@ -366,6 +444,7 @@ export async function runAtomic(
 
   const recorder: AtomicRecorder<ApiDescriptor, unknown> = {
     create(input, ...[opts]: [AtomicOperationOptions?]) {
+      allow(input.type, 'create')
       const opIndex = operations.length
       const lid = lidFor(opIndex)
       const data = atomicResourceData(descriptor, input, { lid })
@@ -376,6 +455,7 @@ export async function runAtomic(
       return { type: input.type, lid, kind: 'create', opIndex }
     },
     update(input, ...[opts]: [AtomicOperationOptions?]) {
+      allow(input.type, 'update')
       const opIndex = operations.length
       const identity: AtomicIdentity =
         input.id !== undefined ? { id: input.id } : { lid: input.lid }
@@ -398,6 +478,7 @@ export async function runAtomic(
     delete(ref, ...[opts]: [AtomicOperationOptions?]) {
       const opIndex = operations.length
       const { type, identity } = toRef(ref, 'atomic delete')
+      allow(type, 'delete')
       operations.push(withOperationMeta({ op: 'remove', ref: { type, ...identity } }, opts))
       typeByOp.push(type)
       return { kind: 'delete', opIndex }
