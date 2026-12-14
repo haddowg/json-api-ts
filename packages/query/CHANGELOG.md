@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.2.6](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.2.5...json-api-query-v2.2.6) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.35.0
+
 ## [2.2.5](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.2.4...json-api-query-v2.2.5) (2026-12-11)
 
 
