@@ -5,6 +5,7 @@ import type {
   ActionDescriptor,
   ApiDescriptor,
   AtomicDescriptor,
+  AtomicOperationName,
   Cardinality,
   ClientIdPolicy,
   CountableDescriptor,
@@ -162,6 +163,8 @@ export class DescriptorBuilder {
    * while {@link build} runs: the type's addressable relations and the profile to negotiate.
    */
   private readonly relatedQueries = new Map<string, { relations: string[]; profile: string }>()
+  /** Lazily-read targets of each atomic operation, `null` when the document gives none to read. */
+  private atomicKinds?: AtomicKinds | null
 
   constructor(source: OpenApiDocument) {
     const doc = unwrapRefs(source)
@@ -380,6 +383,10 @@ export class DescriptorBuilder {
         descriptor.atomicRequestMeta = atomicRequestMeta
       }
       this.withAtomicRelationshipMeta(descriptor.relations, base, wireType)
+      const atomicExcluded = this.atomicExcluded(wireType, descriptor)
+      if (atomicExcluded !== undefined) {
+        descriptor.atomicExcluded = atomicExcluded
+      }
       const resourceMeta = this.resourceMeta(base, schema)
       if (resourceMeta !== undefined) {
         descriptor.resourceMeta = resourceMeta
@@ -604,6 +611,111 @@ export class DescriptorBuilder {
       }
     }
     return Object.keys(out).length === 0 ? undefined : out
+  }
+
+  /**
+   * The operations of a type that an atomic batch can't carry: those no atomic kind listed in
+   * `AtomicOperation` admits the type to. A resource `add` or `update` admits the types its `data`
+   * union or `$ref` names; any other kind admits the type its `ref` pins, or, when it pins none,
+   * every type but those a `not` on its `ref` names without a relationship. A create, update or
+   * delete counts only when the type has that operation, and the relationship operations only when
+   * one of its relations takes a relationship write. `undefined` when the batch may carry every
+   * operation the type has.
+   */
+  private atomicExcluded(
+    wireType: string,
+    descriptor: Pick<ResourceDescriptor, 'paths' | 'relations'>,
+  ): AtomicOperationName[] | undefined {
+    const kinds = this.readAtomicKinds()
+    if (kinds === null) {
+      return undefined
+    }
+    const writesRelationships = Object.values(descriptor.relations).some(takesRelationshipWrite)
+    const out = ATOMIC_OPERATION_NAMES.filter((operation) => {
+      const applies =
+        operation === 'create' || operation === 'update' || operation === 'delete'
+          ? descriptor.paths[operation] !== undefined
+          : writesRelationships
+      return applies && !admits(kinds[operation], wireType)
+    })
+    return out.length === 0 ? undefined : out
+  }
+
+  /**
+   * The targets of every atomic kind `AtomicOperation` lists, read once. An `AtomicOperation` that
+   * is `not: {}` lists no type, so every target is empty. `null` when the document has no atomic
+   * endpoint, or lists no kind this reads, so nothing is excluded on a guess.
+   */
+  private readAtomicKinds(): AtomicKinds | null {
+    if (this.atomicKinds !== undefined) {
+      return this.atomicKinds
+    }
+    const kindUnion = this.schemas['AtomicOperation']
+    const union = kindUnion?.oneOf ?? kindUnion?.anyOf
+    const kinds = Object.fromEntries(
+      ATOMIC_OPERATION_NAMES.map((name) => [
+        name,
+        { shared: false, pinned: new Set<string>(), excluded: new Set<string>() },
+      ]),
+    ) as AtomicKinds
+    if (this.buildAtomic() === null) {
+      return (this.atomicKinds = null)
+    }
+    if (union === undefined) {
+      const none = isSchema(kindUnion?.not) && Object.keys(kindUnion.not).length === 0
+      return (this.atomicKinds = none ? kinds : null)
+    }
+    let read = 0
+    for (const branch of union) {
+      const name =
+        isSchema(branch) && typeof branch.$ref === 'string' ? refName(branch.$ref) : undefined
+      const kind = name === undefined ? undefined : this.schemas[name]
+      const op = kind?.properties?.['op']
+      const ref = kind?.properties?.['ref']
+      if (kind === undefined || !isSchema(op) || typeof op.const !== 'string') {
+        continue
+      }
+      const operation = atomicOperationOf(op.const, requiresMember(ref, 'relationship'))
+      if (operation === undefined) {
+        continue
+      }
+      read++
+      const targets = kinds[operation]
+      if (operation === 'create' || operation === 'update') {
+        for (const type of this.dataTypes(kind.properties?.['data'])) {
+          targets.pinned.add(type)
+        }
+        continue
+      }
+      const type = pinned(ref, 'type')
+      if (typeof type === 'string') {
+        targets.pinned.add(type)
+        continue
+      }
+      targets.shared = true
+      for (const excluded of excludedTypes(ref)) {
+        targets.excluded.add(excluded)
+      }
+    }
+    return (this.atomicKinds = read === 0 ? null : kinds)
+  }
+
+  /**
+   * The wire types a resource kind's `data` takes: its `$ref`'s, or each member's of its union, a
+   * `oneOf` or, in an older document, an `anyOf`.
+   */
+  private dataTypes(data: SchemaOrBool | undefined): string[] {
+    if (!isSchema(data)) {
+      return []
+    }
+    const refs = typeof data.$ref === 'string' ? [data] : (data.oneOf ?? data.anyOf ?? [])
+    return refs.flatMap((member) => {
+      const type =
+        isSchema(member) && typeof member.$ref === 'string'
+          ? this.resolveConst(member.$ref)
+          : undefined
+      return type === undefined ? [] : [type]
+    })
   }
 
   /**
@@ -3100,6 +3212,86 @@ export function atomicRelationshipOperations(
     out.set(relationship, { ...out.get(relationship), [kind]: component })
   }
   return out
+}
+
+/** Every atomic operation, in the order a descriptor lists the ones a batch can't carry. */
+const ATOMIC_OPERATION_NAMES: readonly AtomicOperationName[] = [
+  'create',
+  'update',
+  'delete',
+  'addRelationship',
+  'updateRelationship',
+  'removeRelationship',
+]
+
+/** Whether a relation takes a relationship write: a verb its `mutations` flags advertise. */
+function takesRelationshipWrite(relation: RelationDescriptor): boolean {
+  return (
+    relation.relationship !== false &&
+    (relation.mutations === undefined || Object.values(relation.mutations).includes(true))
+  )
+}
+
+/**
+ * The types one atomic operation admits. `pinned` holds the types a kind names outright: the
+ * `data` types of a resource `add` or `update`, or the type a kind of its own pins in its `ref`.
+ * `shared` is set when a kind whose `ref` pins no type admits every type but `excluded`.
+ */
+interface AtomicTargets {
+  shared: boolean
+  pinned: Set<string>
+  excluded: Set<string>
+}
+
+type AtomicKinds = Record<AtomicOperationName, AtomicTargets>
+
+/** Whether an atomic operation's kinds admit `type`. */
+function admits(targets: AtomicTargets, type: string): boolean {
+  return targets.pinned.has(type) || (targets.shared && !targets.excluded.has(type))
+}
+
+/** The atomic operation a kind with wire `op` stands for, on a relationship or a resource. */
+function atomicOperationOf(op: string, relationship: boolean): AtomicOperationName | undefined {
+  switch (op) {
+    case 'add':
+      return relationship ? 'addRelationship' : 'create'
+    case 'update':
+      return relationship ? 'updateRelationship' : 'update'
+    case 'remove':
+      return relationship ? 'removeRelationship' : 'delete'
+    default:
+      return undefined
+  }
+}
+
+/** Whether a schema, or any `allOf` member of it, requires property `name`. A `not` is skipped. */
+function requiresMember(schema: SchemaOrBool | undefined, name: string): boolean {
+  if (!isSchema(schema)) {
+    return false
+  }
+  return (
+    (schema.required ?? []).includes(name) ||
+    (schema.allOf ?? []).some((member) => requiresMember(member, name))
+  )
+}
+
+/**
+ * The types a shared kind's `ref` rules out as a whole: each `not` on it, or on an `allOf` member,
+ * whose branch pins a `type` and no `relationship`. A branch that also pins a relationship rules
+ * out only that relationship, which takes a kind of its own.
+ */
+function excludedTypes(ref: SchemaOrBool | undefined): string[] {
+  if (!isSchema(ref)) {
+    return []
+  }
+  const own = isSchema(ref.not)
+    ? (ref.not.anyOf ?? [ref.not]).flatMap((branch) => {
+        const type = isSchema(branch) ? branch.properties?.['type'] : undefined
+        const scoped = isSchema(branch) && branch.properties?.['relationship'] !== undefined
+        return isSchema(type) && typeof type.const === 'string' && !scoped ? [type.const] : []
+      })
+    : []
+  return [...own, ...(ref.allOf ?? []).flatMap(excludedTypes)]
 }
 
 /** Detect the server-level Atomic Operations capability (`null` when none). */

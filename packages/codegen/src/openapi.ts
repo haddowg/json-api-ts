@@ -19,6 +19,7 @@ export interface SchemaObject {
   allOf?: readonly SchemaObject[]
   anyOf?: readonly SchemaObject[]
   oneOf?: readonly SchemaObject[]
+  not?: SchemaOrBool
   'x-enum-varnames'?: readonly string[]
   'x-enum-descriptions'?: readonly string[]
   /** On a `sort` array: the families of keys it accepts by prefix beside its fixed enum. */

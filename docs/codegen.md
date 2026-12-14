@@ -1190,6 +1190,17 @@ document's structure:
 - **`scopes`** — the OAuth scopes each operation needs, keyed by the operation id
   without its type (`fetchOne`, `fetchRelated.author`, `addRelationship.tags`). Absent when no operation of the type needs one.
 
+- **`atomicExcluded`** — the operations an atomic batch can't carry for the type:
+  `create`, `update` and `delete` for an operation the type has whose atomic kind leaves
+  it out, and `addRelationship`, `updateRelationship` and `removeRelationship` when it has
+  a relation a batch could write. A resource `add` or `update` kind takes the types its
+  `data` union lists. A remove or relationship kind takes the type its `ref` pins, or,
+  when it pins none, every type but those a `not` on its `ref.type` names. A type with an
+  atomic kind of its own for an operation is never excluded from it, a kind the document
+  leaves out takes no type, and an `AtomicOperation` of `not: {}` takes none at all.
+  Absent when a batch may carry every operation the type has. See
+  [types a batch can't write](atomic-operations.md#types-a-batch-cant-write).
+
 The server-level Atomic Operations capability is emitted separately as an
 `atomic` const and threaded into `createClient` by default — see
 [atomic operations](atomic-operations.md).
