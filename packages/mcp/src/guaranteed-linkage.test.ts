@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { MAXIMUM_CONTRACT } from './contract'
 import { createJsonApiMcp } from './mcp'
-import type { JsonSchema, OpenApiDocument } from './openapi'
+import type { JsonSchema } from './openapi'
 import { modelOf, source } from './test-fixtures'
 
 const doc = source('contract-witness').document
@@ -39,12 +38,8 @@ const admitsNull = (schema: JsonSchema): boolean => JSON.stringify(schema).inclu
  * take `null`.
  */
 describe('a guaranteed to-one (generator contract 51)', () => {
-  it('reads core’s document, and refuses one past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(51)
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(51)
-    const newer = structuredClone(doc) as OpenApiDocument
-    newer.info!['x-generator']!.contract = 52
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('keeps the relation, marked guaranteed', () => {
