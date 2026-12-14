@@ -1,0 +1,258 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 53
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "get",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "patch",
+      "requestBody",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "patch",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "get",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "patch",
+      "requestBody",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "patch",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/-actions/mark-all-read",
+      "post",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": ["components", "schemas", "ArticlesAttributes", "properties", "title", "type"],
+    "value": ["string", "null"]
+  },
+  {
+    "path": ["components", "schemas", "ArticlesAttributes", "properties", "revision", "minimum"],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "address",
+      "properties",
+      "street",
+      "type"
+    ],
+    "value": ["string", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "block",
+      "oneOf",
+      "0",
+      "properties",
+      "text",
+      "type"
+    ],
+    "value": ["string", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "shape",
+      "oneOf",
+      "0",
+      "properties",
+      "radius",
+      "type"
+    ],
+    "value": ["integer", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "shape",
+      "oneOf",
+      "1",
+      "properties",
+      "width",
+      "type"
+    ],
+    "value": ["integer", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "shape",
+      "oneOf",
+      "1",
+      "properties",
+      "height",
+      "type"
+    ],
+    "value": ["integer", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "sources",
+      "items",
+      "properties",
+      "href",
+      "type"
+    ],
+    "value": ["string", "null"]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "ArticlesAttributes",
+      "properties",
+      "rows",
+      "items",
+      "properties",
+      "Key",
+      "type"
+    ],
+    "value": ["string", "null"]
+  },
+  {
+    "path": ["components", "schemas", "ArticlesSponsorsPivot", "properties", "rank", "type"],
+    "value": ["integer", "null"]
+  },
+  {
+    "path": ["components", "schemas", "ArticlesTagsPivot", "properties", "position", "type"],
+    "value": ["integer", "null"]
+  },
+  {
+    "path": ["components", "schemas", "CreditsAttributes", "properties", "role", "type"],
+    "value": ["string", "null"]
+  },
+  {
+    "path": ["components", "schemas", "InboxesOwnerRelationship", "examples", "0", "data", "id"],
+    "value": "7"
+  },
+  {
+    "path": ["components", "schemas", "PeopleAttributes", "properties", "name", "type"],
+    "value": ["string", "null"]
+  },
+  {
+    "path": ["components", "schemas", "Reviewer", "properties", "name", "type"],
+    "value": ["string", "null"]
+  },
+  {
+    "path": ["components", "schemas", "TagsAttributes", "properties", "label", "type"],
+    "value": ["string", "null"]
+  }
+]
