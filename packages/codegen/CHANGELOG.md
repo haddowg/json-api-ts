@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.33.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.32.2...json-api-codegen-v2.33.0) (2026-12-14)
+
+
+### Features
+
+* **codegen:** read generator contract 52 and types left out of atomic batches ([22507ad](https://github.com/haddowg/json-api-ts/commit/22507ad09b9d19448e623e8326cf8b97f9c95bd5))
+* **codegen:** read generator contract 53 ([69631e8](https://github.com/haddowg/json-api-ts/commit/69631e8f9d7a8d159e6443cd256c847edf4bf260))
+* **codegen:** record the types an atomic batch can't write ([20852d6](https://github.com/haddowg/json-api-ts/commit/20852d64c9982084d9eb21e19a7c2192daa02432))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.35.0
+
 ## [2.32.2](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.32.1...json-api-codegen-v2.32.2) (2026-12-11)
 
 

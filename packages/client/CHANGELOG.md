@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.2...json-api-client-v1.35.0) (2026-12-14)
+
+
+### Features
+
+* **client:** refuse atomic operations on types the server leaves out of batches ([cf2250d](https://github.com/haddowg/json-api-ts/commit/cf2250d8a5ecd7bed26bf3f268bc0753a5fc7855))
+
 ## [1.34.2](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.1...json-api-client-v1.34.2) (2026-12-11)
 
 
