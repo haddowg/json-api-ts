@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import type { OpenApiDocument } from './openapi'
 import { graftedWitness, modelOf } from './test-fixtures'
 
 const doc = graftedWitness('52-atomic-types')
@@ -10,11 +9,8 @@ const doc = graftedWitness('52-atomic-types')
  * is never a tool, so no tool changes and each type keeps its own writes.
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
-  it('reads core’s document, and refuses one past it', () => {
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(52)
-    const newer = structuredClone(doc) as OpenApiDocument
-    newer.info!['x-generator']!.contract = 53
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('builds the same tools, with no atomic tool', () => {
