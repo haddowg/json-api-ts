@@ -1,0 +1,796 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 52
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "get",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "patch",
+      "requestBody",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox",
+      "patch",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "get",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "patch",
+      "requestBody",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/relationships/owner",
+      "patch",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/inbox/-actions/mark-all-read",
+      "post",
+      "responses",
+      "200",
+      "content",
+      "application/vnd.api+json",
+      "example",
+      "data",
+      "relationships",
+      "owner",
+      "data",
+      "id"
+    ],
+    "value": "7"
+  },
+  {
+    "path": [
+      "paths",
+      "/operations",
+      "post",
+      "responses",
+      "403",
+      "content",
+      "application/vnd.api+json",
+      "examples",
+      "CLIENT_GENERATED_ID_REQUIRED"
+    ],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsAtomicAdd"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsAtomicAddOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsAtomicRemoveOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsAtomicUpdate"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsAtomicUpdateOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsRoomsAtomicRelationshipAddOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsRoomsAtomicRelationshipRemoveOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "BookingsRoomsAtomicRelationshipUpdateOperation"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "TagsAtomicAdd"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "TagsAtomicUpdate"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "AtomicAddOperation", "properties", "data", "oneOf"],
+    "value": [
+      {
+        "$ref": "#/components/schemas/ArticlesAtomicAdd"
+      },
+      {
+        "$ref": "#/components/schemas/PeopleAtomicAdd"
+      },
+      {
+        "$ref": "#/components/schemas/VideosAtomicAdd"
+      },
+      {
+        "$ref": "#/components/schemas/NoticesAtomicAdd"
+      },
+      {
+        "$ref": "#/components/schemas/RoomsAtomicAdd"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicAddOperation",
+      "properties",
+      "data",
+      "discriminator",
+      "mapping",
+      "tags"
+    ],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "AtomicOperation", "oneOf"],
+    "value": [
+      {
+        "$ref": "#/components/schemas/AtomicAddOperation"
+      },
+      {
+        "$ref": "#/components/schemas/AtomicUpdateOperation"
+      },
+      {
+        "$ref": "#/components/schemas/AtomicRemoveOperation"
+      },
+      {
+        "$ref": "#/components/schemas/AtomicRelationshipAddOperation"
+      },
+      {
+        "$ref": "#/components/schemas/AtomicRelationshipUpdateOperation"
+      },
+      {
+        "$ref": "#/components/schemas/AtomicRelationshipRemoveOperation"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicOperations403",
+      "properties",
+      "errors",
+      "items",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "$ref": "#/components/schemas/Error"
+      },
+      {
+        "$ref": "#/components/schemas/Error403AccessDenied"
+      },
+      {
+        "$ref": "#/components/schemas/Error403PointerAdditionProhibited"
+      },
+      {
+        "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+      },
+      {
+        "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+      },
+      {
+        "$ref": "#/components/schemas/Error403InsufficientScope"
+      },
+      {
+        "$ref": "#/components/schemas/Error403PointerMembershipChangeProhibited"
+      },
+      {
+        "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipAddOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "properties"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipAddOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "required"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipAddOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tags"
+          }
+        },
+        "required": ["type"]
+      },
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "bookings"
+          }
+        },
+        "required": ["type"]
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "properties"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "required"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tags"
+          }
+        },
+        "required": ["type"]
+      },
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "bookings"
+          }
+        },
+        "required": ["type"]
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipUpdateOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "properties"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipUpdateOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "required"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRelationshipUpdateOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tags"
+          }
+        },
+        "required": ["type"]
+      },
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "bookings"
+          }
+        },
+        "required": ["type"]
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "properties"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "required"
+    ],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicRemoveOperation",
+      "properties",
+      "ref",
+      "allOf",
+      "1",
+      "not",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tags"
+          }
+        },
+        "required": ["type"]
+      },
+      {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "bookings"
+          }
+        },
+        "required": ["type"]
+      }
+    ]
+  },
+  {
+    "path": ["components", "schemas", "AtomicResult", "properties", "data", "anyOf"],
+    "value": [
+      {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ArticlesResource"
+          },
+          {
+            "$ref": "#/components/schemas/PeopleResource"
+          },
+          {
+            "$ref": "#/components/schemas/VideosResource"
+          },
+          {
+            "$ref": "#/components/schemas/NoticesResource"
+          },
+          {
+            "$ref": "#/components/schemas/RoomsResource"
+          },
+          {
+            "$ref": "#/components/schemas/InboxesResource"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "articles": "#/components/schemas/ArticlesResource",
+            "people": "#/components/schemas/PeopleResource",
+            "videos": "#/components/schemas/VideosResource",
+            "notices": "#/components/schemas/NoticesResource",
+            "rooms": "#/components/schemas/RoomsResource",
+            "inboxes": "#/components/schemas/InboxesResource"
+          }
+        }
+      },
+      {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/ImagesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/VideosResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/CompaniesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/ArticlesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/NoticesResourceIdentifier"
+          },
+          {
+            "$ref": "#/components/schemas/RoomsResourceIdentifier"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "people": "#/components/schemas/PeopleResourceIdentifier",
+            "images": "#/components/schemas/ImagesResourceIdentifier",
+            "videos": "#/components/schemas/VideosResourceIdentifier",
+            "companies": "#/components/schemas/CompaniesResourceIdentifier",
+            "articles": "#/components/schemas/ArticlesResourceIdentifier",
+            "notices": "#/components/schemas/NoticesResourceIdentifier",
+            "rooms": "#/components/schemas/RoomsResourceIdentifier"
+          }
+        }
+      },
+      {
+        "type": "array",
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/ImagesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/VideosResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/CompaniesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/ArticlesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/NoticesResourceIdentifier"
+            },
+            {
+              "$ref": "#/components/schemas/RoomsResourceIdentifier"
+            }
+          ],
+          "discriminator": {
+            "propertyName": "type",
+            "mapping": {
+              "people": "#/components/schemas/PeopleResourceIdentifier",
+              "images": "#/components/schemas/ImagesResourceIdentifier",
+              "videos": "#/components/schemas/VideosResourceIdentifier",
+              "companies": "#/components/schemas/CompaniesResourceIdentifier",
+              "articles": "#/components/schemas/ArticlesResourceIdentifier",
+              "notices": "#/components/schemas/NoticesResourceIdentifier",
+              "rooms": "#/components/schemas/RoomsResourceIdentifier"
+            }
+          }
+        }
+      },
+      {
+        "description": "The linkage of the \"author\" relationship of the \"articles\" type.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "$ref": "#/components/schemas/ArticlesAuthorIdentifierMeta"
+              }
+            },
+            "required": ["meta"]
+          }
+        ]
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"tags\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/TagsResourceIdentifier"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "$ref": "#/components/schemas/ArticlesTagsIdentifierMeta"
+                }
+              },
+              "required": ["meta"]
+            }
+          ]
+        }
+      },
+      {
+        "description": "The linkage of the \"curator\" relationship of the \"articles\" type.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PeopleResourceIdentifier"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "meta": {
+                "$ref": "#/components/schemas/CuratorMeta"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"attachments\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ImagesResourceIdentifier"
+                },
+                {
+                  "$ref": "#/components/schemas/VideosResourceIdentifier"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "images": "#/components/schemas/ImagesResourceIdentifier",
+                  "videos": "#/components/schemas/VideosResourceIdentifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "$ref": "#/components/schemas/ArticlesAttachmentsIdentifierMeta"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "array",
+        "description": "The linkage of the \"sponsors\" relationship of the \"articles\" type.",
+        "items": {
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PeopleResourceIdentifier"
+                },
+                {
+                  "$ref": "#/components/schemas/ImagesResourceIdentifier"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "people": "#/components/schemas/PeopleResourceIdentifier",
+                  "images": "#/components/schemas/ImagesResourceIdentifier"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "properties": {
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "pivot": {
+                      "$ref": "#/components/schemas/ArticlesSponsorsPivot"
+                    }
+                  },
+                  "required": ["pivot"]
+                }
+              },
+              "required": ["meta"]
+            }
+          ]
+        }
+      },
+      {
+        "type": "null"
+      }
+    ]
+  },
+  {
+    "path": ["components", "schemas", "AtomicUpdateOperation", "properties", "data", "oneOf"],
+    "value": [
+      {
+        "$ref": "#/components/schemas/ArticlesAtomicUpdate"
+      },
+      {
+        "$ref": "#/components/schemas/PeopleAtomicUpdate"
+      },
+      {
+        "$ref": "#/components/schemas/VideosAtomicUpdate"
+      },
+      {
+        "$ref": "#/components/schemas/InboxesAtomicUpdate"
+      },
+      {
+        "$ref": "#/components/schemas/NoticesAtomicUpdate"
+      },
+      {
+        "$ref": "#/components/schemas/RoomsAtomicUpdate"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "AtomicUpdateOperation",
+      "properties",
+      "data",
+      "discriminator",
+      "mapping",
+      "tags"
+    ],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "InboxesOwnerRelationship", "examples", "0", "data", "id"],
+    "value": "7"
+  }
+]
