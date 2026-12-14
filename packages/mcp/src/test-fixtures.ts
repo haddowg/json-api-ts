@@ -30,13 +30,14 @@ export function documentPath(name: FixtureName): string {
 /**
  * Core's contract witness from an unreleased pull request, built by applying the changes the
  * codegen package records in `test/fixtures/contract-witness-<graft>.graft.json` to the pinned
- * witness. Read the pinned witness instead once a core release carries it.
+ * witness, or to the pinned baseline witness for a `baseline-` graft. Read the pinned witness
+ * instead once a core release carries it.
  */
-export function graftedWitness(graft: '52-atomic-types'): OpenApiDocument {
-  const doc = JSON.parse(readFileSync(documentPath('contract-witness'), 'utf8')) as Record<
-    string,
-    unknown
-  >
+export function graftedWitness(
+  graft: '52-atomic-types' | '53-wider-reads' | 'baseline-53-wider-reads',
+): OpenApiDocument {
+  const base = graft.startsWith('baseline-') ? 'contract-witness-baseline' : 'contract-witness'
+  const doc = JSON.parse(readFileSync(documentPath(base), 'utf8')) as Record<string, unknown>
   const changes = JSON.parse(
     readFileSync(
       new URL(`../../codegen/test/fixtures/contract-witness-${graft}.graft.json`, import.meta.url),
