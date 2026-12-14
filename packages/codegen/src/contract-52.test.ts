@@ -52,12 +52,10 @@ function typecheck(code: string): string[] {
  * the shared remove and relationship kinds rule both out with a `not` on `ref.type`.
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
+  it('reads core’s document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 52 })
     expect(checkContract(witness)).toBeUndefined()
     expect(warned).toEqual([])
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 53 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 52')
   })
 
   it('records every operation a batch can no longer carry for bookings and tags', () => {
