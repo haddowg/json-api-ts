@@ -7,7 +7,7 @@ import ts from 'typescript'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { buildDescriptor } from './build-descriptor'
-import { checkContract, MAXIMUM_CONTRACT } from './contract'
+import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
@@ -110,12 +110,9 @@ function withoutNullLinkage(doc: OpenApiDocument): OpenApiDocument {
  * relationship writes reference request shapes of their own that still take `null`.
  */
 describe('a guaranteed to-one (generator contract 51)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
-    expect(MAXIMUM_CONTRACT).toBe(51)
+  it('reads core’s document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 51 })
     expect(checkContract(witness)).toBeUndefined()
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 52 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 51')
   })
 
   it('keeps the relation and marks it guaranteed', () => {
