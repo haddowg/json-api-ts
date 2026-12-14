@@ -64,6 +64,19 @@ rooms.data // the linkage the server answered with, as identifiers
 
 `add` and `remove` record their own ops; `replace` and `set` both record an `update` of the relationship. The operation is recorded when the verb is called, so one `tx.rel(...)` can record several operations, each in its own place in the batch. A verb is typed only for a relation of its cardinality that advertises it, as the accessor's verbs are, so `.set` on a to-many doesn't compile, and neither does `.remove` on a relation whose members can't be removed. A relation that takes no verb at all, such as one whose relationship writes are suppressed, fails at the `tx.rel` call itself. The `meta` option is typed from what the type declares for that relationship's operation inside a batch, required when a member is. A relation declaring none for a batch takes any `meta`, whatever its standalone relationship write takes. A relationship handle resolves to `{ data, meta? }` with `data` the linkage, or `undefined` when the server answered with an empty result. The linkage is typed as the relationship endpoint's, so where the relation renders its pivot on every member, `data[0].$pivot.position` needs no `?.`. A result comes straight from the server, so its members are never typed as pending, unlike a cached relationship's (see [Materialisation](materialisation.md#reading-many-to-many-edge-data-via-pivot)). The tested snippet is the `atomic operations` block of [example.test.ts](../packages/example/src/example.test.ts).
 
+### Types a batch can't write
+
+A server can leave a type out of atomic batches, for instance when the type's storage can't join the batch's transaction. Its document then leaves the type out of the atomic add, update, remove and relationship operations, and the codegen records what's missing as the type's `atomicExcluded`. The recorder refuses those operations at compile time, with the reason as the type it expected:
+
+```ts
+await client.atomic((tx) => {
+  tx.create({ type: 'ledgers', total: 1 })
+  // Type '"ledgers"' is not assignable to type '"atomic batches can't create ledgers"'.
+})
+```
+
+`tx.update`, `tx.delete` and `tx.rel` refuse the same way, and a verb on a relationship the batch can't change takes only the message. A call that gets past the types anyway, such as one from plain JavaScript, throws before the batch is sent. The type's standalone writes are unaffected, and so is naming it in linkage: a batch can still point a relationship at a resource of that type.
+
 The batch is posted as one request — `{ "atomic:operations": [...] }` to the server's `/operations` endpoint — and the server's `{ "atomic:results": [...] }` is parsed back positionally.
 
 !!! tip "The atomic capability is threaded in for you"
