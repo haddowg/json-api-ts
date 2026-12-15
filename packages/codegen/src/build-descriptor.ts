@@ -42,6 +42,7 @@ import type {
   SchemaOrBool,
   SecurityRequirement,
 } from './openapi'
+import { indexBases, resourceType, writeOnlyBases } from './type-bases'
 import { unwrapRefs } from './unwrap-refs'
 
 const REF_PREFIX = '#/components/schemas/'
@@ -273,17 +274,9 @@ export class DescriptorBuilder {
     return this.typePaginators.get(wireType) ?? 'none'
   }
 
-  /** Each wire type's resource schema base name (`Track` for `tracks`), memoised. */
+  /** Each wire type's component base name (`Track` for `tracks`), memoised. */
   private bases(): Map<string, string> {
-    if (this.typeBases === undefined) {
-      this.typeBases = new Map()
-      for (const [name, schema] of Object.entries(this.schemas)) {
-        const type = this.resourceType(name, schema)
-        if (type !== undefined) {
-          this.typeBases.set(type, name.slice(0, -'Resource'.length))
-        }
-      }
-    }
+    this.typeBases ??= indexBases(this.schemas)
     return this.typeBases
   }
 
@@ -296,12 +289,18 @@ export class DescriptorBuilder {
 
   build(): ApiDescriptor {
     const out: Record<string, ResourceDescriptor> = {}
-    for (const [name, schema] of Object.entries(this.schemas)) {
-      const wireType = this.resourceType(name, schema)
-      if (wireType === undefined) {
-        continue
-      }
-      const base = name.slice(0, -'Resource'.length)
+    // A type no response renders has no resource schema, so it is read from its write components.
+    const rendered = Object.entries(this.schemas).flatMap(([name, schema]) => {
+      const wireType = resourceType(name, schema)
+      return wireType === undefined
+        ? []
+        : [[wireType, name.slice(0, -'Resource'.length), schema] as const]
+    })
+    const unrendered = [
+      ...writeOnlyBases(this.schemas, new Set(rendered.map(([wireType]) => wireType))),
+    ].map(([wireType, base]) => [wireType, base, undefined] as const)
+    for (const [wireType, base, resource] of [...rendered, ...unrendered]) {
+      const schema: SchemaObject = resource ?? {}
       const collection = this.collectionPath(base)
       const item = this.itemPath(base)
       const actions = this.actions(collection, item)
@@ -420,7 +419,9 @@ export class DescriptorBuilder {
       // whose every method throws, so drop it. A REAL registered resource carries the full
       // `type/id/attributes/…` object shape and stays, even with no attributes/collection of its
       // own; only the type-const-only stub (with no operation paths) is dropped.
-      const isTypeOnlyStub = Object.keys(schema.properties ?? {}).every((prop) => prop === 'type')
+      const isTypeOnlyStub =
+        resource !== undefined &&
+        Object.keys(resource.properties ?? {}).every((prop) => prop === 'type')
       if (isTypeOnlyStub && Object.keys(descriptor.paths).length === 0) {
         continue
       }
@@ -928,22 +929,6 @@ export class DescriptorBuilder {
       }
     }
     return null
-  }
-
-  /**
-   * A resource schema is one whose name ends in `Resource` (but not
-   * `ResourceIdentifier`) and carries `properties.type.const` (a string) — that const
-   * is the descriptor key (the wire type). Never inferred from the schema name.
-   */
-  private resourceType(name: string, schema: SchemaObject): string | undefined {
-    if (!name.endsWith('Resource') || name.endsWith('ResourceIdentifier')) {
-      return undefined
-    }
-    const constValue = schema.properties?.['type']
-    if (isSchema(constValue) && typeof constValue.const === 'string') {
-      return constValue.const
-    }
-    return undefined
   }
 
   /** Follow a `$ref` to its identifier/resource schema and read `properties.type.const`. */

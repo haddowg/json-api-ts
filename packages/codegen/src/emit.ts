@@ -21,6 +21,7 @@ import type { OpenApiDocument, OperationObject, SchemaObject, SchemaOrBool } fro
 import { deriveProvenance, provenanceLines, type Provenance } from './provenance'
 import { filterDefaultsDoc, filterFamilyDocs, sortFamilyDocs, sortKeysDoc } from './query-docs'
 import { commentLines, isTypeName, propertyKey, stringLiteral } from './source'
+import { indexBases } from './type-bases'
 import { unwrapRefs } from './unwrap-refs'
 
 const REF_PREFIX = '#/components/schemas/'
@@ -123,20 +124,7 @@ function foreignMembers(branch: SchemaObject, branches: readonly SchemaObject[])
   return [...foreign]
 }
 
-/** Map each declared wire type back to the `Base` of its resource schema. */
-export function indexBases(schemas: Readonly<Record<string, SchemaObject>>): Map<string, string> {
-  const out = new Map<string, string>()
-  for (const [name, schema] of Object.entries(schemas)) {
-    if (!name.endsWith('Resource') || name.endsWith('ResourceIdentifier')) {
-      continue
-    }
-    const typeProp = schema.properties?.['type']
-    if (isSchema(typeProp) && typeof typeProp.const === 'string') {
-      out.set(typeProp.const, name.slice(0, -'Resource'.length))
-    }
-  }
-  return out
-}
+export { indexBases }
 
 /** One write's attribute component, as the generated write types and Zod schemas read it. */
 export interface WriteComponent {

@@ -1,0 +1,468 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 54
+  },
+  {
+    "path": ["paths", "/videos/{id}/-actions/takedown"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the video clip.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": ["Media"],
+        "summary": "Invoke the `takedown` action",
+        "description": "Invokes the `takedown` custom action on a video clip.",
+        "operationId": "action.videos.takedown",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakedownsCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The action completed with no content."
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction400"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction403"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction404"
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction409"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "Unprocessable Entity — the document failed validation.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction422"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/healthcheck/{id}"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the healthcheck.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["Ops"],
+        "summary": "Fetch a healthcheck",
+        "description": "Returns a single healthcheck by its `id`.",
+        "operationId": "fetchOne.healthcheck",
+        "responses": {
+          "200": {
+            "description": "The requested healthcheck.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckFetchOne400"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckFetchOne404"
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckCollection"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckFetchOne400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckFetchOne404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "TakedownsCreateAttributes"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "examples": ["Copyright claim"]
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "path": ["components", "schemas", "TakedownsCreateRequest"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "takedowns"
+            },
+            "attributes": {
+              "$ref": "#/components/schemas/TakedownsCreateAttributes"
+            },
+            "id": false
+          },
+          "required": ["type", "attributes"]
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400DataMemberMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction422"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  }
+]

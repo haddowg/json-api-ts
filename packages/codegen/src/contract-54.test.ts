@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { documentPath, graftedWitness } from '../test/documents'
+import { graftedWitness } from '../test/documents'
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-contract-54-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -40,10 +40,8 @@ function typecheck(code: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
 }
 
-const witness = graftedWitness('54-clear-only-linkage') as unknown as OpenApiDocument
-const baseline = JSON.parse(
-  readFileSync(documentPath('contract-witness-baseline.json'), 'utf8'),
-) as OpenApiDocument
+const witness = graftedWitness('54-unreferenced-schemas') as unknown as OpenApiDocument
+const baseline = graftedWitness('baseline-54-unreferenced-schemas') as unknown as OpenApiDocument
 
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const descriptor = buildDescriptor(witness)
@@ -66,9 +64,11 @@ const requestRelationships = (request: string): Record<string, SchemaObject> =>
 describe('to-ones an update may only clear (generator contract 54)', () => {
   it('reads core’s document without a warning, and warns past it', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 54 })
-    // No relation of the baseline witness is clear-only, so it keeps the baseline stamp.
-    expect(baseline.info!['x-generator']).toEqual({ contract: 53 })
+    // Every document a server projects carries 54, with a clear-only to-one or without.
+    expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
+    expect(buildDescriptor(baseline)['people']!.relations).not.toHaveProperty('mentor')
     expect(checkContract(witness)).toBeUndefined()
+    expect(checkContract(baseline)).toBeUndefined()
     expect(warned).toEqual([])
     const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 55 } } }
     expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 54')
