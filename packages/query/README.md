@@ -208,7 +208,7 @@ queryClient.isMutating({ mutationKey: mutationKeyFor({ type: 'albums', verb: 'up
 ```
 
 The variables a mutation takes mirror the client: `create()` takes the flat create input,
-`update()` the patch, `add/remove/replace()` the linkage refs, `set()` a ref or `null`.
+`update()` the patch, `add/remove/replace()` the linkage refs, `set()` a ref or `null`, whichever the relation's update takes.
 
 The standalone factories are `createMutationOptions`, `updateMutationOptions`,
 `deleteMutationOptions`, `addRelationshipMutationOptions`, `removeRelationshipMutationOptions`,
