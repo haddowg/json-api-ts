@@ -2006,7 +2006,7 @@ export interface RelationshipAccessor<
   add: RelationMutation<D, A, T, R, 'add', readonly WriteRef<D, T, R>[]>
   remove: RelationMutation<D, A, T, R, 'remove', readonly LinkageRefOf<RelatedType<D, T, R>>[]>
   replace: RelationMutation<D, A, T, R, 'replace', readonly WriteRef<D, T, R>[]>
-  set: RelationMutation<D, A, T, R, 'set', LinkageRefOf<RelatedType<D, T, R>> | null>
+  set: RelationMutation<D, A, T, R, 'set', RelationshipMembers<D, T, R, 'set'>>
 }
 
 /**
@@ -2039,7 +2039,7 @@ export type WritableRelationName<D extends ApiDescriptor, T extends TypeName<D>>
 /**
  * The members a relationship write with verb `V` on relation `R` takes, as the relationship
  * accessor's verbs take them: refs with an optional `$pivot` to add or replace, refs to remove, and
- * one ref or `null` to set.
+ * one ref or `null` to set, as {@link SetLinkage} narrows them.
  */
 export type RelationshipMembers<
   D extends ApiDescriptor,
@@ -2047,10 +2047,28 @@ export type RelationshipMembers<
   R extends RelationName<D, T>,
   V extends MutationVerb,
 > = V extends 'set'
-  ? LinkageRefOf<RelatedType<D, T, R>> | null
+  ? SetLinkage<D, T, R, LinkageRefOf<RelatedType<D, T, R>>>
   : V extends 'remove'
     ? readonly LinkageRefOf<RelatedType<D, T, R>>[]
     : readonly WriteRef<D, T, R>[]
+
+/**
+ * What a `set` of to-one relation `R` takes, given the reference type `Ref`: `Ref` or `null`,
+ * `null` alone where an update can only clear the relation (its `nullOnlyOn` names `update`), and
+ * `Ref` alone where an update can't clear it (its `nonNullOn` does). A relationship `PATCH` is an
+ * update of the relation, so it takes what the update request takes.
+ */
+export type SetLinkage<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  Ref,
+> =
+  TakesOnlyNull<D, T, R, 'update'> extends true
+    ? null
+    : RefusesNull<D, T, R, 'update'> extends true
+      ? Ref
+      : Ref | null
 
 /**
  * A linkage ref for a to-many membership WRITE on relation `R` (`add`/`replace`, or a create or
@@ -2194,7 +2212,7 @@ export type LinkageRef<TType extends string> =
 /** A linkage ref distributed over a (possibly polymorphic) union of related types. */
 type LinkageRefOf<TType extends string> = TType extends string ? LinkageRef<TType> : never
 
-/** A create or an update, the writes a relation's `requiredOnCreate` and `nonNullOn` name. */
+/** A create or an update, the writes a relation's `requiredOnCreate`, `nonNullOn` and `refusedOn` name. */
 type WriteContext = 'create' | 'update'
 
 /** Whether relation `R` of type `T` refuses `null` in write `C`, per its `nonNullOn`. */
@@ -2204,6 +2222,30 @@ type RefusesNull<
   R extends RelationName<D, T>,
   C extends WriteContext,
 > = D[T]['relations'][R] extends { nonNullOn: readonly (infer On)[] }
+  ? C extends On
+    ? true
+    : false
+  : false
+
+/** Whether to-one relation `R` of type `T` takes only `null` in write `C`, per its `nullOnlyOn`. */
+type TakesOnlyNull<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  C extends WriteContext,
+> = D[T]['relations'][R] extends { nullOnlyOn: readonly (infer On)[] }
+  ? C extends On
+    ? true
+    : false
+  : false
+
+/** Whether write `C` refuses relation `R` of type `T` altogether, per its `refusedOn`. */
+type RefusesRelation<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+  C extends WriteContext,
+> = D[T]['relations'][R] extends { refusedOn: readonly (infer On)[] }
   ? C extends On
     ? true
     : false
@@ -2238,8 +2280,9 @@ type RequiredOnCreate<
 /**
  * The relationship VALUE accepted in a create/update input slot, by cardinality:
  * to-one accepts a single ref or `null` (clear), unless the relation refuses `null` in write
- * `C`; to-many accepts an array of refs, non-empty where the relation refuses an empty one in
- * write `C`, each with an optional `$pivot` typed from the relation's `writePivot`.
+ * `C` or takes only `null` there; to-many accepts an array of refs, non-empty where the relation
+ * refuses an empty one in write `C`, each with an optional `$pivot` typed from the relation's
+ * `writePivot`. A relation write `C` refuses takes nothing.
  */
 type RelationInput<
   D extends ApiDescriptor,
@@ -2247,13 +2290,17 @@ type RelationInput<
   R extends RelationName<D, T>,
   C extends WriteContext,
 > =
-  IsMany<D, T, R> extends true
-    ? RefusesEmpty<D, T, R, C> extends true
-      ? readonly [WriteRef<D, T, R>, ...WriteRef<D, T, R>[]]
-      : readonly WriteRef<D, T, R>[]
-    : RefusesNull<D, T, R, C> extends true
-      ? LinkageRefOf<RelatedType<D, T, R>>
-      : LinkageRefOf<RelatedType<D, T, R>> | null
+  RefusesRelation<D, T, R, C> extends true
+    ? never
+    : IsMany<D, T, R> extends true
+      ? RefusesEmpty<D, T, R, C> extends true
+        ? readonly [WriteRef<D, T, R>, ...WriteRef<D, T, R>[]]
+        : readonly WriteRef<D, T, R>[]
+      : TakesOnlyNull<D, T, R, C> extends true
+        ? null
+        : RefusesNull<D, T, R, C> extends true
+          ? LinkageRefOf<RelatedType<D, T, R>>
+          : LinkageRefOf<RelatedType<D, T, R>> | null
 
 /** Whether write `C` must send relation `R`: only a create, and only one `requiredOnCreate`. */
 type RequiresRelation<

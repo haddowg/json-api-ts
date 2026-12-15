@@ -192,6 +192,17 @@ export interface RelationDescriptor {
    */
   nonEmptyOn?: readonly ('create' | 'update')[]
   /**
+   * The writes that take only `null` for this to-one, as an update that may clear it but never
+   * re-point it does: `create`, `update` or both. A write input in one of them takes `null`, never
+   * a reference. Absent means every write takes a reference.
+   */
+  nullOnlyOn?: readonly ('create' | 'update')[]
+  /**
+   * The writes that don't take this relation, as their request leaves it out: `create`, `update`
+   * or both. A write input in one of them can't set it. Absent means every write takes it.
+   */
+  refusedOn?: readonly ('create' | 'update')[]
+  /**
    * The relation's segment in its related and relationship paths, when it differs from the
    * relation's name (`/articles/{id}/published-by` for `publisher`). Absent means the name.
    */
