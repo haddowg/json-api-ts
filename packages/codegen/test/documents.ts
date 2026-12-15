@@ -27,19 +27,19 @@ export function documentPath(name: DocumentName): string {
 }
 
 /** The grafts recorded from core pull requests whose witness no pinned release carries yet. */
-export type WitnessGraft = '54-clear-only-linkage'
+export type WitnessGraft = '54-unreferenced-schemas' | 'baseline-54-unreferenced-schemas'
 
 /**
  * Core's contract witness from an unreleased pull request, built by applying the changes recorded
- * in `fixtures/contract-witness-<graft>.graft.json` to the pinned witness. Each change sets the
- * value at a path, or removes it. Read the pinned witness instead, and delete the graft, once a
+ * in `fixtures/contract-witness-<graft>.graft.json` to the pinned witness, or to the pinned
+ * baseline witness for a `baseline-` graft. Each change sets the value at a path, or removes it. Read the pinned witness instead, and delete the graft, once a
  * core release carries it.
  */
 export function graftedWitness(graft: WitnessGraft): Record<string, unknown> {
-  const doc = JSON.parse(readFileSync(documentPath('contract-witness.json'), 'utf8')) as Record<
-    string,
-    unknown
-  >
+  const base = graft.startsWith('baseline-')
+    ? 'contract-witness-baseline.json'
+    : 'contract-witness.json'
+  const doc = JSON.parse(readFileSync(documentPath(base), 'utf8')) as Record<string, unknown>
   const changes = JSON.parse(
     readFileSync(new URL(`fixtures/contract-witness-${graft}.graft.json`, import.meta.url), 'utf8'),
   ) as ({ path: string[]; value: unknown } | { path: string[]; remove: true })[]

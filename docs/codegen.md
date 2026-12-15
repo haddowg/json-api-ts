@@ -1065,6 +1065,16 @@ A document with no markers generates no deprecation TSDoc at all.
 
 ### Inside the descriptor
 
+`resourceMap` has an entry for each type the document declares a `<Type>Resource`
+component for, keyed by that component's `type` const. A server leaves out the resource
+component of a type no response renders, such as one that is only the document input of a
+custom action. The codegen reads such a type from its write components instead:
+`<Type>CreateRequest`, `<Type>UpdateRequest`, `<Type>AtomicAdd` or `<Type>AtomicUpdate`. Its
+entry has no read attributes, its write attributes and relations type the inputs that take
+it, and every relation its writes list is `writeOnly`. A type the document names only in a
+`<Type>ResourceIdentifier`, as a relation's linkage, gets no entry, whether the server
+serves it or not, and a write input takes no reference to it.
+
 Each wire type in `resourceMap` carries a compact `ResourceDescriptor`. Here is
 the `albums` entry from the [example client](../examples/spotify-clone/src/generated/music-catalog.gen.ts),
 lightly trimmed:

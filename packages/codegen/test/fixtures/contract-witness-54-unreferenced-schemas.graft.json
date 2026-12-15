@@ -1,0 +1,3393 @@
+[
+  {
+    "path": ["info", "x-generator", "contract"],
+    "value": 54
+  },
+  {
+    "path": ["paths", "/articles", "get", "parameters", "27", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles", "post", "parameters", "2", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}", "get", "parameters", "2", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}", "patch", "parameters", "2", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}/author", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/published-by",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}/owner", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/curator",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}/locked", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/articles/{id}/editor", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/sponsors",
+      "get",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/subject",
+      "get",
+      "parameters",
+      "0",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/contributors",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/coAuthors",
+      "get",
+      "parameters",
+      "1",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/mentions",
+      "get",
+      "parameters",
+      "0",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/publish",
+      "post",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/preview",
+      "get",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/revision",
+      "get",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/duplicate",
+      "post",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/articles/{id}/-actions/restore",
+      "post",
+      "parameters",
+      "2",
+      "schema",
+      "items",
+      "enum"
+    ],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/people", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/people", "post", "parameters", "0", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/people",
+      "post",
+      "responses",
+      "400",
+      "content",
+      "application/vnd.api+json",
+      "examples",
+      "FILTER_VALUE_INVALID"
+    ],
+    "value": {
+      "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+    }
+  },
+  {
+    "path": ["paths", "/people/{id}", "get", "parameters", "0", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/people/{id}",
+      "get",
+      "responses",
+      "400",
+      "content",
+      "application/vnd.api+json",
+      "examples",
+      "FILTER_VALUE_INVALID"
+    ],
+    "value": {
+      "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+    }
+  },
+  {
+    "path": ["paths", "/people/{id}", "patch", "parameters", "0", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": [
+      "paths",
+      "/people/{id}",
+      "patch",
+      "responses",
+      "400",
+      "content",
+      "application/vnd.api+json",
+      "examples",
+      "FILTER_VALUE_INVALID"
+    ],
+    "value": {
+      "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+    }
+  },
+  {
+    "path": ["paths", "/people/{id}", "patch", "responses", "403", "$ref"],
+    "remove": true
+  },
+  {
+    "path": ["paths", "/people/{id}", "patch", "responses", "403", "description"],
+    "value": "Forbidden — the request is not authorised."
+  },
+  {
+    "path": ["paths", "/people/{id}", "patch", "responses", "403", "content"],
+    "value": {
+      "application/vnd.api+json": {
+        "schema": {
+          "$ref": "#/components/schemas/PeopleUpdate403"
+        },
+        "examples": {
+          "FULL_REPLACEMENT_PROHIBITED": {
+            "$ref": "#/components/examples/FULL_REPLACEMENT_PROHIBITED"
+          },
+          "REMOVAL_PROHIBITED": {
+            "$ref": "#/components/examples/REMOVAL_PROHIBITED"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/inbox/owner", "get", "parameters", "1", "schema", "items", "enum"],
+    "value": ["name", "role", "company", "mentor", "sponsor", "manager"]
+  },
+  {
+    "path": ["paths", "/people/{id}/relationships/mentor"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the person.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["People"],
+        "summary": "Fetch the mentor relationship of a person",
+        "description": "Returns the `mentor` relationship linkage of a person.",
+        "operationId": "fetchRelationship.people.mentor",
+        "parameters": [
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "description": "Filter the collection by `name`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The mentor relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1"
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/mentor",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1mentor/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1mentor/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorFetchRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "FILTER_VALUE_INVALID": {
+                    "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorFetchRelationship403"
+                },
+                "examples": {
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorFetchRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["people:read"]
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["People"],
+        "summary": "Clear the mentor relationship of a person",
+        "description": "Clears the `mentor` relationship of a person. It accepts only `null` linkage, which removes the current linkage. The relationship cannot be set to another resource.",
+        "operationId": "updateRelationship.people.mentor",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PeopleMentorRelationshipDocument"
+                  },
+                  {
+                    "properties": {
+                      "data": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "data": null
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated mentor relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorRelationshipDocument"
+                },
+                "example": {
+                  "data": null,
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/mentor",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1mentor/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1mentor/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorUpdateRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  },
+                  "RELATIONSHIP_TYPE_INAPPROPRIATE": {
+                    "$ref": "#/components/examples/RELATIONSHIP_TYPE_INAPPROPRIATE"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_MISSING"
+                  },
+                  "RESOURCE_IDENTIFIER_LID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_LID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_MISSING"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorUpdateRelationship403"
+                },
+                "examples": {
+                  "FULL_REPLACEMENT_PROHIBITED": {
+                    "$ref": "#/components/examples/FULL_REPLACEMENT_PROHIBITED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorUpdateRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  },
+                  "RELATIONSHIP_NOT_EXISTS": {
+                    "$ref": "#/components/examples/RELATIONSHIP_NOT_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleMentorUpdateRelationship409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/people/{id}/relationships/sponsor"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the person.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["People"],
+        "summary": "Fetch the sponsor relationship of a person",
+        "description": "Returns the `sponsor` relationship linkage of a person.",
+        "operationId": "fetchRelationship.people.sponsor",
+        "parameters": [
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "description": "Filter the collection by `name`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The sponsor relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1"
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/sponsor",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1sponsor/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1sponsor/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorFetchRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "FILTER_VALUE_INVALID": {
+                    "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorFetchRelationship403"
+                },
+                "examples": {
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorFetchRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["people:read"]
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["People"],
+        "summary": "Clear the sponsor relationship of a person",
+        "description": "Clears the `sponsor` relationship of a person. It accepts only `null` linkage, which removes the current linkage. The relationship cannot be set to another resource.",
+        "operationId": "updateRelationship.people.sponsor",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PeopleSponsorRelationshipDocument"
+                  },
+                  {
+                    "properties": {
+                      "data": {
+                        "type": "null"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "data": null
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated sponsor relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorRelationshipDocument"
+                },
+                "example": {
+                  "data": null,
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/sponsor",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1sponsor/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1sponsor/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorUpdateRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  },
+                  "RELATIONSHIP_TYPE_INAPPROPRIATE": {
+                    "$ref": "#/components/examples/RELATIONSHIP_TYPE_INAPPROPRIATE"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_MISSING"
+                  },
+                  "RESOURCE_IDENTIFIER_LID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_LID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_MISSING"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorUpdateRelationship403"
+                },
+                "examples": {
+                  "FULL_REPLACEMENT_PROHIBITED": {
+                    "$ref": "#/components/examples/FULL_REPLACEMENT_PROHIBITED"
+                  },
+                  "REMOVAL_PROHIBITED": {
+                    "$ref": "#/components/examples/REMOVAL_PROHIBITED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorUpdateRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  },
+                  "RELATIONSHIP_NOT_EXISTS": {
+                    "$ref": "#/components/examples/RELATIONSHIP_NOT_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleSponsorUpdateRelationship409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/people/{id}/relationships/manager"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the person.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["People"],
+        "summary": "Fetch the manager relationship of a person",
+        "description": "Returns the `manager` relationship linkage of a person.",
+        "operationId": "fetchRelationship.people.manager",
+        "parameters": [
+          {
+            "name": "filter[name]",
+            "in": "query",
+            "description": "Filter the collection by `name`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The manager relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1"
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/manager",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1manager/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1manager/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerFetchRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "FILTERING_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FILTERING_UNRECOGNIZED"
+                  },
+                  "FILTER_VALUE_INVALID": {
+                    "$ref": "#/components/examples/FILTER_VALUE_INVALID"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerFetchRelationship403"
+                },
+                "examples": {
+                  "INSUFFICIENT_SCOPE": {
+                    "$ref": "#/components/examples/INSUFFICIENT_SCOPE"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerFetchRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["people:read"]
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["People"],
+        "summary": "Replace the manager relationship of a person",
+        "description": "Fully replaces the `manager` relationship of a person with the supplied linkage.",
+        "operationId": "updateRelationship.people.manager",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PeopleManagerRelationshipDocument"
+                  },
+                  {
+                    "properties": {
+                      "data": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "data": {
+                  "type": "people",
+                  "id": "per-1"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The updated manager relationship linkage.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerRelationshipDocument"
+                },
+                "example": {
+                  "data": {
+                    "type": "people",
+                    "id": "per-1"
+                  },
+                  "links": {
+                    "self": {
+                      "href": "https://api.example.com/people/per-1/relationships/manager",
+                      "describedby": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1manager/get"
+                    },
+                    "describedby": {
+                      "href": "/docs/openapi.json#/paths/~1people~1%7Bid%7D~1relationships~1manager/get"
+                    }
+                  },
+                  "jsonapi": {
+                    "version": "1.1"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerUpdateRelationship400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  },
+                  "RELATIONSHIP_TYPE_INAPPROPRIATE": {
+                    "$ref": "#/components/examples/RELATIONSHIP_TYPE_INAPPROPRIATE"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_ID_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_ID_MISSING"
+                  },
+                  "RESOURCE_IDENTIFIER_LID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_LID_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_INVALID"
+                  },
+                  "RESOURCE_IDENTIFIER_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_IDENTIFIER_TYPE_MISSING"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerUpdateRelationship403"
+                },
+                "examples": {
+                  "REMOVAL_PROHIBITED": {
+                    "$ref": "#/components/examples/REMOVAL_PROHIBITED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerUpdateRelationship404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  },
+                  "RELATIONSHIP_NOT_EXISTS": {
+                    "$ref": "#/components/examples/RELATIONSHIP_NOT_EXISTS"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeopleManagerUpdateRelationship409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/videos/{id}/-actions/takedown"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the video clip.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "tags": ["Media"],
+        "summary": "Invoke the `takedown` action",
+        "description": "Invokes the `takedown` custom action on a video clip.",
+        "operationId": "action.videos.takedown",
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakedownsCreateRequest"
+              },
+              "example": {
+                "data": {
+                  "type": "takedowns",
+                  "attributes": {
+                    "reason": "Copyright claim"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "The action completed with no content."
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "ATTRIBUTE_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/ATTRIBUTE_MEMBER_UNRECOGNIZED"
+                  },
+                  "RESOURCE_ID_INVALID": {
+                    "$ref": "#/components/examples/RESOURCE_ID_INVALID"
+                  },
+                  "RESOURCE_TYPE_MISSING": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_MISSING"
+                  },
+                  "DATA_MEMBER_MISSING": {
+                    "$ref": "#/components/examples/DATA_MEMBER_MISSING"
+                  },
+                  "LOCAL_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/LOCAL_ID_NOT_SUPPORTED"
+                  },
+                  "REQUEST_BODY_INVALID_JSON": {
+                    "$ref": "#/components/examples/REQUEST_BODY_INVALID_JSON"
+                  },
+                  "REQUIRED_TOP_LEVEL_MEMBERS_MISSING": {
+                    "$ref": "#/components/examples/REQUIRED_TOP_LEVEL_MEMBERS_MISSING"
+                  },
+                  "TOP_LEVEL_MEMBER_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBER_NOT_ALLOWED"
+                  },
+                  "TOP_LEVEL_MEMBERS_INCOMPATIBLE": {
+                    "$ref": "#/components/examples/TOP_LEVEL_MEMBERS_INCOMPATIBLE"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden — the request is not authorised.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction403"
+                },
+                "examples": {
+                  "CLIENT_GENERATED_ID_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/CLIENT_GENERATED_ID_NOT_SUPPORTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "409": {
+            "description": "Conflict — the request conflicts with the resource state (e.g. a type or id mismatch).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction409"
+                },
+                "examples": {
+                  "RESOURCE_TYPE_UNACCEPTABLE": {
+                    "$ref": "#/components/examples/RESOURCE_TYPE_UNACCEPTABLE"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "Unprocessable Entity — the document failed validation.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosTakedownAction422"
+                },
+                "examples": {
+                  "ATTRIBUTE_VALUE_INVALID": {
+                    "$ref": "#/components/examples/ATTRIBUTE_VALUE_INVALID"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["paths", "/healthcheck/{id}"],
+    "value": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "The `id` of the healthcheck.",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["Ops"],
+        "summary": "Fetch a healthcheck",
+        "description": "Returns a single healthcheck by its `id`.",
+        "operationId": "fetchOne.healthcheck",
+        "responses": {
+          "200": {
+            "description": "The requested healthcheck.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckDocument"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request — the request was malformed (e.g. an invalid query parameter).",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckFetchOne400"
+                },
+                "examples": {
+                  "QUERY_PARAM_MALFORMED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_MALFORMED"
+                  },
+                  "FIELDSET_MEMBER_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/FIELDSET_MEMBER_UNRECOGNIZED"
+                  },
+                  "QUERY_PARAM_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/QUERY_PARAM_UNRECOGNIZED"
+                  },
+                  "INCLUSION_DEPTH_EXCEEDED": {
+                    "$ref": "#/components/examples/INCLUSION_DEPTH_EXCEEDED"
+                  },
+                  "INCLUSION_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/INCLUSION_NOT_ALLOWED"
+                  },
+                  "INCLUSION_UNRECOGNIZED": {
+                    "$ref": "#/components/examples/INCLUSION_UNRECOGNIZED"
+                  },
+                  "RELATIONSHIP_COUNT_NOT_ALLOWED": {
+                    "$ref": "#/components/examples/RELATIONSHIP_COUNT_NOT_ALLOWED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "Not Found — the resource does not exist.",
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthcheckFetchOne404"
+                },
+                "examples": {
+                  "RESOURCE_NOT_FOUND": {
+                    "$ref": "#/components/examples/RESOURCE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "$ref": "#/components/responses/NotAcceptable"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  {
+    "path": ["components", "schemas", "BookingsResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "CreditsCollection"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "CreditsResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckCollection"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "InboxesCollection"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "InboxesResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "JobsCollection"],
+    "remove": true
+  },
+  {
+    "path": ["components", "schemas", "JobsResourceIdentifier"],
+    "remove": true
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicAdd",
+      "properties",
+      "relationships",
+      "properties",
+      "mentor"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicAdd",
+      "properties",
+      "relationships",
+      "properties",
+      "sponsor"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicAdd",
+      "properties",
+      "relationships",
+      "properties",
+      "manager"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicUpdate",
+      "properties",
+      "relationships",
+      "properties",
+      "mentor"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "null"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicUpdate",
+      "properties",
+      "relationships",
+      "properties",
+      "sponsor"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "null"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleAtomicUpdate",
+      "properties",
+      "relationships",
+      "properties",
+      "manager"
+    ],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/components/schemas/PeopleAtomicIdentifier"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleCreate400", "properties", "errors", "items", "anyOf"],
+    "value": [
+      {
+        "$ref": "#/components/schemas/Error"
+      },
+      {
+        "$ref": "#/components/schemas/Error400Parameter"
+      },
+      {
+        "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400DataMemberMissing"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleCreateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "mentor"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleMentorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleCreateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "sponsor"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleSponsorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleCreateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "manager"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleManagerRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleFetchOne400",
+      "properties",
+      "errors",
+      "items",
+      "anyOf"
+    ],
+    "value": [
+      {
+        "$ref": "#/components/schemas/Error"
+      },
+      {
+        "$ref": "#/components/schemas/Error400Parameter"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleResource",
+      "properties",
+      "relationships",
+      "properties",
+      "mentor"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleMentorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleResource",
+      "properties",
+      "relationships",
+      "properties",
+      "sponsor"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleSponsorRelationship"
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleResource",
+      "properties",
+      "relationships",
+      "properties",
+      "manager"
+    ],
+    "value": {
+      "$ref": "#/components/schemas/PeopleManagerRelationship"
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleUpdate400", "properties", "errors", "items", "anyOf"],
+    "value": [
+      {
+        "$ref": "#/components/schemas/Error"
+      },
+      {
+        "$ref": "#/components/schemas/Error400Parameter"
+      },
+      {
+        "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400DataMemberMissing"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+      },
+      {
+        "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequestBodyInvalidJsonApi"
+      },
+      {
+        "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+      },
+      {
+        "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+      },
+      {
+        "$ref": "#/components/schemas/Error400PointerResourceIdMissing"
+      }
+    ]
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleUpdateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "mentor"
+    ],
+    "value": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/PeopleMentorRelationship"
+        },
+        {
+          "properties": {
+            "data": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleUpdateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "sponsor"
+    ],
+    "value": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/PeopleSponsorRelationship"
+        },
+        {
+          "properties": {
+            "data": {
+              "type": "null"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": [
+      "components",
+      "schemas",
+      "PeopleUpdateRequest",
+      "properties",
+      "data",
+      "properties",
+      "relationships",
+      "properties",
+      "manager"
+    ],
+    "value": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/PeopleManagerRelationship"
+        },
+        {
+          "properties": {
+            "data": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckFetchOne400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "HealthcheckFetchOne404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerFetchRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerFetchRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerFetchRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerRelationship"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "$ref": "#/components/schemas/RelationshipLinks"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "examples": [
+        {
+          "data": {
+            "type": "people",
+            "id": "per-1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerRelationshipDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/components/schemas/RelationshipDocumentLinks"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerUpdateRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerRelationshipTypeInappropriate"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerUpdateRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerUpdateRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404RelationshipNotExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleManagerUpdateRelationship409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorFetchRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorFetchRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorFetchRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorRelationship"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "$ref": "#/components/schemas/RelationshipLinks"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "examples": [
+        {
+          "data": {
+            "type": "people",
+            "id": "per-1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorRelationshipDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/components/schemas/RelationshipDocumentLinks"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorUpdateRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerRelationshipTypeInappropriate"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorUpdateRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorUpdateRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404RelationshipNotExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleMentorUpdateRelationship409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorFetchRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilteringUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterFilterValueInvalid"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorFetchRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403InsufficientScope"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorFetchRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorRelationship"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "$ref": "#/components/schemas/RelationshipLinks"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        }
+      },
+      "examples": [
+        {
+          "data": {
+            "type": "people",
+            "id": "per-1"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorRelationshipDocument"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PeopleResourceIdentifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "links": {
+          "$ref": "#/components/schemas/RelationshipDocumentLinks"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorUpdateRelationship400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionDepthExceeded"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterInclusionUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ParameterRelationshipCountNotAllowed"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerRelationshipTypeInappropriate"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400ResourceIdentifierIdInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorUpdateRelationship403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorUpdateRelationship404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404RelationshipNotExists"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleSponsorUpdateRelationship409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "PeopleUpdate403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerFullReplacementProhibited"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerRemovalProhibited"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "TakedownsCreateAttributes"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "examples": ["Copyright claim"]
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "path": ["components", "schemas", "TakedownsCreateRequest"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "takedowns"
+            },
+            "attributes": {
+              "$ref": "#/components/schemas/TakedownsCreateAttributes"
+            },
+            "id": false
+          },
+          "required": ["type", "attributes"]
+        }
+      },
+      "required": ["data"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction400"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error400Parameter"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerAttributeMemberUnrecognized"
+              },
+              {
+                "$ref": "#/components/schemas/Error400DataMemberMissing"
+              },
+              {
+                "$ref": "#/components/schemas/Error400PointerLocalIdNotSupported"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequestBodyInvalidJson"
+              },
+              {
+                "$ref": "#/components/schemas/Error400RequiredTopLevelMembersMissing"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction403"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error403PointerClientGeneratedIdNotSupported"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction404"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error404ResourceNotFound"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction409"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error409PointerResourceTypeUnacceptable"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "schemas", "VideosTakedownAction422"],
+    "value": {
+      "type": "object",
+      "properties": {
+        "errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Error"
+              },
+              {
+                "$ref": "#/components/schemas/Error422PointerAttributeValueInvalid"
+              }
+            ]
+          }
+        },
+        "links": {
+          "$ref": "#/components/schemas/Links"
+        },
+        "meta": {
+          "$ref": "#/components/schemas/Meta"
+        },
+        "jsonapi": {
+          "$ref": "#/components/schemas/JsonApi"
+        }
+      },
+      "required": ["errors"]
+    }
+  },
+  {
+    "path": ["components", "parameters", "PeopleRelatedQuery", "schema", "properties", "mentor"],
+    "value": {
+      "type": "object",
+      "description": "Sorts and filters the `mentor` relationship as its related endpoint would.",
+      "properties": {
+        "filter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Filter the collection by `name`."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "path": ["components", "parameters", "PeopleRelatedQuery", "schema", "properties", "sponsor"],
+    "value": {
+      "type": "object",
+      "description": "Sorts and filters the `sponsor` relationship as its related endpoint would.",
+      "properties": {
+        "filter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Filter the collection by `name`."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "path": ["components", "parameters", "PeopleRelatedQuery", "schema", "properties", "manager"],
+    "value": {
+      "type": "object",
+      "description": "Sorts and filters the `manager` relationship as its related endpoint would.",
+      "properties": {
+        "filter": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Filter the collection by `name`."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+]
