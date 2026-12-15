@@ -44,7 +44,7 @@ const tool = (from: typeof model, name: string) =>
 describe('named and required identifier meta (generator contract 51)', () => {
   it('reads core’s document', () => {
     expect(warned).toEqual([])
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(51)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(53)
   })
 
   it('carries the shared component’s members on the relation', () => {

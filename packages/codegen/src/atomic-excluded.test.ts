@@ -118,17 +118,17 @@ describe('the operations an atomic batch may carry per type', () => {
     expect(descriptor['catalog-exports']?.atomicExcluded).toEqual(['create', 'delete'])
   })
 
-  it.each<DocumentName>([
-    'music-catalog.openapi.json',
-    'music-catalog-admin.openapi.json',
-    'contract-witness.json',
-    'contract-witness-baseline.json',
-  ])('lets a batch write every type of %s', (name) => {
+  it.each<[DocumentName, string[]]>([
+    ['music-catalog.openapi.json', ['catalog-exports']],
+    ['music-catalog-admin.openapi.json', []],
+    ['contract-witness.json', ['bookings', 'tags']],
+    ['contract-witness-baseline.json', []],
+  ])('records exclusions only for the types %s leaves out', (name, types) => {
     const doc = JSON.parse(readFileSync(documentPath(name), 'utf8')) as OpenApiDocument
-    const excluded = Object.entries(buildDescriptor(doc)).filter(
-      ([, descriptor]) => descriptor.atomicExcluded !== undefined,
-    )
-    expect(excluded).toEqual([])
+    const excluded = Object.entries(buildDescriptor(doc))
+      .filter(([, descriptor]) => descriptor.atomicExcluded !== undefined)
+      .map(([type]) => type)
+    expect(excluded).toEqual(types)
   })
 
   it('reads each operation on its own', () => {

@@ -121,7 +121,7 @@ describe('generator contract 32 (named components)', () => {
   const source = emit(witness, buildDescriptor(witness))
 
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -130,7 +130,7 @@ describe('generator contract 32 (named components)', () => {
       '/** @maxLength 200 */\nexport type PlaceholderValue = string | number | boolean\n',
     )
     expect(source).toContain(
-      'export interface Reviewer {\n  /** @minLength 1 */\n  name: string\n  /** @format date-time */\n  reviewedAt: string | null\n}',
+      'export interface Reviewer {\n  /** @minLength 1 */\n  name: string | null\n  /** @format date-time */\n  reviewedAt: string | null\n}',
     )
     expect(source).toContain(
       'export interface ReviewerCreate {\n  /** @minLength 1 */\n  name: string\n}',

@@ -15,6 +15,16 @@ const load = (
 ) => JSON.parse(readFileSync(documentPath(name), 'utf8')) as OpenApiDocument
 const typed = load('contract-witness.json')
 const baseline = load('contract-witness-baseline.json')
+/**
+ * The witness leaves bookings out of atomic batches, so it has no atomic kinds of a type's own. The
+ * codegen's cut of an earlier witness keeps bookings' kinds, which type its atomic meta.
+ */
+const atomicTyped = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('../test/fixtures/atomic-excluded.openapi.json', import.meta.url)),
+    'utf8',
+  ),
+) as OpenApiDocument
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-typed-request-meta-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -61,7 +71,7 @@ const CHANGED_BY = {
  */
 describe('generator contract 43 (typed request and resource object meta)', () => {
   it('reads the witness without a warning', () => {
-    expect(typed.info?.['x-generator']?.contract).toBe(51)
+    expect(typed.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(typed)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
   })
@@ -73,7 +83,8 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
       update: REASON,
       delete: CANCELLATION,
     })
-    expect(bookings.atomicRequestMeta).toEqual({
+    expect(bookings.atomicRequestMeta).toBeUndefined()
+    expect(buildDescriptor(atomicTyped)['bookings']!.atomicRequestMeta).toEqual({
       create: IDEMPOTENCY,
       update: REASON,
       delete: CANCELLATION,
@@ -145,7 +156,7 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
   })
 
   it("records each relation's meta inside an atomic batch, from the type's own kinds", () => {
-    const descriptor = buildDescriptor(typed)
+    const descriptor = buildDescriptor(atomicTyped)
     const rooms = descriptor['bookings']!.relations['rooms']!
     // The one update kind is a to-many's replace.
     expect(rooms.atomicRequestMeta).toEqual({
@@ -189,7 +200,7 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
   })
 
   it('reads the baseline with its pivots closed as it reads them open', () => {
-    expect(baseline.info?.['x-generator']?.contract).toBe(48)
+    expect(baseline.info?.['x-generator']?.contract).toBe(53)
     const open = structuredClone(baseline)
     const schemas = open.components!.schemas!
     for (const name of ['ArticlesTagsPivot', 'ArticlesTagsWritePivot']) {
@@ -232,7 +243,7 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
       expect(source).toContain(entry)
     }
     // The relation's atomic meta is documented as its relationship write's is.
-    expect(source).toContain(
+    expect(emit(atomicTyped, buildDescriptor(atomicTyped))).toContain(
       '        atomicRequestMeta: {\n          add: {\n            fields: {\n              /** @example desk */\n              changedBy: "string"',
     )
   })
@@ -280,7 +291,7 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
       "  const extra: unknown = members[0]?.$edge?.meta?.['anything']",
       "  const tags = await api.articles.id('a-1').tags.get()",
       '  const addedVia: string | null | undefined = tags[0]?.$edge?.meta?.addedVia',
-      '  const tagPosition: number | undefined = tags[0]?.$edge?.meta?.pivot?.position',
+      '  const tagPosition: number | null | undefined = tags[0]?.$edge?.meta?.pivot?.position',
       '  // @ts-expect-error -- the tags identifier meta is closed.',
       "  void tags[0]?.$edge?.meta?.['other']",
       "  const confirmed = await api.bookings.id('bk-1').actions.confirm({ meta: { silent: true } })",
@@ -290,10 +301,21 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
       "  await api.bookings.actions.quote({ title: 'Weekend' }, { meta: { currency: 'EUR' } })",
       '  // @ts-expect-error -- the quote must send its currency.',
       "  await api.bookings.actions.quote({ title: 'Weekend' })",
+      '  void [floor, moved, linkage, view, pivotNights, extra, addedVia, tagPosition, confirmed]',
+      '}',
+    ]
+    const source = emit(typed, buildDescriptor(typed))
+    expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
+  })
+
+  it('compiles to a client that types the meta of a type with atomic kinds of its own', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'export async function probe(): Promise<void> {',
       '  const results = await api.atomic((tx) => [',
       "    tx.create({ type: 'bookings', title: 'Weekend', $meta: { source: 'import' } }, { meta: { idempotencyKey: 'k-2' } }),",
       "    tx.delete({ type: 'bookings', id: 'bk-1' }, { meta: { cancellationReason: 'ill' } }),",
-      "    tx.create({ type: 'rooms' }),",
+      "    tx.create({ type: 'videos' } as never),",
       '  ])',
       '  const [added] = await api.atomic((tx) => [',
       "    tx.rel({ type: 'bookings', id: 'bk-1' }, 'rooms').add([{ type: 'rooms', id: 'rm-1', $pivot: { nights: 2 } }], { meta: { changedBy: 'desk', anything: 1 } }),",
@@ -307,10 +329,10 @@ describe('generator contract 43 (typed request and resource object meta)', () =>
       "  await api.atomic((tx) => [tx.rel({ type: 'bookings', id: 'bk-1' }, 'guest').add([])])",
       '  // @ts-expect-error -- an atomic add of a booking must send its idempotency key.',
       "  await api.atomic((tx) => [tx.create({ type: 'bookings', title: 'Weekend' })])",
-      '  void [floor, moved, linkage, view, pivotNights, extra, addedVia, tagPosition, confirmed, results, addedRoom]',
+      '  void [results, addedRoom]',
       '}',
     ]
-    const source = emit(typed, buildDescriptor(typed))
+    const source = emit(atomicTyped, buildDescriptor(atomicTyped))
     expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
   })
 })

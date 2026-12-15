@@ -27,38 +27,6 @@ export function documentPath(name: FixtureName): string {
   return require.resolve(DOCUMENTS[name])
 }
 
-/**
- * Core's contract witness from an unreleased pull request, built by applying the changes the
- * codegen package records in `test/fixtures/contract-witness-<graft>.graft.json` to the pinned
- * witness, or to the pinned baseline witness for a `baseline-` graft. Read the pinned witness
- * instead once a core release carries it.
- */
-export function graftedWitness(
-  graft: '52-atomic-types' | '53-wider-reads' | 'baseline-53-wider-reads',
-): OpenApiDocument {
-  const base = graft.startsWith('baseline-') ? 'contract-witness-baseline' : 'contract-witness'
-  const doc = JSON.parse(readFileSync(documentPath(base), 'utf8')) as Record<string, unknown>
-  const changes = JSON.parse(
-    readFileSync(
-      new URL(`../../codegen/test/fixtures/contract-witness-${graft}.graft.json`, import.meta.url),
-      'utf8',
-    ),
-  ) as ({ path: string[]; value: unknown } | { path: string[]; remove: true })[]
-  for (const change of changes) {
-    let node = doc
-    for (const key of change.path.slice(0, -1)) {
-      node = node[key] as Record<string, unknown>
-    }
-    const last = change.path.at(-1)!
-    if ('remove' in change) {
-      delete node[last]
-    } else {
-      node[last] = change.value
-    }
-  }
-  return doc as OpenApiDocument
-}
-
 /** A fixture document, the same ones the codegen package's tests read. */
 export function source(name: FixtureName): {
   document: OpenApiDocument

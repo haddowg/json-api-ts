@@ -60,7 +60,7 @@ describe('generator contract 32 (named components)', () => {
   const mcp = createJsonApiMcp(fixture('contract-witness'))
 
   it('reads the witness', () => {
-    expect(mcp.contract).toBe(51)
+    expect(mcp.contract).toBe(53)
   })
 
   it('leaves no reference to a document component in any tool schema', () => {
@@ -117,7 +117,7 @@ describe('generator contract 32 (named components)', () => {
         {
           type: 'object',
           properties: {
-            name: { type: 'string', minLength: 1 },
+            name: { type: ['string', 'null'], minLength: 1 },
             reviewedAt: { type: ['string', 'null'], format: 'date-time' },
           },
           required: ['name', 'reviewedAt'],

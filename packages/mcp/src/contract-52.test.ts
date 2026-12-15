@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import { graftedWitness, modelOf } from './test-fixtures'
+import { fixture, modelOf, source } from './test-fixtures'
 
-const doc = graftedWitness('52-atomic-types')
+const doc = source('contract-witness').document
 
 /**
  * Core's witness leaves `bookings` and `tags` out of atomic batches. The Atomic Operations endpoint
@@ -10,7 +10,7 @@ const doc = graftedWitness('52-atomic-types')
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(52)
+    expect(createJsonApiMcp(fixture('contract-witness')).contract).toBe(53)
   })
 
   it('builds the same tools, with no atomic tool', () => {

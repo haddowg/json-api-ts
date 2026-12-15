@@ -14,15 +14,18 @@ const source = emit(witness, buildDescriptor(witness))
 
 const SHAPE =
   '{ radius: number; width?: never; height?: never } | { width: number; height: number; radius?: never } | null'
+/** The read takes `null` for each member a create requires. */
+const READ_SHAPE =
+  '{ radius: number | null; width?: never; height?: never } | { width: number | null; height: number | null; radius?: never } | null'
 
 describe('generator contract 23 (closed objects, undiscriminated unions)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
   it("types an undiscriminated union so each branch rules out the other branches' members", () => {
-    expect(source).toContain(`  shape: ${SHAPE}\n`)
+    expect(source).toContain(`  shape: ${READ_SHAPE}\n`)
     expect(source.split(`  shape?: ${SHAPE}\n`)).toHaveLength(3)
   })
 
@@ -35,7 +38,7 @@ describe('generator contract 23 (closed objects, undiscriminated unions)', () =>
       key === 'additionalProperties' && value === false ? undefined : value,
     ) as OpenApiDocument
     expect(emit(doc, buildDescriptor(doc))).toContain(
-      '  shape: { radius: number } | { width: number; height: number } | null\n',
+      '  shape: { radius: number | null } | { width: number | null; height: number | null } | null\n',
     )
   })
 

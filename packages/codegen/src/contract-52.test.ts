@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,9 +8,11 @@ import { buildDescriptor } from './build-descriptor'
 import { checkContract } from './contract'
 import { emit } from './emit'
 import type { OpenApiDocument } from './openapi'
-import { graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
-const witness = graftedWitness('52-atomic-types') as unknown as OpenApiDocument
+const witness = JSON.parse(
+  readFileSync(documentPath('contract-witness.json'), 'utf8'),
+) as OpenApiDocument
 
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const descriptor = buildDescriptor(witness)
@@ -52,8 +54,8 @@ function typecheck(code: string): string[] {
  * the shared remove and relationship kinds rule both out with a `not` on `ref.type`.
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
-  it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 52 })
+  it('reads core’s document without a warning, its stamp the baseline above this tier', () => {
+    expect(witness.info!['x-generator']).toEqual({ contract: 53 })
     expect(checkContract(witness)).toBeUndefined()
     expect(warned).toEqual([])
   })

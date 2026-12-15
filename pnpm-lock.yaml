@@ -15,11 +15,11 @@ importers:
         specifier: ^0.18.0
         version: 0.18.4
       '@haddowg/json-api-symfony-specs':
-        specifier: 2.26.0
-        version: 2.26.0
+        specifier: 2.31.0
+        version: 2.31.0
       '@haddowg/json-api-witness':
-        specifier: 2.32.0
-        version: 2.32.0
+        specifier: 2.34.0
+        version: 2.34.0
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.0
@@ -817,11 +817,11 @@ packages:
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@haddowg/json-api-symfony-specs@2.26.0':
-    resolution: {integrity: sha512-5eFc2L73AIg5rMguq54eJBqZb/guBj2ukFApsa36MnSb91cW8nTzRpLt+SnypXMb0xC94A/oxl28uubjVucFJw==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-symfony-specs/2.26.0/3414110e8b236a7410f38beb7b73ff69d684dade}
+  '@haddowg/json-api-symfony-specs@2.31.0':
+    resolution: {integrity: sha512-WiY2ZODHeM+MCO3tPwCf4t/lmUeMT9aI+T2lHAjhhF0MC7UK2W5VLydDGh+9DuTV4abUlAfhYOtJiWOyIqRN9g==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-symfony-specs/2.31.0/c02588905b89099571df39d0b936a98e8b529568}
 
-  '@haddowg/json-api-witness@2.32.0':
-    resolution: {integrity: sha512-yCiac8UVg1YbPtwQSZ4u9BkmvFcBFb3Asv6qi15v0CzXjxO4+6hNWCe9Tk5J1uax4DaEpvutghWbTdCDJahpDg==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-witness/2.32.0/c75f9ef37681380637409c643ee1eb130fe4efe2}
+  '@haddowg/json-api-witness@2.34.0':
+    resolution: {integrity: sha512-QpJ7jGv7dWpWiY0PKAqQyVZyLbrdZU8pm8YsSoQeh8VbX6cshsptQJ7/eiqsvr8PuiXyArZXx4EMQB8cYO+RdQ==, tarball: https://npm.pkg.github.com/download/@haddowg/json-api-witness/2.34.0/05609d63dc44855a9de949bc723cc4f7c9529003}
 
   '@harperfast/extended-iterable@1.0.5':
     resolution: {integrity: sha512-4ScXlphaKEa49RpHmqwATq9QI9aUTdWVYDlJkzxhsD7ShJP+pHCYLznMO9n/wREY8jPjRZ59wLJY6HM5yB5Gkw==}
@@ -4417,9 +4417,9 @@ snapshots:
 
   '@gar/promise-retry@1.0.3': {}
 
-  '@haddowg/json-api-symfony-specs@2.26.0': {}
+  '@haddowg/json-api-symfony-specs@2.31.0': {}
 
-  '@haddowg/json-api-witness@2.32.0': {}
+  '@haddowg/json-api-witness@2.34.0': {}
 
   '@harperfast/extended-iterable@1.0.5':
     optional: true

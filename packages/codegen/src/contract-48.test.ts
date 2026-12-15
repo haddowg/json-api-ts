@@ -73,14 +73,16 @@ const EXAMPLES: Record<string, unknown[]> = {
   ],
 }
 
-/** The typed relations a relationship operation can answer for, in the order the server lists them. */
+/**
+ * The typed relations a relationship operation can answer for, in the order the server lists them.
+ * Bookings' `rooms` isn't among them, since a batch can't write bookings.
+ */
 const TYPED_LINKAGE = [
   ['articles', 'author'],
   ['articles', 'tags'],
   ['articles', 'curator'],
   ['articles', 'attachments'],
   ['articles', 'sponsors'],
-  ['bookings', 'rooms'],
 ] as const
 
 /** A generated module without its spec hash, which differs whenever the document does. */
@@ -120,8 +122,8 @@ function pivotOptional(doc: OpenApiDocument): OpenApiDocument {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 51 })
-    expect(baseline.info!['x-generator']).toEqual({ contract: 48 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 53 })
+    expect(baseline.info!['x-generator']).toEqual({ contract: 53 })
     expect(narrowing(witness, 'ArticlesSponsorsRelationship')).toEqual({
       type: 'object',
       properties: {
@@ -223,7 +225,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       'export async function probe(): Promise<void> {',
       "  const sponsors = await api.articles.id('a-1').sponsors.get()",
       '  const sponsor = sponsors[0]!',
-      '  const rank: number = sponsor.$pivot.rank',
+      '  const rank: number | null = sponsor.$pivot.rank',
       "  if (sponsor.$optimistic !== 'pending') {",
       '    const since: string | null = sponsor.$edge.meta.pivot.since',
       '    void since',
@@ -234,7 +236,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       '    void [unstamped, stamped]',
       '  }',
       "  const tags = await api.articles.id('a-1').tags.get()",
-      '  const position: number = tags[0]!.$edge.meta.pivot.position',
+      '  const position: number | null = tags[0]!.$edge.meta.pivot.position',
       '  const addedVia: string | null = tags[0]!.$edge.meta.addedVia',
       "  const rooms = await api.bookings.id('bk-1').rooms.get()",
       '  const room = rooms[0]!',
@@ -242,8 +244,8 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       '  // @ts-expect-error -- a pending member may lack a field its write could leave out.',
       '  const unsent: number | null = room.$pivot.nights',
       "  const article = await api.articles.get('a-1', { include: ['tags'] })",
-      '  const linked: number = article.tags[0]!.$edge.meta.pivot.position',
-      '  const slot: number = article.tags[0]!.$pivot.position',
+      '  const linked: number | null = article.tags[0]!.$edge.meta.pivot.position',
+      '  const slot: number | null = article.tags[0]!.$pivot.position',
       '  const tag = article.tags[0]!',
       "  const tagged: boolean | null = tag.$optimistic === 'pending' ? null : tag.$pivot.primary",
       "  const related = await api.articles.id('a-1').tags.related()",
@@ -254,7 +256,7 @@ describe('generator contract 48 (a pivot rendered on every linkage member)', () 
       "    tx.rel({ type: 'articles', id: 'a-1' }, 'tags').replace([{ type: 'tags', id: 't-1' }]),",
       '  ] as const)',
       '  const settled: string | null = sponsored.data![0]!.$pivot.since',
-      '  const placed: number = retagged.data![0]!.$edge.meta.pivot.position',
+      '  const placed: number | null = retagged.data![0]!.$edge.meta.pivot.position',
       '  void [settled, placed]',
       "  await api.articles.id('a-1').tags.add([{ type: 'tags', id: 't-1' }])",
       "  await api.articles.id('a-1').tags.add([{ type: 'tags', id: 't-1', $pivot: { position: 1 } }])",

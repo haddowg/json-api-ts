@@ -17,7 +17,7 @@ const witness = JSON.parse(
   readFileSync(documentPath('contract-witness.json'), 'utf8'),
 ) as OpenApiDocument
 
-type Source = { href: string; retrievedAt: string | null }
+type Source = { href: string | null; retrievedAt: string | null }
 type Step =
   | { operation: 'trim' }
   | { params: { find: string; replace: string } | null; operation: 'find_replace' }
@@ -53,7 +53,7 @@ function witnessClient() {
 
 describe('generator contract 21 (structured list elements)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -71,7 +71,9 @@ describe('generator contract 21 (structured list elements)', () => {
 
   it('emits the element types inline', () => {
     const source = emit(witness, buildDescriptor(witness))
-    expect(source).toContain('  sources: { href: string; retrievedAt: string | null }[] | null\n')
+    expect(source).toContain(
+      '  sources: { href: string | null; retrievedAt: string | null }[] | null\n',
+    )
     expect(source).toContain(
       '  steps: ({ operation: "trim" } | { params: { find: string; replace: string } | null; operation: "find_replace" })[] | null\n',
     )

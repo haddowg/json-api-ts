@@ -19,14 +19,16 @@ type Schema = JsonSchema & {
 const schemasOf = (doc: OpenApiDocument) =>
   (doc as unknown as { components: { schemas: Record<string, Schema> } }).components.schemas
 
-/** The typed relations a relationship operation can answer for, in the order the server lists them. */
+/**
+ * The typed relations a relationship operation can answer for, in the order the server lists them.
+ * Bookings' `rooms` isn't among them, since a batch can't write bookings.
+ */
 const TYPED_LINKAGE = [
   ['articles', 'author'],
   ['articles', 'tags'],
   ['articles', 'curator'],
   ['articles', 'attachments'],
   ['articles', 'sponsors'],
-  ['bookings', 'rooms'],
 ] as const
 
 /**
@@ -69,8 +71,8 @@ function tools(doc: OpenApiDocument): unknown {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document', () => {
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(51)
-    expect(createJsonApiMcp(modelOf(baseline)).contract).toBe(48)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(53)
+    expect(createJsonApiMcp(modelOf(baseline)).contract).toBe(53)
   })
 
   it('builds the same tools, inputs and outputs as with the pivot optional', () => {

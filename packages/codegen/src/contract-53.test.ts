@@ -8,7 +8,7 @@ import { buildDescriptor } from './build-descriptor'
 import { checkContract } from './contract'
 import { emit } from './emit'
 import type { OpenApiDocument } from './openapi'
-import { documentPath, graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-contract-53-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -63,18 +63,17 @@ function generate(doc: OpenApiDocument) {
   return { descriptor, source, warned }
 }
 
-const pinned = buildDescriptor(
-  JSON.parse(readFileSync(documentPath('contract-witness.json'), 'utf8')) as OpenApiDocument,
-)
-const witness = graftedWitness('53-wider-reads') as unknown as OpenApiDocument
-const baseline = graftedWitness('baseline-53-wider-reads') as unknown as OpenApiDocument
+const load = (name: 'contract-witness.json' | 'contract-witness-baseline.json'): OpenApiDocument =>
+  JSON.parse(readFileSync(documentPath(name), 'utf8')) as OpenApiDocument
+const witness = load('contract-witness.json')
+const baseline = load('contract-witness-baseline.json')
 const { descriptor, source, warned } = generate(witness)
 
 /**
  * Core stops a constraint scoped to one write from narrowing the read schema, and reads a field
  * required on create as nullable unless it is `guaranteed()`. The witness's `title`, `name`,
- * `role` and `label`, the members of three nested article objects and two pivot fields now read
- * as nullable, and `revision` loses the `minimum` only its create takes. Both witnesses carry 53.
+ * `role` and `label`, the members of three nested article objects and two pivot fields read as
+ * nullable, and `revision` has no `minimum`, which only its create takes. Both witnesses carry 53.
  */
 describe('reads no write narrows (generator contract 53)', () => {
   it('reads both of core’s documents without a warning, and warns past them', () => {
@@ -89,14 +88,10 @@ describe('reads no write narrows (generator contract 53)', () => {
   })
 
   it('marks the fields a create requires as nullable on the read', () => {
-    const gained = (type: string): string[] =>
-      (descriptor[type]?.nullable ?? []).filter(
-        (field) => !(pinned[type]?.nullable ?? []).includes(field),
-      )
-    expect(gained('articles')).toEqual(['title'])
-    expect(gained('people')).toEqual(['name'])
-    expect(gained('credits')).toEqual(['role'])
-    expect(gained('tags')).toEqual(['label'])
+    expect(descriptor['articles']!.nullable).toContain('title')
+    expect(descriptor['people']!.nullable).toContain('name')
+    expect(descriptor['credits']!.nullable).toContain('role')
+    expect(descriptor['tags']!.nullable).toEqual(['label'])
     expect(descriptor['articles']!.relations['tags']!.readPivot?.nullable).toContain('position')
     expect(descriptor['articles']!.relations['sponsors']!.readPivot?.nullable).toContain('rank')
   })
@@ -133,10 +128,9 @@ describe('reads no write narrows (generator contract 53)', () => {
   })
 
   it('reads the atomic exclusions from their shapes in a document stamped 53', () => {
-    const both = graftedWitness('52-atomic-types', '53-wider-reads') as unknown as OpenApiDocument
-    expect(both.info!['x-generator']).toEqual({ contract: 53 })
-    const generated = generate(both)
-    expect(generated.warned).toEqual([])
+    // The atomic tier sits below the baseline, so a document leaving types out of batches is
+    // stamped 53 like any other.
+    const generated = { descriptor, source }
     expect(generated.descriptor['bookings']?.atomicExcluded).toContain('create')
     expect(generated.descriptor['tags']?.atomicExcluded).toContain('create')
     const probes = [
