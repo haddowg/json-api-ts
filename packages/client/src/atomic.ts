@@ -277,7 +277,10 @@ export interface AtomicRelationshipRecorder<
   remove: AtomicRelationMutation<D, T, R, 'remove'>
   /** Replace every member of the to-many with `members`: an `update` op on its relationship. */
   replace: AtomicRelationMutation<D, T, R, 'replace'>
-  /** Set the to-one to `member`, or clear it with `null`: an `update` op on its relationship. */
+  /**
+   * Set the to-one to `member`, or clear it with `null`, whichever the relation's update takes:
+   * an `update` op on its relationship.
+   */
   set: AtomicRelationMutation<D, T, R, 'set'>
 }
 

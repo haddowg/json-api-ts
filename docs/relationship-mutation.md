@@ -22,6 +22,12 @@ A ref is a bare identifier `{ type, id }` (or a hydrated resource — its `type`
 extracted for you). You pass an array to the to-many verbs, a single ref (or `null` to
 clear) to `.set`.
 
+`.set` takes what an update of the relation takes. Where an update can clear a to-one but never
+point it at another resource (`nullOnlyOn` names `update` in the descriptor), it takes `null`
+alone, and where an update can't clear it (`nonNullOn` names `update`), it takes a ref and never
+`null`. The same holds for `tx.rel(...).set` in an atomic batch and for the query package's `set`
+mutation.
+
 ```ts
 // Add tracks to a playlist's to-many relationship.
 await client.albums
