@@ -38,6 +38,7 @@ import {
   type ReadAttributesOf,
   type ReadResult,
   type RelationName,
+  type SetLinkage,
   type RequestMetaOf,
   type RequiresRequestMeta,
   type ResourceCountToken,
@@ -761,7 +762,8 @@ function relationshipMutation<V, TData = unknown, E = MutationError>(
 }
 
 /**
- * A to-one relationship `set` (`PATCH …/relationships/{rel}` with a single ref or `null`), keyed
+ * A to-one relationship `set` (`PATCH …/relationships/{rel}` with a single ref or `null`, whichever
+ * the relation's update takes), keyed
  * `[type, 'set', id, rel]`: `mutationFn` runs `client.<type>.id(id).rel(rel).set(ref)`. A `set`
  * changes which resource the to-one points at — linkage, not collection membership and not a node
  * attribute — so its upkeep normalizes the response (linkage) on success and invalidates the
@@ -787,15 +789,15 @@ export function setRelationshipMutationOptions<
   type: T,
   id: ResourceId<D, T>,
   rel: R,
-  opts?: RelationshipMutationOpts<LinkageRef<string> | null, D, T, R>,
-): RelationMutationOptions<C, O, 'update', T, R, LinkageRef<string> | null> {
+  opts?: RelationshipMutationOpts<SetLinkage<D, T, R, LinkageRef<string>>, D, T, R>,
+): RelationMutationOptions<C, O, 'update', T, R, SetLinkage<D, T, R, LinkageRef<string>>> {
   return relationshipMutation(
     'set',
     type,
     id,
     rel,
     opts as never,
-    (ref: LinkageRef<string> | null) =>
+    (ref: SetLinkage<D, T, R, LinkageRef<string>>) =>
       relationWrites(client, type, id, rel).set(ref, callOptions(opts, ref) as LooseMetaOpts),
   )
 }
@@ -1059,7 +1061,8 @@ export type UpdateMutationOpts<
 /**
  * The relationship-mutation option factories for one relation
  * (`api.<type>.id(id).rel(rel).add(...)`). Refs are typed loosely (`LinkageRef<string>`), parity
- * with the read API; an `into` is typed by the relation. Each accepts an optional
+ * with the read API; an `into` is typed by the relation, and a `set` takes `null` only where the
+ * relation's update takes it. Each accepts an optional
  * {@link RelationshipMutationOpts}.
  */
 export interface RelationMutationApi<
@@ -1079,8 +1082,8 @@ export interface RelationMutationApi<
     opts?: RelationshipMutationOpts<readonly LinkageRef<string>[], D, T, R>,
   ): RelationMutationOptions<C, O, 'update', T, R, readonly LinkageRef<string>[]>
   set(
-    opts?: RelationshipMutationOpts<LinkageRef<string> | null, D, T, R>,
-  ): RelationMutationOptions<C, O, 'update', T, R, LinkageRef<string> | null>
+    opts?: RelationshipMutationOpts<SetLinkage<D, T, R, LinkageRef<string>>, D, T, R>,
+  ): RelationMutationOptions<C, O, 'update', T, R, SetLinkage<D, T, R, LinkageRef<string>>>
 }
 
 /** The id-scoped mutation option factories (`api.<type>.id(id).update(...)` etc.). */
