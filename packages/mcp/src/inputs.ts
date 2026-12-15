@@ -764,6 +764,27 @@ function writeRelationship(
   return { relationship: deref<JsonSchema>(doc, parts[0]), data }
 }
 
+/** What `clear` says of the relations an update can clear but has no argument to set. */
+function clearOnlyNote(names: readonly string[]): string {
+  if (names.length === 0) {
+    return ''
+  }
+  const quoted = names.map((name) => `\`${name}\``)
+  const list =
+    quoted.length < 3
+      ? quoted.join(' and ')
+      : `${quoted.slice(0, -1).join(', ')} and ${quoted.at(-1)}`
+  return names.length === 1
+    ? ` The ${list} relationship has no argument of its own: an update can clear it here, and can't point it at another resource.`
+    : ` The ${list} relationships have no arguments of their own: an update can clear them here, and can't point them at another resource.`
+}
+
+/** Whether a write narrows a relationship's linkage to `null` alone. */
+const isNullOnly = (narrowed: JsonSchema): boolean => {
+  const type = narrowed['type']
+  return type === 'null' || (Array.isArray(type) && type.length === 1 && type[0] === 'null')
+}
+
 function writePivotSchema(doc: OpenApiDocument, relationship: unknown): JsonSchema | undefined {
   const rel = deref<JsonSchema>(doc, relationship as JsonSchema)
   const data = deref<JsonSchema>(
@@ -837,11 +858,18 @@ function writeInput(
   type: string,
   bodySchema: unknown,
   mode: 'create' | 'update' | 'action',
-): { properties: Record<string, JsonSchema>; required: string[]; plan: WritePlan } {
+): {
+  properties: Record<string, JsonSchema>
+  required: string[]
+  plan: WritePlan
+  /** The to-ones an update may clear but never point at another resource, each in `clearable`. */
+  clearOnly: string[]
+} {
   const properties: Record<string, JsonSchema> = {}
   const required: string[] = []
   const fields: Record<string, WriteField> = {}
   const clearable: string[] = []
+  const clearOnly: string[] = []
   const data = requestData(doc, bodySchema)
   const dataProps = isObject(data?.['properties']) ? data['properties'] : {}
 
@@ -887,6 +915,14 @@ function writeInput(
       relation.cardinality === 'one' &&
       JSON.stringify(deref(doc, linkage) ?? {}).includes('"null"') &&
       narrowings.every((narrowed) => narrowed['type'] === undefined || allowsNull(narrowed))
+    if (relation.cardinality === 'one' && narrowings.some(isNullOnly)) {
+      // It takes no value but null, so it has no argument of its own: an update names it in `clear`.
+      if (mode === 'update') {
+        clearable.push(name)
+        clearOnly.push(name)
+      }
+      continue
+    }
     const isRequired = mode !== 'update' && relRequired.has(name)
     const pivotNode =
       isPolymorphic(relation) && relation.cardinality === 'many'
@@ -961,6 +997,7 @@ function writeInput(
       clearable: mode === 'update' ? clearable : [],
       ...(resourceMeta === undefined ? {} : { resourceMeta }),
     },
+    clearOnly,
   }
 }
 
@@ -1066,7 +1103,7 @@ export function updateInput(ctx: InputContext, type: string): ToolInput {
     extra['clear'] = nullable({
       type: 'array',
       items: { type: 'string', enum: [...clearable] },
-      description: 'Fields to set to null. Every other argument left null keeps its current value.',
+      description: `Fields to set to null. Every other argument left null keeps its current value.${clearOnlyNote(write.clearOnly)}`,
     })
   }
   const all = { ...properties, ...write.properties, ...extra }
