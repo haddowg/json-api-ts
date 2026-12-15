@@ -77,6 +77,18 @@ interface WriteRelationship {
   nonNullOn: ('create' | 'update')[]
   /** The bodies whose narrowing gives its linkage `minItems` of 1 or more. */
   nonEmptyOn: ('create' | 'update')[]
+  /** The bodies whose narrowing types its linkage as `null` alone. */
+  nullOnlyOn: ('create' | 'update')[]
+  /** The bodies that list it. */
+  listedOn: ('create' | 'update')[]
+}
+
+/** The type a write's narrowing gives a relationship's linkage, from an `allOf` entry after the reference. */
+function narrowedLinkageTypes(schema: SchemaObject): (string | readonly string[])[] {
+  return (schema.allOf ?? []).slice(1).flatMap((part) => {
+    const data = part.properties?.['data']
+    return isSchema(data) && data.type !== undefined ? [data.type] : []
+  })
 }
 
 /**
@@ -95,13 +107,19 @@ function refusesEmpty(schema: SchemaObject): boolean {
  * reference typing `data` without `null`.
  */
 function refusesNull(schema: SchemaObject): boolean {
-  return (schema.allOf ?? []).slice(1).some((part) => {
-    const data = part.properties?.['data']
-    if (!isSchema(data) || data.type === undefined) {
-      return false
-    }
-    return Array.isArray(data.type) ? !data.type.includes('null') : data.type !== 'null'
-  })
+  return narrowedLinkageTypes(schema).some((type) =>
+    Array.isArray(type) ? !type.includes('null') : type !== 'null',
+  )
+}
+
+/**
+ * Whether a write narrows a relationship's linkage to `null` alone, as an update that may clear a
+ * to-one but never re-point it does: an `allOf` entry after the reference typing `data` as `null`.
+ */
+function takesOnlyNull(schema: SchemaObject): boolean {
+  return narrowedLinkageTypes(schema).some((type) =>
+    Array.isArray(type) ? type.length === 1 && type[0] === 'null' : type === 'null',
+  )
 }
 
 /**
@@ -119,6 +137,10 @@ function writeRef(schema: SchemaOrBool | undefined): string | undefined {
   const first = schema.allOf?.[0]
   return isSchema(first) && typeof first.$ref === 'string' ? first.$ref : undefined
 }
+
+/** The writes whose request bodies list relationships, and each one's component suffix. */
+const WRITE_BODIES = ['create', 'update'] as const
+const WRITE_REQUEST = { create: 'CreateRequest', update: 'UpdateRequest' } as const
 
 /** The operationId prefixes of a relation's related read and its relationship endpoint. */
 const RELATED_OPERATION = 'fetchRelated'
@@ -1000,6 +1022,10 @@ export class DescriptorBuilder {
       ? (resource.properties['relationships'].properties ?? {})
       : {}
     const writes = this.writeRelationships(base)
+    // A write request lists only the relations it takes, so one it leaves out is refused there.
+    const bodies = WRITE_BODIES.filter(
+      (write) => this.schemas[`${base}${WRITE_REQUEST[write]}`] !== undefined,
+    )
     const endpoints = this.relationEndpoints(wireType)
     const out: Record<string, RelationDescriptor> = {}
     const add = (name: string, component: SchemaObject | undefined, writeOnly: boolean): void => {
@@ -1024,6 +1050,13 @@ export class DescriptorBuilder {
       }
       if (descriptor.cardinality === 'many' && write !== undefined && write.nonEmptyOn.length > 0) {
         descriptor.nonEmptyOn = write.nonEmptyOn
+      }
+      if (descriptor.cardinality === 'one' && write !== undefined && write.nullOnlyOn.length > 0) {
+        descriptor.nullOnlyOn = write.nullOnlyOn
+      }
+      const refusedOn = bodies.filter((body) => write?.listedOn.includes(body) !== true)
+      if (refusedOn.length > 0) {
+        descriptor.refusedOn = refusedOn
       }
       if (writeOnly) {
         delete descriptor.readPivot
@@ -1069,11 +1102,8 @@ export class DescriptorBuilder {
    */
   private writeRelationships(base: string): Map<string, WriteRelationship> {
     const out = new Map<string, WriteRelationship>()
-    for (const [write, request] of [
-      ['create', `${base}CreateRequest`],
-      ['update', `${base}UpdateRequest`],
-    ] as const) {
-      const data = this.schemas[request]?.properties?.['data']
+    for (const write of WRITE_BODIES) {
+      const data = this.schemas[`${base}${WRITE_REQUEST[write]}`]?.properties?.['data']
       const relationships = isSchema(data) ? data.properties?.['relationships'] : undefined
       const props = isSchema(relationships) ? (relationships.properties ?? {}) : {}
       const required = isSchema(relationships) ? (relationships.required ?? []) : []
@@ -1094,6 +1124,10 @@ export class DescriptorBuilder {
           nonEmptyOn: refusesEmpty(prop)
             ? [...(found?.nonEmptyOn ?? []), write]
             : (found?.nonEmptyOn ?? []),
+          nullOnlyOn: takesOnlyNull(prop)
+            ? [...(found?.nullOnlyOn ?? []), write]
+            : (found?.nullOnlyOn ?? []),
+          listedOn: [...(found?.listedOn ?? []), write],
         })
       }
     }
@@ -1142,6 +1176,34 @@ export class DescriptorBuilder {
       }
     }
     return out
+  }
+
+  /**
+   * Warn when a to-one's relationship `PATCH` narrows its linkage differently from the update
+   * request. The client types `set` from the update request's flags, so it would then take a
+   * value the `PATCH` refuses, or refuse one it takes.
+   */
+  private checkSetLinkage(
+    name: string,
+    relation: RelationDescriptor,
+    patch: OperationObject | undefined,
+  ): void {
+    const body = patch?.requestBody?.content?.[JSON_API_MEDIA_TYPE]?.schema
+    const linkage = (onlyNull: boolean, noNull: boolean): string =>
+      onlyNull ? 'only null' : noNull ? 'no null' : 'a reference or null'
+    const patched = isSchema(body)
+      ? linkage(takesOnlyNull(body), refusesNull(body))
+      : linkage(false, false)
+    const updated = linkage(
+      relation.nullOnlyOn?.includes('update') === true,
+      relation.nonNullOn?.includes('update') === true,
+    )
+    if (patched !== updated) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `json-api codegen: relationship "${name}" takes ${patched} in its relationship PATCH and ${updated} in the update request; typing its set from the update request.`,
+      )
+    }
   }
 
   /**
@@ -1268,6 +1330,9 @@ export class DescriptorBuilder {
     } else {
       out.mutations = mutations
       Object.assign(out, this.relationshipWriteMeta(relationshipPath, descriptor.cardinality))
+      if (mutations.set === true) {
+        this.checkSetLinkage(name, out, this.operation(relationshipPath, 'patch'))
+      }
     }
     // The related/relationship reads may advertise their own `withCount` (`_self_` + the relation's
     // countable relations) with a negotiation profile — capture it so a typed `.related()`/`.get()`

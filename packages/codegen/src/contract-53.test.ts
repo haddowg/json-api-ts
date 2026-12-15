@@ -76,15 +76,13 @@ const { descriptor, source, warned } = generate(witness)
  * nullable, and `revision` has no `minimum`, which only its create takes. Both witnesses carry 53.
  */
 describe('reads no write narrows (generator contract 53)', () => {
-  it('reads both of core’s documents without a warning, and warns past them', () => {
+  it('reads both of core’s documents without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 53 })
     expect(baseline.info!['x-generator']).toEqual({ contract: 53 })
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
     expect(warned).toEqual([])
     expect(generate(baseline).warned).toEqual([])
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 54 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 53')
   })
 
   it('marks the fields a create requires as nullable on the read', () => {

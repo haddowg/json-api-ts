@@ -62,7 +62,7 @@ document with no JSON:API resource types at all, which generates an empty client
 
 The document's `info.x-generator.contract` is a compatibility number the projector
 stamps, which moves only when the document's structure does. This codegen reads
-contracts 24 to 53. An older document is refused, because it describes its error codes in a form
+contracts 24 to 54. An older document is refused, because it describes its error codes in a form
 this codegen no longer reads: generate it with an older codegen release. A document with no
 contract is read as it is, and a newer one generates with a warning that the client may
 miss what the server added. What each server release added is in
@@ -320,7 +320,8 @@ Each schema checks the flat input `client.<type>.create(input)` or
   optional.
 - One key per relation, required on create for a relation `requiredOnCreate` marks and
   optional otherwise. A to-one takes a `{ type, id }` or `{ type, lid }` reference, or
-  `null` unless the write is in its `nonNullOn`. A to-many takes a list of references,
+  `null` unless the write is in its `nonNullOn`, and only `null` where the write is in its
+  `nullOnlyOn`. A relation takes no value in a write its `refusedOn` names. A to-many takes a list of references,
   each of which may carry `$pivot`, checked against the relation's write pivot schema, and
   the list must be non-empty where the write is in
   its `nonEmptyOn` or the relation is required on create. The reference's `type` must be
@@ -641,7 +642,8 @@ A relation the create request lists in `relationships.required` is marked
 `create`, an atomic `tx.create` and a query create mutation alike. A to-one whose write
 narrows its linkage to refuse `null`, as a required relation that isn't nullable has, is
 marked with the writes that refuse it, as `nonNullOn: ['create', 'update']` or either one,
-and the matching input takes a reference but never `null`. A to-many whose write gives its
+and the matching input takes a reference but never `null`, as does the relationship accessor's
+`set` when `update` is one of them. A to-many whose write gives its
 linkage `minItems` of 1 or more, as a required relation's does, is marked with those writes as
 `nonEmptyOn`, and the matching input is a non-empty tuple, as a list attribute with `minItems`
 is; a create also takes one for a relation a create must send. An update never requires a
@@ -651,6 +653,35 @@ types every relation as optional and every to-one as taking `null`.
 ```ts
 await client.people.create({ name: 'Ada' })                   // type error: `company` is required
 await client.people.id('1').update({ company: null })          // type error: it can't be cleared
+```
+
+### Relations a write restricts
+
+A write request lists only the relations that write may set, and the codegen reads each request
+on its own. A to-one whose update narrows its linkage to `null`, as one the server lets an update
+clear but never point at another resource has, is marked `nullOnlyOn: ['update']`. The update
+input, on `update`, an atomic `tx.update` and a query update mutation alike, then takes `null`
+for it and nothing else, while a create still takes a reference. Its relationship accessor's
+`set` takes `null` alone too, since a relationship `PATCH` is an update of the relation. The
+codegen warns when that `PATCH` narrows the linkage differently from the update request, and
+types `set` from the update request:
+
+```ts
+await client.people.create({ name: 'Ada', company, mentor: { type: 'people', id: '2' } })
+await client.people.id('1').update({ mentor: null })                       // clears it
+await client.people.id('1').update({ mentor: { type: 'people', id: '3' } }) // type error
+await client.people.id('1').rel('mentor').set(null)                         // clears it
+await client.people.id('1').rel('mentor').set({ type: 'people', id: '3' })  // type error
+```
+
+A relation a write request leaves out is marked with those writes as `refusedOn`, and the
+matching input takes no value for it. That covers a relation only a create may set, one no write
+sets, and one whose update the server refuses, such as a to-many that only its relationship
+endpoint may change. A type with no create or no update request gets no mark for that write. A
+descriptor without either flag, such as a hand-written one, takes every relation in every write.
+
+```ts
+await client.articles.id('1').update({ locked: [] })   // type error: only a create sets it
 ```
 
 ### To-manys that always render data
@@ -1083,7 +1114,9 @@ document's structure:
   read ([`guaranteed`](#to-ones-that-are-never-null)), whether a create must send it
   (`requiredOnCreate`), the writes refusing `null` for it (`nonNullOn`) or an empty list
   (`nonEmptyOn`, see
-  [required relations](#required-relations)), its `uriField` when its paths use a
+  [required relations](#required-relations)), the writes taking only `null` for it
+  (`nullOnlyOn`) or not taking it at all (`refusedOn`, see
+  [relations a write restricts](#relations-a-write-restricts)), its `uriField` when its paths use a
   segment other than its name, `polymorphic: true` when its linkage is a union of
   types, even of one (read `isPolymorphic(relation)`, which falls back to counting
   `types` in an older descriptor), and the derived `mutations` capability (`add`/`remove`/`replace` for
