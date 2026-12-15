@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { writeInput } from './call'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { fakeTransport, graftedWitness, modelOf, source } from './test-fixtures'
+import { fakeTransport, graftedWitness, modelOf } from './test-fixtures'
 
-const doc = graftedWitness('54-clear-only-linkage')
+const doc = graftedWitness('54-unreferenced-schemas')
 const { model } = modelOf(doc)
 
 const tool = (name: string) => model.tools.find((entry) => entry.tool.name === name)!
@@ -20,10 +20,10 @@ const argument = (name: string, property: string): JsonSchema | undefined =>
 describe('to-ones an update may only clear (generator contract 54)', () => {
   it('reads core’s document, and refuses one past it', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(54)
-    // No relation of the baseline witness is clear-only, so it keeps the baseline stamp.
-    expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
-      53,
-    )
+    // Every document a server projects carries 54, with a clear-only to-one or without.
+    expect(
+      createJsonApiMcp(modelOf(graftedWitness('baseline-54-unreferenced-schemas'))).contract,
+    ).toBe(54)
     const newer = structuredClone(doc) as OpenApiDocument
     newer.info!['x-generator']!.contract = 55
     expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')

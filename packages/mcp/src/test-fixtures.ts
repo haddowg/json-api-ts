@@ -30,13 +30,14 @@ export function documentPath(name: FixtureName): string {
 /**
  * Core's contract witness from an unreleased pull request, built by applying the changes the
  * codegen package records in `test/fixtures/contract-witness-<graft>.graft.json` to the pinned
- * witness. Read the pinned witness instead once a core release carries it.
+ * witness, or to the pinned baseline witness for a `baseline-` graft. Read the pinned witness
+ * instead once a core release carries it.
  */
-export function graftedWitness(graft: '54-clear-only-linkage'): OpenApiDocument {
-  const doc = JSON.parse(readFileSync(documentPath('contract-witness'), 'utf8')) as Record<
-    string,
-    unknown
-  >
+export function graftedWitness(
+  graft: '54-unreferenced-schemas' | 'baseline-54-unreferenced-schemas',
+): OpenApiDocument {
+  const base = graft.startsWith('baseline-') ? 'contract-witness-baseline' : 'contract-witness'
+  const doc = JSON.parse(readFileSync(documentPath(base), 'utf8')) as Record<string, unknown>
   const changes = JSON.parse(
     readFileSync(
       new URL(`../../codegen/test/fixtures/contract-witness-${graft}.graft.json`, import.meta.url),
@@ -54,6 +55,69 @@ export function graftedWitness(graft: '54-clear-only-linkage'): OpenApiDocument 
     } else {
       node[last] = change.value
     }
+  }
+  return doc as OpenApiDocument
+}
+
+const SCHEMA_PREFIX = '#/components/schemas/'
+
+/**
+ * A copy of a document without the schema components nothing reaches, as a server that leaves
+ * them out projects it, the way the codegen package's test helper prunes one. A schema is reached
+ * from everything outside `components.schemas` and from `keep`, following `$ref`s, discriminator
+ * `mapping` values and any component a vendor extension names.
+ */
+export function pruneUnreferencedSchemas(
+  document: OpenApiDocument,
+  keep: readonly string[] = ['ErrorDocument'],
+): OpenApiDocument {
+  const doc = structuredClone(document) as Record<string, unknown>
+  const components = (doc['components'] ?? {}) as Record<string, unknown>
+  const bodies = (components['schemas'] ?? {}) as Record<string, unknown>
+  const reached = new Set<string>()
+  const queue: string[] = []
+  const reach = (name: string): void => {
+    if (!reached.has(name) && Object.hasOwn(bodies, name)) {
+      reached.add(name)
+      queue.push(name)
+    }
+  }
+  const collect = (node: unknown, named: boolean): void => {
+    if (typeof node !== 'object' || node === null) {
+      return
+    }
+    for (const [key, value] of Object.entries(node)) {
+      const naming = named || key === 'mapping' || key.startsWith('x-')
+      if (typeof value !== 'string') {
+        collect(value, naming)
+      } else if (value.startsWith(SCHEMA_PREFIX)) {
+        if (key === '$ref' || naming) {
+          const segment = value.slice(SCHEMA_PREFIX.length).split('/')[0]!
+          reach(segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+        }
+      } else if (naming) {
+        reach(value)
+      }
+    }
+  }
+  keep.forEach(reach)
+  for (const [key, value] of Object.entries(doc)) {
+    if (key !== 'components') {
+      collect({ [key]: value }, false)
+    }
+  }
+  for (const [key, value] of Object.entries(components)) {
+    if (key !== 'schemas') {
+      collect({ [key]: value }, false)
+    }
+  }
+  while (queue.length > 0) {
+    collect(bodies[queue.pop()!], false)
+  }
+  if (components['schemas'] !== undefined) {
+    components['schemas'] = Object.fromEntries(
+      Object.entries(bodies).filter(([name]) => reached.has(name)),
+    )
   }
   return doc as OpenApiDocument
 }
