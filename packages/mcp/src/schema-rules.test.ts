@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import { fixture } from './test-fixtures'
+import { fixture, graftedWitness, modelOf } from './test-fixtures'
 import type { JsonSchema } from './openapi'
 
 /*
@@ -130,6 +130,27 @@ export function inputSchemaViolations(schema: JsonSchema): string[] {
   return out
 }
 
+/** The paths of every schema in `schema` typed as `null` alone. */
+function nullOnly(schema: JsonSchema, path: string): string[] {
+  const types = typesOf(schema)
+  const out = types.length > 0 && types.every((type) => type === 'null') ? [path] : []
+  for (const [name, prop] of Object.entries(
+    (schema['properties'] ?? {}) as Record<string, JsonSchema>,
+  )) {
+    out.push(...nullOnly(prop, `${path}.${name}`))
+  }
+  if (schema['items'] !== undefined) {
+    out.push(...nullOnly(schema['items'] as JsonSchema, `${path}[]`))
+  }
+  // A `null` branch beside others is how a union admits null, so only the union's own type counts.
+  for (const branch of (schema['anyOf'] ?? []) as JsonSchema[]) {
+    if (branch['type'] !== 'null') {
+      out.push(...nullOnly(branch, `${path}|`))
+    }
+  }
+  return out
+}
+
 describe('every input schema is portable', () => {
   for (const name of ['music-catalog', 'music-catalog-admin', 'contract-witness'] as const) {
     for (const includeDepth of [1, 2, null]) {
@@ -144,6 +165,33 @@ describe('every input schema is portable', () => {
       )
     }
   }
+
+  // Core's unreleased witness, whose people update offers two relations through `clear` alone.
+  // Fold it into the fixtures above once the pinned witness carries them.
+  it('contract-witness with to-ones an update may only clear: people_update', () => {
+    const mcp = createJsonApiMcp(modelOf(graftedWitness('54-clear-only-linkage')))
+    const tool = mcp.tools.find((entry) => entry.name === 'people_update')!
+    expect(inputSchemaViolations(tool.inputSchema)).toEqual([])
+    expect(nullOnly(tool.inputSchema, tool.name)).toEqual([])
+  })
+
+  it('types no argument as null alone, which would offer nothing to send', () => {
+    const models = [
+      fixture('music-catalog'),
+      fixture('music-catalog-admin'),
+      fixture('contract-witness'),
+      fixture('contract-witness-baseline'),
+      modelOf(graftedWitness('54-clear-only-linkage')),
+    ]
+    for (const model of models) {
+      for (const tool of createJsonApiMcp(model).tools) {
+        expect(nullOnly(tool.inputSchema, tool.name)).toEqual([])
+      }
+    }
+    expect(nullOnly({ type: 'object', properties: { a: { type: ['null'] } } }, 'x')).toEqual([
+      'x.a',
+    ])
+  })
 
   it('lists the include paths a tool accepts as an enum on a nullable array', () => {
     const tools = createJsonApiMcp(fixture('music-catalog')).tools
