@@ -50,8 +50,8 @@ function metaOf(schemas: Record<string, SchemaObject>, component: string): Schem
 
 /**
  * The witness with a member listing its values added to each kind of meta the bookings declare:
- * request, atomic request, resource, document, accepted, action, relationship request and
- * meta-only answer, pivot and identifier meta. They list them through `enum`, `const`, a `$ref` to
+ * request, resource, document, accepted, action, relationship request and meta-only answer,
+ * pivot and identifier meta. They list them through `enum`, `const`, a `$ref` to
  * an enum component and a nullable `anyOf`, and the resource meta's open members list theirs.
  */
 function withListedValues(): OpenApiDocument {
@@ -90,10 +90,6 @@ function withListedValues(): OpenApiDocument {
   add(schemas['BookingsRoomsPivot']!, 'board', { type: 'string', enum: ['full', 'half'] })
   add(schemas['BookingsRoomsWritePivot']!, 'board', { type: 'string', enum: ['full', 'half'] })
   add(schemas['BookingsRoomsIdentifierMeta']!, 'side', { type: 'string', enum: ['east', 'west'] })
-  add(schemas['BookingsAtomicAddOperation']!.properties!['meta'] as SchemaObject, 'channel', {
-    type: 'string',
-    enum: ['web', 'desk'],
-  })
   return doc
 }
 
@@ -101,7 +97,6 @@ describe('meta members limited to listed values', () => {
   it("records each member's values beside its hint", () => {
     const bookings = buildDescriptor(withListedValues())['bookings']!
     expect(bookings.requestMeta?.create?.values).toEqual({ channel: ['web', 'desk'] })
-    expect(bookings.atomicRequestMeta?.create?.values).toEqual({ channel: ['web', 'desk'] })
     expect(bookings.requestMeta?.delete?.values).toEqual({ by: ['guest'] })
     expect(bookings.actions?.['confirm']?.requestMeta?.values).toEqual({
       status: ['draft', 'published', 'archived'],
@@ -165,10 +160,6 @@ describe('meta members limited to listed values', () => {
       '  await handle.rooms.add([], { meta: { shift: 4 } })',
       '  // @ts-expect-error -- board is full or half.',
       "  await handle.rooms.add([{ type: 'rooms', id: 'rm-1', $pivot: { board: 'none' } }])",
-      '  await api.atomic((tx) => [',
-      '    // @ts-expect-error -- channel is web or desk inside a batch too.',
-      "    tx.create({ type: 'bookings', title: 'W' }, { meta: { idempotencyKey: 'k', channel: 'post' } }),",
-      '  ])',
       '  void [state, extra, side, board, outcome]',
       '}',
     ]
@@ -195,8 +186,8 @@ const LANES = { type: 'array', items: { type: 'string', enum: ['fast', 'slow'] }
 
 /**
  * The witness with a list member whose items list their values added to each kind of meta: the
- * bookings' request, atomic request, resource, accepted, action, relationship request and
- * meta-only answer meta, pivots and identifier meta, and the notices' document meta. The items
+ * bookings' request, resource, accepted, action, relationship request and meta-only answer
+ * meta, pivots and identifier meta, and the notices' document meta. The items
  * list them through `enum`, `const`, a `$ref` to an enum component, an `anyOf` and a `oneOf` of
  * literals, one list is nullable, and the resource meta's open members are such lists too.
  */
@@ -207,7 +198,6 @@ function withListedLists(): OpenApiDocument {
     node.properties = { ...node.properties, [name]: member }
   }
   add(metaOf(schemas, 'BookingsCreateRequestDocument'), 'lanes', LANES)
-  add(schemas['BookingsAtomicAddOperation']!.properties!['meta'] as SchemaObject, 'lanes', LANES)
   add(metaOf(schemas, 'BookingsDeleteRequestDocument'), 'by', {
     type: 'array',
     items: { type: 'string', const: 'guest' },
@@ -264,7 +254,6 @@ describe('list meta members whose items list their values', () => {
       fields: { lanes: 'array' },
       values: { lanes },
     })
-    expect(bookings.atomicRequestMeta?.create?.values).toEqual({ lanes })
     expect(bookings.requestMeta?.delete?.values).toEqual({ by: ['guest'] })
     expect(bookings.actions?.['confirm']?.requestMeta?.values).toEqual({
       statuses: ['draft', 'published', 'archived'],
@@ -298,10 +287,6 @@ describe('list meta members whose items list their values', () => {
       "  await api.bookings.create({ title: 'W' }, { meta: { idempotencyKey: 'k', lanes: ['medium'] } })",
       '  // @ts-expect-error -- lanes is a list.',
       "  await api.bookings.create({ title: 'W' }, { meta: { idempotencyKey: 'k', lanes: 'fast' } })",
-      '  await api.atomic((tx) => [',
-      '    // @ts-expect-error -- inside a batch too.',
-      "    tx.create({ type: 'bookings', title: 'W' }, { meta: { idempotencyKey: 'k', lanes: ['medium'] } }),",
-      '  ])',
       "  const handle = api.bookings.id('bk-1')",
       "  await handle.delete({ meta: { cancellationReason: 'ill', by: ['guest'] } })",
       '  // @ts-expect-error -- by lists guest.',
@@ -329,6 +314,56 @@ describe('list meta members whose items list their values', () => {
       "  const notice = await api.notices.get('n-1')",
       '  const loose: readonly unknown[] | undefined = notice.$document.meta.loose',
       '  void [states, jobLanes, sides, boards, outcomes, regions, loose]',
+      '}',
+    ]
+    const source = emit(doc, buildDescriptor(doc))
+    expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
+  })
+})
+
+/**
+ * The witness leaves bookings out of atomic batches, so its atomic meta is read from the codegen's
+ * cut of an earlier witness, where bookings has an atomic add of its own, with a member listing
+ * its values and a list member whose items list theirs.
+ */
+describe('atomic meta members limited to listed values', () => {
+  const doc = JSON.parse(
+    readFileSync(
+      fileURLToPath(new URL('../test/fixtures/atomic-excluded.openapi.json', import.meta.url)),
+      'utf8',
+    ),
+  ) as OpenApiDocument
+  const meta = doc.components!.schemas!['BookingsAtomicAddOperation']!.properties![
+    'meta'
+  ] as SchemaObject
+  meta.properties = {
+    ...meta.properties,
+    channel: { type: 'string', enum: ['web', 'desk'] },
+    lanes: LANES,
+  }
+
+  it('records the values beside each hint', () => {
+    expect(buildDescriptor(doc)['bookings']!.atomicRequestMeta?.create?.values).toEqual({
+      channel: ['web', 'desk'],
+      lanes: ['fast', 'slow'],
+    })
+  })
+
+  it('compiles to a client refusing a value the batch does not list', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'export async function probe(): Promise<void> {',
+      '  await api.atomic((tx) => [',
+      "    tx.create({ type: 'bookings', title: 'W' }, { meta: { idempotencyKey: 'k', channel: 'web', lanes: ['fast'] } }),",
+      '  ])',
+      '  await api.atomic((tx) => [',
+      '    // @ts-expect-error -- channel is web or desk.',
+      "    tx.create({ type: 'bookings', title: 'W' }, { meta: { idempotencyKey: 'k', channel: 'post' } }),",
+      '  ])',
+      '  await api.atomic((tx) => [',
+      '    // @ts-expect-error -- each lane is fast or slow.',
+      "    tx.create({ type: 'bookings', title: 'W' }, { meta: { idempotencyKey: 'k', lanes: ['medium'] } }),",
+      '  ])',
       '}',
     ]
     const source = emit(doc, buildDescriptor(doc))

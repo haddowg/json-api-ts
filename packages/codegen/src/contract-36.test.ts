@@ -81,9 +81,9 @@ describe('generator contract 36 (error codes offered where the runtime raises th
   it('reads the witness and both catalog servers without a warning', () => {
     // Each carries the contract of the core release it comes from.
     for (const [doc, contract] of [
-      [witness, 51],
-      [catalog, 48],
-      [admin, 48],
+      [witness, 53],
+      [catalog, 53],
+      [admin, 53],
     ] as const) {
       expect(doc.info?.['x-generator']?.contract).toBe(contract)
       expect(checkContract(doc)).toBeUndefined()

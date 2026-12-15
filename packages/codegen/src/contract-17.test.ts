@@ -47,7 +47,7 @@ function witnessClient(body: unknown) {
 
 describe('generator contract 17 (actions that answer with a URL)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -136,7 +136,7 @@ describe('generator contract 17 (actions that answer with a URL)', () => {
       const result = await article.client.articles.id('art-1').actions.revision()
       expect(isActionLocation(result)).toBe(false)
       if (!isActionLocation(result)) {
-        expectTypeOf(result.title).toEqualTypeOf<string>()
+        expectTypeOf(result.title).toEqualTypeOf<string | null>()
         expect(result.title).toBe('Hello')
       }
       const url = witnessClient({

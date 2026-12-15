@@ -663,6 +663,26 @@ describe('atomic operations', () => {
     const request = ajv.getSchema('spec#/components/schemas/AtomicOperationsRequest')!
     expect(request(sent), JSON.stringify(request.errors)).toBe(true)
   })
+
+  it('refuses the catalog exports a batch cannot write, before sending anything', async () => {
+    // A catalog export's persister can't join the batch's transaction, so the server leaves the
+    // type out of its atomic adds and removes. The generated client refuses both at compile time.
+    const { transport, requests } = mockTransport({})
+    const client = createClient({ baseUrl: BASE, transport })
+    await expect(
+      client.atomic((tx) => {
+        // @ts-expect-error -- atomic batches can't create catalog-exports.
+        tx.create({ type: 'catalog-exports', format: 'csv' })
+      }),
+    ).rejects.toThrow(`Atomic batches can't create "catalog-exports"`)
+    await expect(
+      client.atomic((tx) => {
+        // @ts-expect-error -- nor delete them.
+        tx.delete({ type: 'catalog-exports', id: 'ce-1' })
+      }),
+    ).rejects.toThrow(`Atomic batches can't delete "catalog-exports"`)
+    expect(requests).toHaveLength(0)
+  })
 })
 
 describe('TanStack Query bindings', () => {

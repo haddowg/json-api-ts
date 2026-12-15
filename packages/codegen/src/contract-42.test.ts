@@ -70,7 +70,7 @@ const SECTION_PATHS = [
 
 describe('generator contract 42 (nested fieldsets)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -209,7 +209,7 @@ describe('generator contract 42 (nested fieldsets)', () => {
       "  const article = await api.articles.get('a-1', {",
       "    fields: { articles: ['title', 'scores.maths', 'totals.views'] },",
       '  })',
-      '  const title: string = article.title',
+      '  const title: string | null = article.title',
       '  const maths: number | null | undefined = article.scores?.maths',
       '  const views: number | null | undefined = article.totals?.views',
       '  // @ts-expect-error -- shares was not selected.',

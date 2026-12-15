@@ -91,7 +91,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
   const sponsors = descriptor['articles']!.relations['sponsors']!
 
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(51)
+    expect(witness.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -101,7 +101,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
       types: ['people', 'images'],
       polymorphic: true,
       pivot: true,
-      readPivot: { fields: { rank: 'integer', since: 'date-time' }, nullable: ['since'] },
+      readPivot: { fields: { rank: 'integer', since: 'date-time' }, nullable: ['rank', 'since'] },
       writePivot: { fields: { rank: 'integer' } },
     })
   })
@@ -140,7 +140,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
     expect(members.map((member) => member.$pivot?.rank)).toEqual([1, 2])
     // The response renders the pivot on every member, so only a pending one may lack `since`.
     type Pivot = Exclude<(typeof members)[number], { $optimistic: 'pending' }>['$pivot']
-    expectTypeOf<Pivot['rank']>().toEqualTypeOf<number>()
+    expectTypeOf<Pivot['rank']>().toEqualTypeOf<number | null>()
     expectTypeOf<Pivot['since']>().toEqualTypeOf<string | null>()
   })
 
@@ -180,7 +180,7 @@ describe('generator contract 30 from identified pivots alone', () => {
   const alone = buildDescriptor(doc)
 
   it('reads the document without a warning', () => {
-    expect(doc.info?.['x-generator']?.contract).toBe(51)
+    expect(doc.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(doc)).toBeUndefined()
   })
 
@@ -201,7 +201,7 @@ describe('generator contract 30 from fixed membership alone', () => {
   const alone = buildDescriptor(doc)
 
   it('reads the document without a warning', () => {
-    expect(doc.info?.['x-generator']?.contract).toBe(51)
+    expect(doc.info?.['x-generator']?.contract).toBe(53)
     expect(checkContract(doc)).toBeUndefined()
   })
 

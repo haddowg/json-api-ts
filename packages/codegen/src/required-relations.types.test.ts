@@ -21,6 +21,9 @@ type PersonCreate = CreateInput<Map, WriteAttributes, 'people'>
 type PersonUpdate = UpdateInput<Map, WriteAttributes, 'people'>
 type TagCreate = CreateInput<Map, WriteAttributes, 'tags'>
 type TagUpdate = UpdateInput<Map, WriteAttributes, 'tags'>
+// A batch can't create tags, so its `type` takes only the refusal; the rest of an atomic add is
+// the input it would take.
+type TagAtomicAdd = CreateInput<Map, WriteAttributes, 'tags', 'atomicCreate'>
 
 // The witness serves no `companies` type, so a company reference has no value to write here: the
 // cases read the input types instead of building a person.
@@ -46,8 +49,7 @@ describe('required relations on write inputs', () => {
   it('takes a non-empty list for a required to-many', () => {
     // @ts-expect-error a tag's create must name at least one article
     const empty: TagCreate = { id: 'tag-1', label: 'php', articles: [] }
-    const add: AtomicCreateInput<Map, WriteAttributes, 'tags'> = {
-      type: 'tags',
+    const add: TagAtomicAdd = {
       id: 'tag-1',
       label: 'php',
       // @ts-expect-error an atomic add must name at least one too
@@ -71,18 +73,16 @@ describe('required relations on write inputs', () => {
     expectTypeOf<Requires<Add, 'company'>>().toEqualTypeOf<true>()
     expectTypeOf<TakesNull<Add, 'company'>>().toEqualTypeOf<false>()
     expectTypeOf<TakesNull<Change, 'company'>>().toEqualTypeOf<false>()
-    const tagAdd: AtomicCreateInput<Map, WriteAttributes, 'tags'> = {
-      type: 'tags',
+    const tagAdd: TagAtomicAdd = {
       id: 'tag-1',
       label: 'php',
       articles: [{ type: 'articles', lid: 'a' }],
     }
     // @ts-expect-error an atomic add of a tag must name its articles
-    const missing: AtomicCreateInput<Map, WriteAttributes, 'tags'> = {
-      type: 'tags',
-      id: 'tag-1',
-      label: 'php',
-    }
+    const missing: TagAtomicAdd = { id: 'tag-1', label: 'php' }
+    expectTypeOf<
+      AtomicCreateInput<Map, WriteAttributes, 'tags'>['type']
+    >().toEqualTypeOf<"atomic batches can't create tags">()
     void [tagAdd, missing]
   })
 

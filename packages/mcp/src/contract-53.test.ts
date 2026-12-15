@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
-import { graftedWitness, modelOf } from './test-fixtures'
+import { modelOf, source } from './test-fixtures'
 
-const doc = graftedWitness('53-wider-reads')
+const doc = source('contract-witness').document
 
 /**
  * Core reads a field a create requires as nullable unless it is `guaranteed()`, and stops a
@@ -13,7 +13,9 @@ const doc = graftedWitness('53-wider-reads')
 describe('reads no write narrows (generator contract 53)', () => {
   it('reads both of core’s documents, and refuses one past them', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(53)
-    expect(createJsonApiMcp(modelOf(graftedWitness('baseline-53-wider-reads'))).contract).toBe(53)
+    expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
+      53,
+    )
     const newer = structuredClone(doc) as OpenApiDocument
     newer.info!['x-generator']!.contract = 54
     expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
