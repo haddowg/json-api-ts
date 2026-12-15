@@ -863,17 +863,24 @@ type Write = 'create' | 'update'
 
 /**
  * A relation's input slot in write `write`, from its shared ref schema (`undefined` when it relates
- * to no type the document declares): a ref, or `null` unless the write refuses it, to-one; a list
- * of refs to-many, non-empty where the write refuses an empty one. As in the client's types, a
- * relation to no declared type takes only `null` or an empty list.
+ * to no type the document declares): a ref, or `null` unless the write refuses it, to-one, and
+ * `null` alone where the write takes nothing else; a list of refs to-many, non-empty where the
+ * write refuses an empty one. A relation the write refuses takes nothing. As in the client's types,
+ * a relation to no declared type takes only `null` or an empty list.
  */
 function relationSlot(relation: RelationDescriptor, ref: string | undefined, write: Write): string {
+  if (relation.refusedOn?.includes(write) === true) {
+    return 'z.never()'
+  }
   const item = ref ?? 'z.never()'
   if (relation.cardinality === 'many') {
     const nonEmpty =
       relation.nonEmptyOn?.includes(write) === true ||
       (write === 'create' && relation.requiredOnCreate === true)
     return nonEmpty ? `nonEmpty(${item})` : `z.array(${item})`
+  }
+  if (relation.nullOnlyOn?.includes(write) === true) {
+    return 'z.null()'
   }
   return relation.nonNullOn?.includes(write) === true
     ? item

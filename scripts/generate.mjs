@@ -26,15 +26,29 @@ const MUSIC_CATALOG = {
 const CONTRACT_WITNESS = { input: document('@haddowg/json-api-witness/contract-witness.json') }
 
 // The witness with articles' write relationships narrowed so that, between them, they take every
-// rule the client's write inputs read: required on create, no null on one write or both, and a
-// non-empty list on one write or both. The Zod drift test checks the schemas generated from it.
+// rule the client's write inputs read: required on create, no null on one write or both, null
+// alone on an update, and a non-empty list on one write or both. The Zod drift test checks the
+// schemas generated from it.
 function writeRulesDocument() {
   const doc = JSON.parse(readFileSync(CONTRACT_WITNESS.input, 'utf8'))
   const relationships = (write) =>
     doc.components.schemas[`Articles${write}Request`].properties.data.properties.relationships
+  // A to-one's relationship PATCH takes what the update request takes, so it is narrowed too.
+  const narrowPatch = (name, data) => {
+    const patch = Object.values(doc.paths).find(
+      (item) => item.patch?.operationId === `updateRelationship.articles.${name}`,
+    )?.patch
+    const media = patch?.requestBody.content['application/vnd.api+json']
+    if (media !== undefined) {
+      media.schema = { allOf: [media.schema, { properties: { data } }] }
+    }
+  }
   const narrow = (write, name, data) => {
     const props = relationships(write).properties
     props[name] = { allOf: [props[name], { properties: { data } }] }
+    if (write === 'Update') {
+      narrowPatch(name, data)
+    }
   }
   const requireOnCreate = (name) => {
     const create = relationships('Create')
@@ -44,6 +58,7 @@ function writeRulesDocument() {
   narrow('Create', 'author', { type: 'object' })
   narrow('Update', 'author', { type: 'object' })
   narrow('Update', 'editor', { type: 'object' })
+  narrow('Update', 'publisher', { type: 'null' })
   narrow('Update', 'contributors', { minItems: 1 })
   requireOnCreate('gallery')
   narrow('Create', 'sponsors', { minItems: 1 })
