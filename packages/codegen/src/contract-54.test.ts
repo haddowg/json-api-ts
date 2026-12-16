@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +9,7 @@ import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-contract-54-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -40,8 +40,10 @@ function typecheck(code: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
 }
 
-const witness = graftedWitness('54-unreferenced-schemas') as unknown as OpenApiDocument
-const baseline = graftedWitness('baseline-54-unreferenced-schemas') as unknown as OpenApiDocument
+const load = (name: 'contract-witness.json' | 'contract-witness-baseline.json'): OpenApiDocument =>
+  JSON.parse(readFileSync(documentPath(name), 'utf8')) as OpenApiDocument
+const witness = load('contract-witness.json')
+const baseline = load('contract-witness-baseline.json')
 
 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 const descriptor = buildDescriptor(witness)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import { fixture, graftedWitness, modelOf } from './test-fixtures'
+import { fixture } from './test-fixtures'
 import type { JsonSchema } from './openapi'
 
 /*
@@ -166,23 +166,12 @@ describe('every input schema is portable', () => {
     }
   }
 
-  // Core's unreleased witness, whose people update offers two relations through `clear` alone.
-  // Fold it into the fixtures above once the pinned witness carries them.
-  it('contract-witness with to-ones an update may only clear: people_update', () => {
-    const mcp = createJsonApiMcp(modelOf(graftedWitness('54-unreferenced-schemas')))
-    const tool = mcp.tools.find((entry) => entry.name === 'people_update')!
-    expect(inputSchemaViolations(tool.inputSchema)).toEqual([])
-    expect(nullOnly(tool.inputSchema, tool.name)).toEqual([])
-  })
-
   it('types no argument as null alone, which would offer nothing to send', () => {
     const models = [
       fixture('music-catalog'),
       fixture('music-catalog-admin'),
       fixture('contract-witness'),
       fixture('contract-witness-baseline'),
-      modelOf(graftedWitness('54-unreferenced-schemas')),
-      modelOf(graftedWitness('baseline-54-unreferenced-schemas')),
     ]
     for (const model of models) {
       for (const tool of createJsonApiMcp(model).tools) {

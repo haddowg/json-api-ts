@@ -47,7 +47,7 @@ describe('generator contract 12 (operation examples)', () => {
   const examples = buildExamples(witness, buildDescriptor(witness))
 
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(53)
+    expect(witness.info?.['x-generator']?.contract).toBe(54)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -84,7 +84,7 @@ describe('generator contract 12 (operation examples)', () => {
   it('leaves out an operation, a part and a type with no example', () => {
     expect(examples['articles']?.operations?.['fetchCollection']).toBeUndefined()
     expect(examples['tags']?.operations?.['create']?.responses).toBeUndefined()
-    expect(examples['people']).toBeUndefined()
+    expect(examples['credits']).toBeUndefined()
     expect(examples['articles']?.actions?.['bulk-import']).toBeUndefined()
   })
 
@@ -104,6 +104,7 @@ describe('generator contract 12 (operation examples)', () => {
       'inboxes',
       'jobs',
       'notices',
+      'people',
       'rooms',
       'tags',
       'videos',

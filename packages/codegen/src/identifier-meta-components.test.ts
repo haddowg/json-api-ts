@@ -47,7 +47,7 @@ warn.mockRestore()
  */
 describe('named and required identifier meta (generator contract 51)', () => {
   it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 53 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 54 })
     expect(checkContract(witness)).toBeUndefined()
     expect(warned).toEqual([])
   })
