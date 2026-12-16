@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.33.0...json-api-codegen-v2.34.0) (2026-12-16)
+
+
+### Features
+
+* **codegen:** read generator contract 54 and type relations per write ([bf1f9f8](https://github.com/haddowg/json-api-ts/commit/bf1f9f857332cd3ee0834d65d971ea4a53cee07c))
+* **codegen:** read types with no resource schema from their writes ([e9780ce](https://github.com/haddowg/json-api-ts/commit/e9780ce6b438fefcafff176be7ad40a5712601da))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.36.0
+
 ## [2.33.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.32.2...json-api-codegen-v2.33.0) (2026-12-14)
 
 

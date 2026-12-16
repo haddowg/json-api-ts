@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.2.6...json-api-query-v2.3.0) (2026-12-16)
+
+
+### Features
+
+* **query:** type a to-one set mutation from what its update takes ([47449a4](https://github.com/haddowg/json-api-ts/commit/47449a411829a5ca06610c6b4e8ded8f9c186bb2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.36.0
+
 ## [2.2.6](https://github.com/haddowg/json-api-ts/compare/json-api-query-v2.2.5...json-api-query-v2.2.6) (2026-12-14)
 
 

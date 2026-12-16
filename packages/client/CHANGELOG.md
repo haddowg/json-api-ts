@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.35.0...json-api-client-v1.36.0) (2026-12-16)
+
+
+### Features
+
+* **client:** type relation writes and a to-one's set per write ([c294cdf](https://github.com/haddowg/json-api-ts/commit/c294cdf65f7e2522794a4c14896a0ec0ed463e62))
+
 ## [1.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.34.2...json-api-client-v1.35.0) (2026-12-14)
 
 
