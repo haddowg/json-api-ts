@@ -36,8 +36,8 @@ function closedRanges(doc: OpenApiDocument): string[] {
  */
 describe('generator contract 44 (closed range filters)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(53)
-    expect(baseline.info?.['x-generator']?.contract).toBe(53)
+    expect(witness.info?.['x-generator']?.contract).toBe(54)
+    expect(baseline.info?.['x-generator']?.contract).toBe(54)
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
   })

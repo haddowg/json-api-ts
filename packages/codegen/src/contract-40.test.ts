@@ -52,7 +52,7 @@ function typecheck(code: string): string[] {
  */
 describe('generator contract 40 (singleton types)', () => {
   it('reads the witness without a warning', () => {
-    expect(singleton.info?.['x-generator']?.contract).toBe(53)
+    expect(singleton.info?.['x-generator']?.contract).toBe(54)
     expect(checkContract(singleton)).toBeUndefined()
   })
 
@@ -67,8 +67,8 @@ describe('generator contract 40 (singleton types)', () => {
     })
     expect(inboxes.clientId).toBe('forbidden')
     expect(inboxes.paginator).toBe('none')
-    // Its <Type>Collection component stays for to-many relations, and names no collection read.
-    expect(singleton.components?.schemas?.['InboxesCollection']).toBeDefined()
+    // Nothing answers with a collection of inboxes, so the document has no component for one.
+    expect(singleton.components?.schemas?.['InboxesCollection']).toBeUndefined()
     expect(inboxes.sortable).toBeUndefined()
     expect(inboxes.filterable).toBeUndefined()
     expect(inboxes.countable).toBeUndefined()
@@ -107,7 +107,7 @@ describe('generator contract 40 (singleton types)', () => {
   })
 
   it('marks no type of a document without a singleton', () => {
-    expect(baseline.info?.['x-generator']?.contract).toBe(53)
+    expect(baseline.info?.['x-generator']?.contract).toBe(54)
     const descriptor = buildDescriptor(baseline)
     expect(descriptor['inboxes']).toBeUndefined()
     expect(Object.values(descriptor).some((type) => type.singleton !== undefined)).toBe(false)

@@ -71,7 +71,7 @@ function beforeContract16(): OpenApiDocument {
 
 describe('generator contract 16 (operation scopes, one-type polymorphic relations)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(53)
+    expect(witness.info?.['x-generator']?.contract).toBe(54)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -105,6 +105,9 @@ describe('generator contract 16 (operation scopes, one-type polymorphic relation
       expect(descriptor['people']!.scopes).toEqual({
         fetchOne: ['people:read'],
         'fetchRelationship.company': ['companies:read'],
+        'fetchRelationship.manager': ['people:read'],
+        'fetchRelationship.mentor': ['people:read'],
+        'fetchRelationship.sponsor': ['people:read'],
       })
       expect(descriptor['videos']!.scopes).toBeUndefined()
       expect(descriptor['articles']!.actions?.['report']).not.toHaveProperty('scopes')

@@ -10,7 +10,7 @@ const doc = source('contract-witness').document
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(fixture('contract-witness')).contract).toBe(53)
+    expect(createJsonApiMcp(fixture('contract-witness')).contract).toBe(54)
   })
 
   it('builds the same tools, with no atomic tool', () => {

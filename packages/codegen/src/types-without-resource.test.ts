@@ -9,8 +9,7 @@ import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
 import { indexBases, resourceType, writeOnlyBases } from './type-bases'
-import { type DocumentName, documentPath, graftedWitness } from '../test/documents'
-import { pruneUnreferencedSchemas } from '../test/prune'
+import { type DocumentName, documentPath } from '../test/documents'
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-unrendered-types-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -65,40 +64,23 @@ const unrendered = (doc: OpenApiDocument): [string, string][] => {
 }
 
 const catalog = load('music-catalog.openapi.json')
-const prunedCatalog = pruneUnreferencedSchemas(catalog)
-const witness = graftedWitness('54-unreferenced-schemas') as unknown as OpenApiDocument
-const baseline = graftedWitness('baseline-54-unreferenced-schemas') as unknown as OpenApiDocument
+const witness = load('contract-witness.json')
+const baseline = load('contract-witness-baseline.json')
 
 /**
  * A server leaves out every schema component nothing references, a type's `<Type>Resource`
  * with its attributes and links included when no response renders the type. Core's witness has
- * such a type, `takedowns`. The pinned catalog still declares every resource schema, so it is
- * pruned here the same way to make `reissues` one.
+ * such a type, `takedowns`, and the music catalog has `reissues`.
  */
 describe('types with no resource schema', () => {
-  it('finds no such type in a document that declares every resource schema', () => {
-    for (const name of [
-      'music-catalog.openapi.json',
-      'music-catalog-admin.openapi.json',
-      'contract-witness.json',
-      'contract-witness-baseline.json',
-    ] as const) {
-      expect(unrendered(load(name)), name).toEqual([])
-    }
+  it('finds no such type in a document whose every type is rendered', () => {
+    expect(unrendered(load('music-catalog-admin.openapi.json'))).toEqual([])
   })
 
   it('reads the documents without a warning', () => {
-    expect(describeDocument(prunedCatalog).warned).toEqual([])
+    expect(describeDocument(catalog).warned).toEqual([])
     expect(describeDocument(witness).warned).toEqual([])
     expect(describeDocument(baseline).warned).toEqual([])
-  })
-
-  it('has nothing left to prune in core’s witnesses', () => {
-    for (const doc of [witness, baseline]) {
-      expect(Object.keys(schemasOf(pruneUnreferencedSchemas(doc)))).toEqual(
-        Object.keys(schemasOf(doc)),
-      )
-    }
   })
 
   describe('the witness’s action input type', () => {
@@ -159,18 +141,14 @@ describe('types with no resource schema', () => {
 
   describe('a type that is only an action’s document input', () => {
     // The catalog's `reissues` is the body of `albums`' `reissue` action and nothing else.
-    const { descriptor } = describeDocument(prunedCatalog)
-    const source = emit(prunedCatalog, descriptor)
+    const { descriptor } = describeDocument(catalog)
+    const source = emit(catalog, descriptor)
 
-    it('loses its resource, attributes and links, and keeps its create request', () => {
-      const names = (doc: OpenApiDocument) =>
-        Object.keys(schemasOf(doc)).filter((name) => name.startsWith('Reissues'))
-      expect(names(catalog)).toEqual(
-        expect.arrayContaining(['ReissuesResource', 'ReissuesAttributes', 'ReissuesResourceLinks']),
-      )
-      expect(names(prunedCatalog)).toEqual(['ReissuesCreateAttributes', 'ReissuesCreateRequest'])
-      expect(unrendered(prunedCatalog)).toEqual([['reissues', 'Reissues']])
-      expect(indexBases(schemasOf(prunedCatalog)).get('reissues')).toBe('Reissues')
+    it('has no resource, attributes or links component, only its create request', () => {
+      const names = Object.keys(schemasOf(catalog)).filter((name) => name.startsWith('Reissues'))
+      expect(names).toEqual(['ReissuesCreateAttributes', 'ReissuesCreateRequest'])
+      expect(unrendered(catalog)).toEqual([['reissues', 'Reissues']])
+      expect(indexBases(schemasOf(catalog)).get('reissues')).toBe('Reissues')
     })
 
     it('keeps a descriptor entry with no read attributes', () => {
@@ -184,18 +162,6 @@ describe('types with no resource schema', () => {
       expect(descriptor['albums']!.actions!['reissue']).toMatchObject({
         input: 'document',
         inputType: 'reissues',
-      })
-    })
-
-    it('changes nothing else in the descriptor', () => {
-      const full = describeDocument(catalog).descriptor
-      expect(descriptor).toEqual({
-        ...full,
-        reissues: { ...descriptor['reissues'] },
-      })
-      expect(full['reissues']).toMatchObject({
-        attributes: { releasedAt: 'date-time' },
-        nullable: ['releasedAt'],
       })
     })
 
@@ -219,12 +185,9 @@ describe('types with no resource schema', () => {
     })
 
     it('still emits its Zod create schema', () => {
-      const zod = emitZod(prunedCatalog, descriptor, () => {})
+      const zod = emitZod(catalog, descriptor, () => {})
       expect(zod).toContain('export const reissuesCreateSchema = z.object({')
       expect(zod).toContain('reissues: { create: reissuesCreateSchema },')
-      // Only the header's hash of the document differs.
-      const body = (code: string): string => code.replace(/Spec hash: .*\n/, '')
-      expect(body(zod)).toBe(body(emitZod(catalog, describeDocument(catalog).descriptor, () => {})))
     })
   })
 

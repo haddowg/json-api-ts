@@ -1,48 +1,32 @@
 import { describe, expect, it } from 'vitest'
 import { createJsonApiMcp } from './mcp'
-import type { McpModel } from './model'
-import {
-  fakeTransport,
-  graftedWitness,
-  modelOf,
-  pruneUnreferencedSchemas,
-  source,
-} from './test-fixtures'
+import { fakeTransport, modelOf, source } from './test-fixtures'
 
 const catalog = source('music-catalog').document
-const prunedCatalog = pruneUnreferencedSchemas(catalog)
-const witness = graftedWitness('54-unreferenced-schemas')
-
-/** A model's tools by name, without the document hash that differs between two documents. */
-const tools = (model: McpModel) =>
-  Object.fromEntries(model.tools.map((entry) => [entry.tool.name, entry]))
+const witness = source('contract-witness').document
 
 /**
  * A server leaves out every schema component nothing references, a type's `<Type>Resource`
  * included when no response renders the type. Core's witness has such a type, `takedowns`, and
- * the pinned catalog is pruned here the same way to make `reissues` one. The tools read
- * operations, so they stay as they were, and the descriptor the handler calls through keeps a
- * type only an action takes.
+ * the music catalog has `reissues`. The tools read operations, and the descriptor the handler
+ * calls through keeps a type only an action takes.
  */
 describe('types with no resource schema', () => {
-  it('builds the same tools from the pruned catalog', () => {
-    const full = modelOf(catalog).model
-    const pruned = modelOf(prunedCatalog).model
-    expect(Object.keys(prunedCatalog.components!.schemas!)).not.toContain('ReissuesResource')
-    expect(tools(pruned)).toEqual(tools(full))
-    expect(pruned.skipped).toEqual(full.skipped)
-    expect(pruned.descriptor['reissues']).toEqual({
+  it('keeps the catalog type only an action takes in the descriptor', () => {
+    const { model } = modelOf(catalog)
+    expect(Object.keys(catalog.components!.schemas!)).not.toContain('ReissuesResource')
+    expect(model.skipped.map((entry) => entry.operationId)).not.toContain('action.albums.reissue')
+    expect(model.descriptor['reissues']).toEqual({
       attributes: {},
       relations: {},
       paths: {},
       paginator: 'none',
       clientId: 'forbidden',
     })
-    expect({ ...pruned.descriptor, reissues: full.descriptor['reissues'] }).toEqual(full.descriptor)
   })
 
   it('still takes the input of an action whose document type nothing renders', async () => {
-    const { model } = modelOf(prunedCatalog)
+    const { model } = modelOf(catalog)
     const entry = model.tools.find(
       (candidate) => candidate.operation.operationId === 'action.albums.reissue',
     )!

@@ -73,12 +73,12 @@ const { descriptor, source, warned } = generate(witness)
  * Core stops a constraint scoped to one write from narrowing the read schema, and reads a field
  * required on create as nullable unless it is `guaranteed()`. The witness's `title`, `name`,
  * `role` and `label`, the members of three nested article objects and two pivot fields read as
- * nullable, and `revision` has no `minimum`, which only its create takes. Both witnesses carry 53.
+ * nullable, and `revision` has no `minimum`, which only its create takes.
  */
 describe('reads no write narrows (generator contract 53)', () => {
   it('reads both of core’s documents without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 53 })
-    expect(baseline.info!['x-generator']).toEqual({ contract: 53 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 54 })
+    expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
     expect(warned).toEqual([])
@@ -125,9 +125,9 @@ describe('reads no write narrows (generator contract 53)', () => {
     )
   })
 
-  it('reads the atomic exclusions from their shapes in a document stamped 53', () => {
+  it('reads the atomic exclusions from their shapes in a document stamped the baseline', () => {
     // The atomic tier sits below the baseline, so a document leaving types out of batches is
-    // stamped 53 like any other.
+    // stamped like any other.
     const generated = { descriptor, source }
     expect(generated.descriptor['bookings']?.atomicExcluded).toContain('create')
     expect(generated.descriptor['tags']?.atomicExcluded).toContain('create')
