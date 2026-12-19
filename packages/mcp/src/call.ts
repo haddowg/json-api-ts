@@ -17,7 +17,13 @@ import {
 } from '@haddowg/json-api-client'
 import type { ResultShape } from './catalogue'
 import type { McpModelPlan } from './model'
-import { type QueryPlan, SELF_COUNT, type ToolInput, type WritePlan } from './inputs'
+import {
+  type QueryPlan,
+  type RelationMembers,
+  SELF_COUNT,
+  type ToolInput,
+  type WritePlan,
+} from './inputs'
 import { isObject } from './openapi'
 import { ArgumentError, decode } from './portable'
 import {
@@ -47,14 +53,16 @@ export class PageLinkError extends Error {
 
 type Call = (...args: unknown[]) => Promise<unknown>
 
-interface LooseRelation {
-  related(query?: ReadQuery): Promise<unknown>
-  get(query?: ReadQuery): Promise<unknown>
-}
-
 /** The options a write is called with: the request document's top-level `meta`, when given. */
 interface MetaOptions {
   meta?: Record<string, unknown>
+}
+
+interface LooseRelation {
+  related(query?: ReadQuery): Promise<unknown>
+  get(query?: ReadQuery): Promise<unknown>
+  add?(members: unknown[], opts?: MetaOptions): Promise<unknown>
+  remove?(members: unknown[], opts?: MetaOptions): Promise<unknown>
 }
 
 interface LooseHandle {
@@ -271,6 +279,50 @@ export function readQuery(args: Record<string, unknown>, plan: QueryPlan): ReadQ
   return query
 }
 
+/**
+ * The identifier one member of a relation's argument names. The client sends its `$pivot` as the
+ * member's `meta.pivot`.
+ */
+function memberIdentifier(
+  item: unknown,
+  relation: RelationMembers,
+  name: string,
+  index?: number,
+): unknown {
+  const polymorphic = isPolymorphic(relation)
+  if (!polymorphic && relation.pivot === undefined) {
+    if (typeof item !== 'string' && typeof item !== 'number') {
+      throw new ArgumentError(`${name} takes the related resource's id`)
+    }
+    return { type: relation.types[0], id: String(item) }
+  }
+  if (polymorphic) {
+    if (!isObject(item) || typeof item['type'] !== 'string' || typeof item['id'] !== 'string') {
+      throw new ArgumentError(`${name} takes the related resource's type and id`)
+    }
+  } else if (!isObject(item) || typeof item['id'] !== 'string') {
+    throw new ArgumentError(`${name} takes the related resource's id and pivot`)
+  }
+  const identifier = { type: polymorphic ? item['type'] : relation.types[0], id: item['id'] }
+  const pivot = item['pivot']
+  if (relation.pivot === undefined || pivot === null || pivot === undefined) {
+    return identifier
+  }
+  return { ...identifier, $pivot: decode(pivot, relation.pivot, `${name}[${index}].pivot`) }
+}
+
+/** The identifiers a relationship add's or remove's `members` argument names. */
+export function relationshipMembers(
+  args: Record<string, unknown>,
+  relation: RelationMembers,
+): unknown[] {
+  const members = args['members']
+  if (!Array.isArray(members)) {
+    throw new ArgumentError('members takes a list')
+  }
+  return members.map((item, index) => memberIdentifier(item, relation, 'members', index))
+}
+
 /** The flat write input a model's arguments describe: relations as identifiers, nulls resolved. */
 export function writeInput(
   args: Record<string, unknown>,
@@ -291,34 +343,13 @@ export function writeInput(
       input[name] = decode(value, field.property.decoder, name)
       continue
     }
-    const identify = (item: unknown, index?: number): unknown => {
-      if (isPolymorphic(relation)) {
-        if (!isObject(item) || typeof item['type'] !== 'string' || typeof item['id'] !== 'string') {
-          throw new ArgumentError(`${name} takes the related resource's type and id`)
-        }
-        const pivot = item['pivot']
-        if (relation.pivot === undefined || pivot === null || pivot === undefined) {
-          return { type: item['type'], id: item['id'] }
-        }
-        // The client sends `$pivot` as the member's `meta.pivot`.
-        return {
-          type: item['type'],
-          id: item['id'],
-          $pivot: decode(pivot, relation.pivot, `${name}[${index}].pivot`),
-        }
-      }
-      if (typeof item !== 'string' && typeof item !== 'number') {
-        throw new ArgumentError(`${name} takes the related resource's id`)
-      }
-      return { type: relation.types[0], id: String(item) }
-    }
     if (relation.cardinality === 'many') {
       if (!Array.isArray(value)) {
         throw new ArgumentError(`${name} takes a list`)
       }
-      input[name] = value.map((item, index) => identify(item, index))
+      input[name] = value.map((item, index) => memberIdentifier(item, relation, name, index))
     } else {
-      input[name] = identify(value)
+      input[name] = memberIdentifier(value, relation, name)
     }
   }
   for (const name of stringList(args['clear'], 'clear') ?? []) {
@@ -589,6 +620,25 @@ async function callApi(
     case 'delete':
       await accessor.id(requireId(args)).delete(metaOptions(args, entry.input))
       return { kind: 'bare', envelope: { data: null } }
+    case 'add':
+    case 'remove': {
+      const members = relationshipMembers(args, entry.input.relationship!)
+      const write = handleOf(entry, accessor, args).rel(op.relation!)[op.kind]
+      if (write === undefined) {
+        throw new Error(`The ${op.relation!} relationship of \`${op.type}\` takes no ${op.kind}.`)
+      }
+      const written = await write(members, metaOptions(args, entry.input))
+      if (entry.result === 'meta') {
+        return envelope({ meta: isObject(written) ? written : {} })
+      }
+      if (!Array.isArray(written)) {
+        // A `204` carries no linkage to return.
+        return { kind: 'content', result: { content: [text('Done.')] } }
+      }
+      // The page links belong to the relation's read, which is the tool that follows them.
+      const { links: _links, ...linkage } = linkageEnvelope(written)
+      return envelope(linkage)
+    }
     case 'action':
       return runAction(entry, args, accessor, env, flat, query)
   }

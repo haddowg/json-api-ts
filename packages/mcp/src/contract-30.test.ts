@@ -103,33 +103,39 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
     )
   })
 
-  it.each(['articles_create', 'articles_update'])(
-    'takes %s a pivot on each polymorphic member',
-    (tool) => {
-      expect(argument(mcp, tool, 'sponsors')).toEqual({
-        type: ['array', 'null'],
-        items: {
-          type: 'object',
-          properties: {
-            type: { type: 'string', enum: ['people', 'images'] },
-            id: { type: 'string' },
-            pivot: {
-              type: ['object', 'null'],
-              properties: { rank: { type: 'integer' } },
-              required: ['rank'],
-              additionalProperties: false,
-              description:
-                'The values stored on this membership, sent as its `meta.pivot`. Leave null to send none.',
-            },
+  it.each([
+    [
+      'articles_create',
+      '',
+      'Every member needs it, since the API refuses a new member without its required values.',
+    ],
+    [
+      'articles_update',
+      ' The list replaces every member, so a member left out is removed. Leave null to keep the members as they are. A read may show only the first page of the members.',
+      'A member not already in the relationship needs it, since the API refuses a new member without its required values. Leave null to keep the stored values of a member already there.',
+    ],
+  ])('takes %s a pivot on each polymorphic member', (tool, replaces, needed) => {
+    expect(argument(mcp, tool, 'sponsors')).toEqual({
+      type: ['array', 'null'],
+      items: {
+        type: 'object',
+        properties: {
+          type: { type: 'string', enum: ['people', 'images'] },
+          id: { type: 'string' },
+          pivot: {
+            type: ['object', 'null'],
+            properties: { rank: { type: 'integer' } },
+            required: ['rank'],
+            additionalProperties: false,
+            description: `The values stored on this membership, sent as its \`meta.pivot\`. ${needed}`,
           },
-          required: ['type', 'id', 'pivot'],
-          additionalProperties: false,
         },
-        description:
-          'The sponsors relationship: every related resource, as its type (people or images) and id, with any values stored on its membership.',
-      })
-    },
-  )
+        required: ['type', 'id', 'pivot'],
+        additionalProperties: false,
+      },
+      description: `The sponsors relationship: every related resource, as its type (people or images) and id, with any values stored on its membership.${replaces}`,
+    })
+  })
 
   it('takes no pivot on a polymorphic relation without one', () => {
     const attachments = argument(mcp, 'articles_update', 'attachments')!
@@ -177,7 +183,10 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
     const tools = await createJsonApiMcp({ ...modelOf(witness), transport }).forRequest({
       context: undefined,
     })
-    const result = await tools.callTool('articles_update', { id: 'art-1', tags: ['tag-2'] })
+    const result = await tools.callTool('articles_update', {
+      id: 'art-1',
+      tags: [{ id: 'tag-2', pivot: null }],
+    })
     expect(result.isError).toBe(true)
     expect(json(result)).toMatchObject({
       status: 403,
@@ -219,9 +228,18 @@ describe('generator contract 30 from fixed membership alone', () => {
     expect(mcp.contract).toBe(54)
   })
 
-  it('offers no sponsors and no pivot', () => {
+  it('offers no sponsors, and a pivot on no polymorphic member', () => {
     expect(mcp.tools.map((tool) => tool.name)).not.toContain('articles_sponsors_list')
     expect(argument(mcp, 'articles_update', 'sponsors')).toBeUndefined()
-    expect(JSON.stringify(mcp.tools.map((tool) => tool.inputSchema))).not.toContain('"pivot"')
+    const withPivot = mcp.tools
+      .flatMap((tool) =>
+        Object.values(tool.inputSchema['properties'] as Record<string, JsonSchema>),
+      )
+      .map((schema) => (schema['items'] as JsonSchema | undefined)?.['properties'])
+      .filter((members) => members !== undefined && 'pivot' in (members as object))
+    expect(withPivot.length).toBeGreaterThan(0)
+    for (const members of withPivot) {
+      expect(Object.keys(members as object)).toEqual(['id', 'pivot'])
+    }
   })
 })
