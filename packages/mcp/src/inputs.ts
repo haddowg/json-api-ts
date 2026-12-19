@@ -811,31 +811,52 @@ function writePivotSchema(doc: OpenApiDocument, relationship: unknown): JsonSche
   return undefined
 }
 
+const PIVOT_STORED = 'The values stored on this membership, sent as its `meta.pivot`.'
+
 /**
- * The pivot a write's relationship takes on each member, as a portable schema and its decoder. A
- * write pivot with no writable field takes nothing, so the member has no `pivot` to send.
+ * What a member's `pivot` says of leaving it null. Where the write pivot requires a field, the
+ * API refuses a new member sent without it and keeps the stored values of a member already there.
+ */
+function pivotDescription(
+  write: 'create' | 'update' | 'add' | 'action',
+  required: boolean,
+): string {
+  if (!required || write === 'action') {
+    return `${PIVOT_STORED} Leave null to send none.`
+  }
+  return write === 'create'
+    ? `${PIVOT_STORED} Every member needs it, since the API refuses a new member without its required values.`
+    : `${PIVOT_STORED} A member not already in the relationship needs it, since the API refuses a new member without its required values. Leave null to keep the stored values of a member already there.`
+}
+
+/**
+ * The `pivot` a write's relationship takes on each member, as the member's portable schema and
+ * its decoder. A write pivot with no writable field takes nothing, so the member has no `pivot`.
  */
 function writePivot(
   doc: OpenApiDocument,
   relationship: unknown,
+  write: 'create' | 'update' | 'add' | 'action',
 ): { schema: JsonSchema; decoder: Decoder } | undefined {
   const node = writePivotSchema(doc, relationship)
   const resolved = node === undefined ? undefined : deref<JsonSchema>(doc, node)
-  return node === undefined || (resolved !== undefined && isClosedEmpty(resolved))
-    ? undefined
-    : toPortable(doc, node, [], 2)
+  if (node === undefined || (resolved !== undefined && isClosedEmpty(resolved))) {
+    return undefined
+  }
+  const required = Array.isArray(resolved?.['required']) && resolved['required'].length > 0
+  const { schema, decoder } = toPortable(doc, node, [], 2)
+  return {
+    schema: nullable({ ...schema, description: pivotDescription(write, required) }),
+    decoder,
+  }
 }
-
-const PIVOT_DESCRIPTION =
-  'The values stored on this membership, sent as its `meta.pivot`. Leave null to send none.'
 
 /**
  * One member of a relation in a write: its id, `{ id, pivot }` when the write takes a pivot, or
  * `{ type, id }` with any `pivot` for a polymorphic relation.
  */
 function memberSchema(relation: RelationDescriptor, pivot?: JsonSchema): JsonSchema {
-  const pivotMember =
-    pivot === undefined ? {} : { pivot: nullable({ ...pivot, description: PIVOT_DESCRIPTION }) }
+  const pivotMember = pivot === undefined ? {} : { pivot }
   if (isPolymorphic(relation)) {
     return closedObject({
       type: { type: 'string', enum: [...relation.types] },
@@ -1010,7 +1031,7 @@ function writeInput(
       continue
     }
     const isRequired = mode !== 'update' && relRequired.has(name)
-    const pivot = relation.cardinality === 'many' ? writePivot(doc, relSchema) : undefined
+    const pivot = relation.cardinality === 'many' ? writePivot(doc, relSchema, mode) : undefined
     // Only the description at this write counts: the shared component's describes reads.
     const authored = isObject(raw) ? raw['description'] : undefined
     const argument = relationArgument(name, relation, linkageAllowsNull, {
@@ -1222,7 +1243,7 @@ export function relationshipInput(
   const body = deref<RequestBodyObject>(ctx.doc, ctx.operation.requestBody)
   const schema = body?.content?.['application/vnd.api+json']?.schema
   const pivot =
-    verb === 'add' ? writePivot(ctx.doc, requestDocument(ctx.doc, schema).body) : undefined
+    verb === 'add' ? writePivot(ctx.doc, requestDocument(ctx.doc, schema).body, 'add') : undefined
   const polymorphic = isPolymorphic(relation)
   const target = polymorphic ? relation.types.join(' or ') : relation.types[0]
   const direction = verb === 'add' ? 'add to' : 'remove from'

@@ -104,12 +104,17 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
   })
 
   it.each([
-    ['articles_create', ''],
+    [
+      'articles_create',
+      '',
+      'Every member needs it, since the API refuses a new member without its required values.',
+    ],
     [
       'articles_update',
       ' The list replaces every member, so a member left out is removed. Leave null to keep the members as they are. A read may show only the first page of the members.',
+      'A member not already in the relationship needs it, since the API refuses a new member without its required values. Leave null to keep the stored values of a member already there.',
     ],
-  ])('takes %s a pivot on each polymorphic member', (tool, replaces) => {
+  ])('takes %s a pivot on each polymorphic member', (tool, replaces, needed) => {
     expect(argument(mcp, tool, 'sponsors')).toEqual({
       type: ['array', 'null'],
       items: {
@@ -122,8 +127,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
             properties: { rank: { type: 'integer' } },
             required: ['rank'],
             additionalProperties: false,
-            description:
-              'The values stored on this membership, sent as its `meta.pivot`. Leave null to send none.',
+            description: `The values stored on this membership, sent as its \`meta.pivot\`. ${needed}`,
           },
         },
         required: ['type', 'id', 'pivot'],
