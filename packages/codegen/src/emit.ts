@@ -800,6 +800,9 @@ export class Emitter {
   /** Wire type -> the links it declares, for the types that declare any. */
   private readonly declaredLinks = new Map<string, DeclaredLink[]>()
 
+  /** Wire type -> relation -> the JSDoc of its write input, for the relations a write describes. */
+  private readonly writeRelationDocs = new Map<string, Map<string, string>>()
+
   /** Provenance of the source document, stamped into the generated header for drift tracking. */
   private readonly provenance: Provenance
 
@@ -824,6 +827,11 @@ export class Emitter {
         base === undefined ? [] : readDeclaredLinks(this.schemas[`${base}ResourceLinks`])
       if (links.length > 0) {
         this.declaredLinks.set(type, links)
+      }
+      const writeDocs = this.readWriteRelationDocs(type, deprecations)
+      if (writeDocs.size > 0) {
+        this.writeRelationDocs.set(type, writeDocs)
+        this.takenNames.add(`${typeStem(type)}WriteRelations`)
       }
     }
     for (const type of Object.keys(descriptor)) {
@@ -1155,6 +1163,9 @@ export class Emitter {
     const writeInterfaces = Object.keys(this.descriptor).flatMap((type) =>
       this.writeAttributeInterfaces(type),
     )
+    const writeRelationInterfaces = [...this.writeRelationDocs].map(([type, docs]) =>
+      this.writeRelationsInterface(type, docs),
+    )
     const linkInterfaces = [...this.declaredLinks].map(([type, links]) =>
       this.linksInterface(type, links),
     )
@@ -1173,6 +1184,7 @@ export class Emitter {
       ...(shapes ? [shapes] : []),
       ...interfaces,
       ...writeInterfaces,
+      ...writeRelationInterfaces,
       ...linkInterfaces,
       ...actionAliases,
       this.attributesMap(),
@@ -1473,6 +1485,59 @@ export class Emitter {
             ),
           ]
     })
+  }
+
+  /**
+   * What a type's create and update requests say about each relation they take: the description
+   * beside the relation's reference there, then the relation's deprecation. A relation neither
+   * request describes is left out, so its write input keeps the descriptor's JSDoc. The create
+   * request's text wins where the two differ.
+   */
+  private readWriteRelationDocs(type: string, deprecations: Deprecations): Map<string, string> {
+    const out = new Map<string, string>()
+    const base = this.baseByType.get(type)
+    if (base === undefined) {
+      return out
+    }
+    const sites = ['CreateRequest', 'UpdateRequest'].map((suffix) => {
+      const data = this.schemas[`${base}${suffix}`]?.properties?.['data']
+      const relationships =
+        typeof data === 'object' && data !== null ? data.properties?.['relationships'] : undefined
+      return typeof relationships === 'object' && relationships !== null
+        ? (relationships.properties ?? {})
+        : {}
+    })
+    for (const relation of Object.keys(this.descriptor[type]?.relations ?? {})) {
+      const texts = sites.flatMap((properties) => {
+        const property = properties[relation]
+        const text =
+          typeof property === 'object' && property !== null ? property.description : undefined
+        return typeof text === 'string' && text.trim() !== '' ? [text] : []
+      })
+      if (texts[0] === undefined) {
+        continue
+      }
+      if (texts[1] !== undefined && texts[1] !== texts[0]) {
+        console.warn(
+          `The create and update requests of ${stringLiteral(type)} describe the ${stringLiteral(relation)} relation differently; its write input shows the create request's description.`,
+        )
+      }
+      const doc = joinDoc(texts[0], deprecations.relation(type, relation, RELATION_OPERATIONS))
+      out.set(relation, doc ?? texts[0])
+    }
+    return out
+  }
+
+  /**
+   * The `<Pascal>WriteRelations` interface: one member per relation a write describes, carrying
+   * that description as its JSDoc. The client reads only the keys and their JSDoc, to show on the
+   * relation in a create, update or atomic write input.
+   */
+  private writeRelationsInterface(type: string, docs: ReadonlyMap<string, string>): string {
+    const members = [...docs].map(
+      ([relation, doc]) => `${jsDoc(doc, '  ')}\n  ${propertyKey(relation)}: unknown`,
+    )
+    return `export interface ${typeStem(type)}WriteRelations {\n${members.join('\n')}\n}`
   }
 
   /**
@@ -2213,13 +2278,15 @@ export class Emitter {
    * Emit the `WriteAttributes` interface mapping each writable wire type to its
    * `{ create; update }` attribute pair. A read-only type (no create/update component)
    * contributes no entry, so the bound client only exposes writes where the API allows
-   * them. Passed as the third type argument to the runtime factory.
+   * them. A type whose writes describe a relation adds `relations`, the interface carrying
+   * those descriptions. Passed as the third type argument to the runtime factory.
    */
   private writeAttributesMap(): string {
     const lines: string[] = []
     for (const type of Object.keys(this.descriptor)) {
       const writes = writeComponents(this.schemas, this.baseByType.get(type))
-      if (writes.create === undefined && writes.update === undefined) {
+      const documented = this.writeRelationDocs.has(type)
+      if (writes.create === undefined && writes.update === undefined && !documented) {
         continue
       }
       const pascal = typeStem(type)
@@ -2229,6 +2296,13 @@ export class Emitter {
       }
       if (writes.update !== undefined) {
         members.push(`update: ${pascal}UpdateAttributes`)
+      }
+      if (documented) {
+        // The open pair the client gives a type with no entry, so its attributes stay as loose.
+        if (members.length === 0) {
+          members.push('create: Record<string, unknown>', 'update: Record<string, unknown>')
+        }
+        members.push(`relations: ${pascal}WriteRelations`)
       }
       lines.push(`  ${propertyKey(type)}: { ${members.join('; ')} }`)
     }

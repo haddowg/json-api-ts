@@ -33,6 +33,8 @@ expect(created.title).toBe('Kid A')
 
 The input is typed against the generated create-attributes interface for the type (`AlbumsCreateAttributes` in the example) — required fields are required, enums are narrowed (`status` is the `AlbumStatus` union), and an unknown key is a type error. Any key the descriptor knows to be a **relation** is routed to `data.relationships` instead of `data.attributes`; writing relationships alongside attributes has its own page — see [relationship mutation](relationship-mutation.md). A [write-only relation](codegen.md#write-only-relations), one the server accepts but never renders, is settable here like any other, though it never appears on the result. A relation a create must send is a required key, and a required to-one that isn't nullable takes no `null` on the writes that refuse it; see [required relations](codegen.md#required-relations).
 
+Hovering a relation in a create or update input shows what the server says about writing it, when its document describes the relation in the create or update request. Otherwise the hover shows the relation's description as a read renders it. The same goes for a `tx.create` or `tx.update` in an [atomic batch](atomic-operations.md).
+
 ### The client-id policy
 
 Whether you may (or must) supply an `id` on create is fixed per type by the API's spec and baked into the descriptor as one of three policies:
