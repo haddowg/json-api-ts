@@ -180,8 +180,8 @@ describe('contract', () => {
   it('refuses something that is not a model, or a model of another format', () => {
     const { model } = fixture('music-catalog')
     expect(() => createJsonApiMcp({ model: {} })).toThrow(/isn't a model written by/)
-    expect(() => createJsonApiMcp({ model: { ...model, format: 5 } })).toThrow(
-      /format 5 and this runtime reads formats 1, 2, 3 and 4/,
+    expect(() => createJsonApiMcp({ model: { ...model, format: 6 } })).toThrow(
+      /format 6 and this runtime reads formats 1, 2, 3, 4 and 5/,
     )
     const { resourceLinks: _links, ...linkless } = model
     expect(() => createJsonApiMcp({ model: linkless })).toThrow(/no resourceLinks/)

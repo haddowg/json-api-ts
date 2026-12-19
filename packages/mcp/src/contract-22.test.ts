@@ -123,6 +123,6 @@ describe('generator contract 22 (deprecation)', () => {
 
   it('keeps the model format', () => {
     expect(fixture('contract-witness').model.format).toBe(MODEL_FORMAT)
-    expect(MODEL_FORMAT).toBe(4)
+    expect(MODEL_FORMAT).toBe(5)
   })
 })

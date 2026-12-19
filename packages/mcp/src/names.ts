@@ -24,8 +24,9 @@ const CRUD: Readonly<Record<string, McpOperationKind>> = {
 }
 
 /**
- * Parse an `operationId` into what a tool needs. `undefined` for an operation that isn't a tool:
- * relationship endpoints, Atomic Operations, or an id this package doesn't recognise.
+ * Parse an `operationId` into what a tool needs. `undefined` for an operation that isn't a tool
+ * by this rule alone: relationship endpoints, Atomic Operations, or an id this package doesn't
+ * recognise.
  */
 export function parseOperationId(operationId: string): ParsedOperationId | undefined {
   const parts = operationId.split('.')
@@ -68,13 +69,36 @@ export function parseLinkageOperationId(operationId: string): ParsedOperationId 
     : undefined
 }
 
+const RELATIONSHIP_WRITES: Readonly<Record<string, McpOperationKind>> = {
+  addRelationship: 'add',
+  removeRelationship: 'remove',
+}
+
+/**
+ * Parse a relationship add's or remove's `operationId` (`addRelationship.<type>.<relation>`,
+ * `removeRelationship.<type>.<relation>`). The caller decides whether it becomes a tool. A
+ * relationship replacement (`updateRelationship.*`) never does, so it isn't parsed.
+ */
+export function parseRelationshipWriteId(operationId: string): ParsedOperationId | undefined {
+  const [verb, type, relation, ...rest] = operationId.split('.')
+  const kind = verb === undefined ? undefined : RELATIONSHIP_WRITES[verb]
+  return kind !== undefined &&
+    type !== undefined &&
+    type !== '' &&
+    relation !== undefined &&
+    relation !== '' &&
+    rest.length === 0
+    ? { kind, type, relation }
+    : undefined
+}
+
 const snake = (value: string): string => value.replace(/-/g, '_')
 
 /**
  * The tool name for a parsed `operationId`: noun first, the type as the document spells it with
  * kebab-case turned into snake_case. A related read ends in `list` or `get` by the relation's
- * cardinality, and a linkage read in `linkage`; an action is named after its path, plus the method
- * for a multi-method action.
+ * cardinality, a linkage read in `linkage`, and a relationship add or remove in `add` or `remove`;
+ * an action is named after its path, plus the method for a multi-method action.
  */
 export function toolName(parsed: ParsedOperationId, descriptor: ApiDescriptor): string {
   const type = snake(parsed.type)
@@ -85,7 +109,9 @@ export function toolName(parsed: ParsedOperationId, descriptor: ApiDescriptor): 
       return `${type}_${snake(parsed.relation!)}_${verb}`
     }
     case 'linkage':
-      return `${type}_${snake(parsed.relation!)}_linkage`
+    case 'add':
+    case 'remove':
+      return `${type}_${snake(parsed.relation!)}_${parsed.kind}`
     case 'action':
       return parsed.method === undefined
         ? `${type}_${snake(parsed.action!)}`

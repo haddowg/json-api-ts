@@ -2,7 +2,7 @@ import type { McpOperation, McpOperationKind } from './types'
 
 /** The descriptor's key for each kind's operation in a type's `scopes`. */
 const SCOPE_KEYS: Readonly<
-  Record<Exclude<McpOperationKind, 'related' | 'linkage' | 'action'>, string>
+  Record<Exclude<McpOperationKind, 'related' | 'linkage' | 'add' | 'remove' | 'action'>, string>
 > = {
   list: 'fetchCollection',
   get: 'fetchOne',
@@ -22,6 +22,8 @@ export function descriptorScopes(
     scopes = op.resource.scopes?.[`fetchRelated.${op.relation ?? ''}`]
   } else if (op.kind === 'linkage') {
     scopes = op.resource.scopes?.[`fetchRelationship.${op.relation ?? ''}`]
+  } else if (op.kind === 'add' || op.kind === 'remove') {
+    scopes = op.resource.scopes?.[`${op.kind}Relationship.${op.relation ?? ''}`]
   } else {
     scopes = op.resource.scopes?.[SCOPE_KEYS[op.kind]]
   }
