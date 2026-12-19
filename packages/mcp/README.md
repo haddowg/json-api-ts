@@ -10,7 +10,8 @@
 MCP tool definitions and a call handler for a `haddowg/json-api` server. A build-time
 generator turns the server's OpenAPI document into one JSON model, which you commit; the
 runtime serves one tool per collection, resource, related and custom action operation from it,
-with input schemas valid under OpenAI's and Anthropic's strict modes. Calls run through
+and an add and a remove tool for each to-many relation the update tool can't write, with input
+schemas valid under OpenAI's and Anthropic's strict modes. Calls run through
 [`@haddowg/json-api-client`](../client). The package doesn't own an MCP server: the host lists
 the tools and passes calls to the handler.
 
@@ -37,7 +38,13 @@ declares, to change that.
 
 An operation can drop or reshape its tool with the `x-mcp` vendor extension. `false` leaves
 its tool out of the model, and an object of `name`, `title` and `description` replaces those
-parts of the tool.
+parts of the tool. On a relationship add or remove, `true` or an object also asks for the tool
+where the update tool already writes the relation.
+
+A relation argument is an id, or a list of ids for a to-many. A to-many that writes pivot
+fields takes `{ id, pivot }` members, and a polymorphic one `{ type, id }` with a `pivot` where
+it writes one. Every write tool takes members that way, the relationship add tools included. A
+relationship remove takes ids, or `{ type, id }`.
 
 A deprecated operation's tool description starts with `Deprecated.`, an `x-mcp` description
 included, and so does the description of each deprecated attribute, relationship, filter and
@@ -58,7 +65,9 @@ await session.callTool('albums_list', { sort: ['-releasedAt'], pageSize: 5 })
 
 Every result's `structuredContent` is a JSON:API-like envelope. A single resource comes back as
 `{ data }`, a collection as `{ data, links, meta }` with only the pagination links, a delete as
-`{ data: null }` and a meta-only action as `{ meta }`. A flattened resource keeps the links its
+`{ data: null }` and a meta-only action as `{ meta }`. A relationship add or remove returns the
+relation's members as `{ data, meta }` without page links, `{ meta }` where the operation
+answers with only meta, and the text `Done.` for a `204`. A flattened resource keeps the links its
 type names, such as a presigned upload URL, under `links`.
 
 Coming from 1.2: a get returns `{ data }` where it returned `{ item }`, a create or update is

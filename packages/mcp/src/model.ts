@@ -6,21 +6,22 @@
 import type { ApiDescriptor } from '@haddowg/json-api-client'
 import type { ResultShape } from './catalogue'
 import { MAXIMUM_CONTRACT, MINIMUM_CONTRACT } from './contract'
-import type { ActionBodyPlan, QueryPlan, WritePlan } from './inputs'
+import type { ActionBodyPlan, QueryPlan, RelationMembers, WritePlan } from './inputs'
 import type { Decoder } from './portable'
 import { isObject, type OperationObject, type SecurityRequirement } from './openapi'
 import type { McpOperationKind, McpTool, SkippedOperation } from './types'
 
 /** The artefact's own format. A runtime refuses a format it doesn't know. */
-export const MODEL_FORMAT = 4
+export const MODEL_FORMAT = 5
 
 /**
  * Every format this runtime reads. Format 1 has no `credentialSchemes`. Formats 1 and 2 have no
  * `includeDepth`, and store each operation's `scopes` and the `security` of its operation object.
  * Formats 1 to 3 have no `resourceLinks`, and their output schemas describe the results before
- * the envelope, which the runtime still returns for them.
+ * the envelope, which the runtime still returns for them. Formats 1 to 4 have no relationship add
+ * or remove tools, and take a pivot only on the members of a polymorphic relation.
  */
-const READABLE_FORMATS: readonly number[] = [1, 2, 3, MODEL_FORMAT]
+const READABLE_FORMATS: readonly number[] = [1, 2, 3, 4, MODEL_FORMAT]
 
 /** The package that writes the artefact. */
 export const MODEL_GENERATOR = '@haddowg/json-api-mcp'
@@ -66,6 +67,8 @@ export interface McpModelPlan {
   query?: QueryPlan
   write?: WritePlan
   action?: ActionBodyPlan
+  /** Format 5: how to read the `members` argument of a relationship add or remove. */
+  relationship?: RelationMembers
   /** How to read the `meta` argument of a write whose request document declares it. */
   meta?: Decoder
 }
@@ -81,7 +84,7 @@ export interface McpModelTool {
 export interface McpModel {
   /** Marks the written file as generated. The runtime ignores it. */
   readonly $comment?: string
-  format: 1 | 2 | 3 | typeof MODEL_FORMAT
+  format: 1 | 2 | 3 | 4 | typeof MODEL_FORMAT
   generator: typeof MODEL_GENERATOR
   /** The generator contract the source document declared. */
   contract: number
@@ -105,7 +108,7 @@ export interface McpModel {
    */
   includeDepth?: number | null
   /**
-   * Format 4: the links each type names, its declared links and action links, for the types that
+   * From format 4: the links each type names, its declared links and action links, for the types that
    * name any. A flattened resource carries these under `links`.
    */
   resourceLinks?: Record<string, string[]>
@@ -161,7 +164,7 @@ export function assertModel(value: unknown): McpModel {
   }
   const resourceLinks = value['resourceLinks']
   if (
-    value['format'] === MODEL_FORMAT &&
+    (value['format'] as number) >= 4 &&
     !(
       isObject(resourceLinks) &&
       Object.values(resourceLinks).every(

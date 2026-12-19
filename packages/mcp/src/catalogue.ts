@@ -5,8 +5,11 @@ import {
   createInput,
   deleteInput,
   type InputContext,
+  relationshipInput,
+  type RelationWriteNotes,
   singleInput,
   updateInput,
+  updateTakesRelation,
   type ToolInput,
 } from './inputs'
 import { MCP_EXTENSION, type McpToolOverrides, readMcpExtension } from './extension'
@@ -14,6 +17,7 @@ import {
   checkToolNames,
   parseLinkageOperationId,
   parseOperationId,
+  parseRelationshipWriteId,
   type ParsedOperationId,
   toolName,
 } from './names'
@@ -24,6 +28,7 @@ import {
   type OpenApiDocument,
   operationParameters,
   type OperationObject,
+  type ParameterObject,
 } from './openapi'
 import {
   collectionOutput,
@@ -39,6 +44,7 @@ import {
   capIncludePaths,
   includePaths,
   linkageOutput,
+  relationshipWriteOutput,
   resourceLinkNames,
   resourceOutput,
   withoutAccepted,
@@ -91,7 +97,10 @@ function annotations(op: McpOperation): McpToolAnnotations | undefined {
     case 'update':
       return { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
     case 'delete':
+    case 'remove':
       return { readOnlyHint: false, destructiveHint: true, idempotentHint: true }
+    case 'add':
+      return { readOnlyHint: false, destructiveHint: false, idempotentHint: true }
     case 'action': {
       const safety = actionSafety(op)
       const out: McpToolAnnotations = {}
@@ -202,7 +211,10 @@ export function buildCatalogue(
   const schemas = resourceSchemas(doc)
   const resourceLinks = resourceLinkNames(doc, descriptor, schemas)
   const relatedReads = relatedReadIds(doc)
-  const readTools = unrenderedRelationTools(doc, descriptor)
+  const reads = relationReads(doc, descriptor)
+  const readTools = unrenderedRelationTools(descriptor, reads)
+  const updates = updateOperations(doc)
+  const relationNotes = relationWriteNotes(doc, descriptor, updates)
 
   for (const [path, item] of Object.entries(doc.paths ?? {})) {
     for (const method of HTTP_METHODS) {
@@ -211,13 +223,18 @@ export function buildCatalogue(
       if (operation === undefined || typeof operationId !== 'string') {
         continue
       }
-      const parsed = parseOperationId(operationId) ?? linkageRead(operationId, relatedReads)
+      const write = parseRelationshipWriteId(operationId)
+      const parsed =
+        parseOperationId(operationId) ?? linkageRead(operationId, relatedReads) ?? write
       if (parsed === undefined) {
         continue
       }
       const overrides = readMcpExtension(operation, operationId)
       if (overrides === false) {
         skipped.push({ operationId, reason: 'excluded by x-mcp' })
+        continue
+      }
+      if (write !== undefined && !isRelationshipWriteTool(doc, updates, operation, write)) {
         continue
       }
       const resource = descriptor[parsed.type]
@@ -243,6 +260,7 @@ export function buildCatalogue(
         operation,
         defaultPageSize,
         includeDepth,
+        relationNotes,
       }
       const outputCtx: OutputContext = {
         doc,
@@ -262,7 +280,10 @@ export function buildCatalogue(
           }
         }
       }
-      const built = buildEntry(op, parsed, inputCtx, outputCtx, descriptor, overrides)
+      const built = buildEntry(op, parsed, inputCtx, outputCtx, descriptor, overrides, {
+        paged: relationNotes.get(`${parsed.type}.${parsed.relation ?? ''}`)?.paged === true,
+        tool: readToolName(descriptor, reads.get(`${parsed.type}.${parsed.relation ?? ''}`)),
+      })
       if (typeof built === 'string') {
         skipped.push({ operationId, reason: built })
         continue
@@ -313,17 +334,18 @@ function parentLinkage(operation: OperationObject | undefined): boolean | undefi
   return typeof value === 'boolean' ? value : undefined
 }
 
-/**
- * The tool a parent read points each relation it never renders to, keyed `<type>.<relation>`:
- * the relation's related read where it has one, else its linkage read, under the name the
- * catalogue gives it. The server marks such a relation with `x-mcp` `parentLinkage: false` on its
- * relationship or related read; a `true` there, a hidden tool or no mark at all gives no pointer.
- */
-function unrenderedRelationTools(
+/** A relation's reads, as the document declares them. */
+interface RelationReads {
+  related?: OperationObject
+  linkage?: OperationObject
+}
+
+/** The related and relationship read of every relation the descriptor has, keyed `<type>.<relation>`. */
+function relationReads(
   doc: OpenApiDocument,
   descriptor: ApiDescriptor,
-): Map<string, string> {
-  const reads = new Map<string, { related?: OperationObject; linkage?: OperationObject }>()
+): Map<string, RelationReads> {
+  const reads = new Map<string, RelationReads>()
   for (const item of Object.values(doc.paths ?? {})) {
     const operation = item.get
     const operationId = operation?.operationId
@@ -343,23 +365,157 @@ function unrenderedRelationTools(
     entry[parsed.kind === 'related' ? 'related' : 'linkage'] = operation
     reads.set(key, entry)
   }
+  return reads
+}
+
+/**
+ * The tool reading a relation's members, under the name the catalogue gives it: its related read
+ * where it has one, else its linkage read. `undefined` when its `x-mcp` hides that tool, or the
+ * relation has no read.
+ */
+function readToolName(
+  descriptor: ApiDescriptor,
+  reads: RelationReads | undefined,
+): string | undefined {
+  const read = reads?.related ?? reads?.linkage
+  const operationId = read?.operationId
+  if (read === undefined || operationId === undefined) {
+    return undefined
+  }
+  const overrides = readMcpExtension(read, operationId)
+  if (overrides === false) {
+    return undefined
+  }
+  const parsed =
+    reads?.related === undefined
+      ? parseLinkageOperationId(operationId)!
+      : parseOperationId(operationId)!
+  return overrides.name ?? toolName(parsed, descriptor)
+}
+
+/**
+ * The tool a parent read points each relation it never renders to, keyed `<type>.<relation>`:
+ * the relation's related read where it has one, else its linkage read, under the name the
+ * catalogue gives it. The server marks such a relation with `x-mcp` `parentLinkage: false` on its
+ * relationship or related read; a `true` there, a hidden tool or no mark at all gives no pointer.
+ */
+function unrenderedRelationTools(
+  descriptor: ApiDescriptor,
+  reads: ReadonlyMap<string, RelationReads>,
+): Map<string, string> {
   const out = new Map<string, string>()
-  for (const [key, { related, linkage }] of reads) {
-    const marks = [parentLinkage(related), parentLinkage(linkage)]
+  for (const [key, entry] of reads) {
+    const marks = [parentLinkage(entry.related), parentLinkage(entry.linkage)]
     if (!marks.includes(false) || marks.includes(true)) {
       continue
     }
-    const read = related ?? linkage!
-    const operationId = read.operationId!
-    const overrides = readMcpExtension(read, operationId)
-    if (overrides === false) {
-      continue
+    const name = readToolName(descriptor, entry)
+    if (name !== undefined) {
+      out.set(key, name)
     }
-    const parsed =
-      related === undefined ? parseLinkageOperationId(operationId)! : parseOperationId(operationId)!
-    out.set(key, overrides.name ?? toolName(parsed, descriptor))
   }
   return out
+}
+
+/** Each type's update operation, by type. */
+function updateOperations(doc: OpenApiDocument): Map<string, OperationObject> {
+  const out = new Map<string, OperationObject>()
+  for (const item of Object.values(doc.paths ?? {})) {
+    for (const method of HTTP_METHODS) {
+      const operation = item[method]
+      const parsed =
+        typeof operation?.operationId === 'string'
+          ? parseOperationId(operation.operationId)
+          : undefined
+      if (operation !== undefined && parsed?.kind === 'update') {
+        out.set(parsed.type, operation)
+      }
+    }
+  }
+  return out
+}
+
+/**
+ * Whether a relationship add or remove becomes a tool, once its `x-mcp` hasn't excluded it. It
+ * does when the type's update request leaves the relation out, since the update tool then can't
+ * write it, and when the operation declares an `x-mcp`, which asks for the tool.
+ */
+function isRelationshipWriteTool(
+  doc: OpenApiDocument,
+  updates: ReadonlyMap<string, OperationObject>,
+  operation: OperationObject,
+  parsed: ParsedOperationId,
+): boolean {
+  return (
+    operation[MCP_EXTENSION] !== undefined ||
+    !updateTakesRelation(doc, updates.get(parsed.type), parsed.relation!)
+  )
+}
+
+/** Why a relationship add or remove can't be a tool, when the descriptor doesn't offer the write. */
+function relationshipWriteProblem(
+  descriptor: ApiDescriptor,
+  parsed: ParsedOperationId,
+): string | undefined {
+  const relation = descriptor[parsed.type]?.relations[parsed.relation!]
+  if (relation === undefined) {
+    return `the descriptor has no relation "${parsed.relation}" on "${parsed.type}"`
+  }
+  if (relation.cardinality !== 'many') {
+    return `the descriptor's relation "${parsed.relation}" on "${parsed.type}" is not a to-many`
+  }
+  const verb = parsed.kind as 'add' | 'remove'
+  if (relation.mutations !== undefined && relation.mutations[verb] !== true) {
+    return `the descriptor's relation "${parsed.relation}" on "${parsed.type}" takes no ${verb}`
+  }
+  return undefined
+}
+
+const takesPage = (parameters: readonly ParameterObject[]): boolean =>
+  parameters.some((parameter) => parameter.name === 'page' || parameter.name.startsWith('page['))
+
+/**
+ * What an update's relation arguments say of their relations, keyed `<type>.<relation>`: whether
+ * a read of the relation pages, and the add and remove tools the catalogue gives it.
+ */
+function relationWriteNotes(
+  doc: OpenApiDocument,
+  descriptor: ApiDescriptor,
+  updates: ReadonlyMap<string, OperationObject>,
+): Map<string, RelationWriteNotes> {
+  const notes = new Map<string, RelationWriteNotes>()
+  const note = (parsed: ParsedOperationId): RelationWriteNotes => {
+    const key = `${parsed.type}.${parsed.relation!}`
+    const entry = notes.get(key) ?? { paged: false }
+    notes.set(key, entry)
+    return entry
+  }
+  for (const item of Object.values(doc.paths ?? {})) {
+    for (const method of HTTP_METHODS) {
+      const operation = item[method]
+      const operationId = operation?.operationId
+      if (operation === undefined || typeof operationId !== 'string') {
+        continue
+      }
+      const related = parseOperationId(operationId)
+      const read = related?.kind === 'related' ? related : parseLinkageOperationId(operationId)
+      if (read !== undefined) {
+        if (takesPage(operationParameters(doc, item, operation))) {
+          note(read).paged = true
+        }
+        continue
+      }
+      const write = parseRelationshipWriteId(operationId)
+      if (write === undefined || relationshipWriteProblem(descriptor, write) !== undefined) {
+        continue
+      }
+      const overrides = readMcpExtension(operation, operationId)
+      if (overrides !== false && isRelationshipWriteTool(doc, updates, operation, write)) {
+        note(write)[write.kind as 'add' | 'remove'] = overrides.name ?? toolName(write, descriptor)
+      }
+    }
+  }
+  return notes
 }
 
 /** The `GET` operation at a path of the document, such as a singleton's single read. */
@@ -377,6 +533,7 @@ function buildEntry(
   outputCtx: OutputContext,
   descriptor: ApiDescriptor,
   overrides: McpToolOverrides,
+  relationRead: { paged: boolean; tool: string | undefined },
 ): CatalogueEntry | string {
   let input: ToolInput | undefined
   let output: JsonSchema | undefined
@@ -480,6 +637,29 @@ function buildEntry(
         result = 'item'
       }
       output = linkageOutput(outputCtx, relation)
+      break
+    }
+    case 'add':
+    case 'remove': {
+      const problem = relationshipWriteProblem(descriptor, parsed)
+      if (problem !== undefined) {
+        return problem
+      }
+      const relation = op.resource.relations[parsed.relation!]!
+      op.relation = parsed.relation!
+      op.relationDescriptor = relation
+      input = relationshipInput(inputCtx, op.type, parsed.relation!, relation, parsed.kind)
+      if (relation.mutationMeta?.[parsed.kind] !== undefined) {
+        output = metaOutput(outputCtx)
+        result = 'meta'
+        break
+      }
+      output = relationshipWriteOutput(
+        outputCtx,
+        relation,
+        relationRead.paged ? { tool: relationRead.tool } : undefined,
+      )
+      result = output === undefined ? 'none' : 'collection'
       break
     }
     case 'action': {

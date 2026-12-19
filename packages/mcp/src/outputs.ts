@@ -866,6 +866,36 @@ export function linkageOutput(ctx: OutputContext, relation: RelationDescriptor):
   }
 }
 
+/**
+ * A relationship add or remove answering with the linkage: `{ data, meta? }`, the relation's
+ * members after the write as a linkage read returns them, without the page links. `undefined`
+ * when the operation answers with no document. `firstPage` is set for a relation whose reads
+ * page, and names the tool reading the rest of its members when the catalogue has one.
+ */
+export function relationshipWriteOutput(
+  ctx: OutputContext,
+  relation: RelationDescriptor,
+  firstPage: { tool: string | undefined } | undefined,
+): ObjectSchema | undefined {
+  if (successDocument(ctx) === undefined) {
+    return undefined
+  }
+  const linkage = linkageOutput(ctx, relation)
+  const { links: _links, data, ...rest } = linkage.properties as Record<string, JsonSchema>
+  const target = relation.types.join(' or ')
+  const description =
+    firstPage === undefined
+      ? `The relationship's ${target} members after the write, as type and id.`
+      : `The first page of the relationship's ${target} members after the write, as type and id.${
+          firstPage.tool === undefined ? '' : ` Read the rest with the \`${firstPage.tool}\` tool.`
+        }`
+  return {
+    type: 'object',
+    properties: { data: { ...data, description }, ...rest },
+    required: (linkage.required as string[]).filter((name) => name !== 'links'),
+  }
+}
+
 /** A delete: `{ data: null, meta? }`. */
 export function deletedOutput(ctx: OutputContext): ObjectSchema {
   return {
