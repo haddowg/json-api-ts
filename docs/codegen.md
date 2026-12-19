@@ -191,6 +191,18 @@ A few things the codegen reads from the document that affect the generated clien
   JSDoc. A paginated to-many's says its `data` is the
   [first page](includes-and-sparse-fieldsets.md#an-included-to-many-is-its-first-page) of its
   members, so a hover on `resourceMap.albums.relations.tracks` shows it.
+- **Write descriptions.** A create or update request may describe a relation where it
+  lists it, in a `description` beside the relation's `$ref` or beside the `allOf` that
+  narrows it. The codegen emits a `<Type>WriteRelations` interface holding each such
+  relation with that text as its JSDoc, followed by the deprecation of the relation itself or
+  of the endpoints that write it, never of a read endpoint, and names
+  it as `relations` in the type's `WriteAttributes` entry. A hover on that relation in a
+  create, update or atomic write input then shows the write description. A relation no
+  request describes shows the relation's own JSDoc there, as before. The codegen never
+  reads the referenced component's description for this, since a shared component
+  describes the relation as a read renders it. When the two requests describe a relation
+  differently, the input shows the create request's text and the codegen warns. A document
+  that describes no relation at a write gets no interface and no `relations` member.
 - **Sort and filter docs.** What each described sort key orders by, read from the `sort`
   parameter's `x-sort-descriptions`, goes into the TSDoc on `sortable`. A sort or filter
   family's description goes on its entry in `sortFamilies` or `filterFamilies`, with a
@@ -437,6 +449,9 @@ runtime's needs, and all the real machinery lives in the generic
   create/update), plus the per-type `…Attributes` / `…CreateAttributes` /
   `…UpdateAttributes` interfaces, enum unions (e.g. `AlbumStatus`), named shapes (e.g.
   `Reviewer`), and per-action input/output aliases.
+- **`<Type>WriteRelations`.** For a type whose writes describe a relation, the relations
+  they describe, each carrying its write description. The client reads only its keys and
+  their JSDoc.
 - **`Links`** — each type that declares links, mapped to its `…Links` interface. See
   [below](#declared-links).
 - **`ErrorCode` / `ErrorCodeByStatus` / `ErrorCodeByOperation` / `ErrorMetaByCode` /
