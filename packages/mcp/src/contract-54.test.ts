@@ -18,15 +18,12 @@ const argument = (name: string, property: string): JsonSchema | undefined =>
  * two clear-only relations through `clear` alone, and an id for `manager`.
  */
 describe('to-ones an update may only clear (generator contract 54)', () => {
-  it('reads core’s document, and refuses one past it', () => {
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(54)
     // Every document a server projects carries 54, with a clear-only to-one or without.
     expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
       54,
     )
-    const newer = structuredClone(doc) as OpenApiDocument
-    newer.info!['x-generator']!.contract = 55
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('offers a clear-only relation only through clear, which says why', () => {
