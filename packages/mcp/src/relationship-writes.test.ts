@@ -60,7 +60,13 @@ const json = (result: McpCallToolResult): unknown =>
 const ORDERED_ADD = 'addRelationship.playlists.orderedTracks'
 const ORDERED_REMOVE = 'removeRelationship.playlists.orderedTracks'
 
-const PIVOT = {
+const STORED = 'The values stored on this membership, sent as its `meta.pivot`.'
+const NO_PIVOT = `${STORED} Leave null to send none.`
+const PIVOT_ON_CREATE = `${STORED} Every member needs it, since the API refuses a new member without its required values.`
+const PIVOT_ON_OTHERS = `${STORED} A member not already in the relationship needs it, since the API refuses a new member without its required values. Leave null to keep the stored values of a member already there.`
+
+/** The `pivot` member `playlists.orderedTracks` takes, whose `position` is required. */
+const pivot = (description: string) => ({
   type: ['object', 'null'],
   properties: {
     position: { type: 'integer', description: 'At least 1.' },
@@ -71,9 +77,8 @@ const PIVOT = {
   },
   required: ['position', 'weight'],
   additionalProperties: false,
-  description:
-    'The values stored on this membership, sent as its `meta.pivot`. Leave null to send none.',
-}
+  description,
+})
 
 describe('which relationship writes become tools', () => {
   const names = (doc: OpenApiDocument) => mcpOf(doc).tools.map((t) => t.name)
@@ -272,7 +277,7 @@ describe('relationship write tool inputs', () => {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'string' }, pivot: PIVOT },
+        properties: { id: { type: 'string' }, pivot: pivot(PIVOT_ON_OTHERS) },
         required: ['id', 'pivot'],
         additionalProperties: false,
       },
@@ -294,7 +299,7 @@ describe('relationship write tool inputs', () => {
             properties: { rank: { type: 'integer' } },
             required: ['rank'],
             additionalProperties: false,
-            description: PIVOT.description,
+            description: PIVOT_ON_OTHERS,
           },
         },
         required: ['type', 'id', 'pivot'],
@@ -360,21 +365,42 @@ describe('relationship write tool inputs', () => {
 
 describe('the member shape on create and update', () => {
   const mcp = mcpOf(documentOf('music-catalog'))
-  const members = {
+  const members = (description: string) => ({
     type: 'object',
-    properties: { id: { type: 'string' }, pivot: PIVOT },
+    properties: { id: { type: 'string' }, pivot: pivot(description) },
     required: ['id', 'pivot'],
     additionalProperties: false,
-  }
+  })
 
   it('takes an id and a pivot on each member of a relation that writes one', () => {
     expect(argument(mcp, 'playlists_create', 'orderedTracks')).toEqual({
       type: ['array', 'null'],
-      items: members,
+      items: members(PIVOT_ON_CREATE),
       description:
         'The orderedTracks relationship: every related `tracks` resource, as its id with any values stored on its membership.',
     })
-    expect(argument(mcp, 'playlists_update', 'orderedTracks')['items']).toEqual(members)
+    expect(argument(mcp, 'playlists_update', 'orderedTracks')['items']).toEqual(
+      members(PIVOT_ON_OTHERS),
+    )
+  })
+
+  it('says a null pivot sends none where the pivot requires no field', () => {
+    const optional = mcpOf(
+      documentOf('music-catalog', (doc) => {
+        delete doc['components'].schemas['PlaylistsOrderedTracksWritePivot'].required
+        xMcp({ [ORDERED_ADD]: true })(doc)
+      }),
+    )
+    for (const [name, arg] of [
+      ['playlists_create', 'orderedTracks'],
+      ['playlists_update', 'orderedTracks'],
+      ['playlists_orderedTracks_add', 'members'],
+    ] as const) {
+      const member = argument(optional, name, arg)['items'] as JsonSchema
+      const described = (member['properties'] as Record<string, JsonSchema>)['pivot']!
+      expect(described['description']).toBe(NO_PIVOT)
+      expect(described['type']).toEqual(['object', 'null'])
+    }
   })
 
   it('still takes plain ids for a relation with no pivot', () => {
