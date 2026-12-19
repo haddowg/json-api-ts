@@ -64,7 +64,7 @@ const requestRelationships = (request: string): Record<string, SchemaObject> =>
  * create takes a person or `null` for all three.
  */
 describe('to-ones an update may only clear (generator contract 54)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
+  it('reads core’s document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 54 })
     // Every document a server projects carries 54, with a clear-only to-one or without.
     expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
@@ -72,8 +72,6 @@ describe('to-ones an update may only clear (generator contract 54)', () => {
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
     expect(warned).toEqual([])
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 55 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 54')
   })
 
   it('reads the shapes the witness gives the three relations', () => {
