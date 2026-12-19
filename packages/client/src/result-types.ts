@@ -2317,19 +2317,37 @@ type RequiresRelation<
 /**
  * The relationship slots of type `T` as write input keys for write `C` (one per declared
  * relation, write-only ones included): required for a relation the write must send, optional
- * otherwise.
+ * otherwise. A relation `WR` documents takes its JSDoc from there, and any other from the
+ * descriptor.
  */
-type RelationInputs<D extends ApiDescriptor, T extends TypeName<D>, C extends WriteContext> = {
-  // Mapped over the descriptor's own keys so each member keeps the JSDoc the codegen writes there.
-  -readonly [R in keyof D[T]['relations'] as Extract<
-    RequiresRelation<D, T, R, C>,
-    string
-  >]-?: RelationInput<D, T, Extract<R, string>, C>
+type RelationInputs<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  C extends WriteContext,
+  WR = Record<never, never>,
+> = {
+  // Mapped over the keys of `WR` so each member keeps the JSDoc the codegen writes there.
+  -readonly [R in keyof WR as R extends keyof D[T]['relations']
+    ? Extract<RequiresRelation<D, T, R, C>, string>
+    : never]-?: RelationInput<D, T, Extract<R, RelationName<D, T>>, C>
 } & {
-  -readonly [R in keyof D[T]['relations'] as Exclude<
+  -readonly [R in keyof WR as R extends keyof D[T]['relations']
+    ? Exclude<Extract<R, string>, RequiresRelation<D, T, R, C>>
+    : never]?: RelationInput<D, T, Extract<R, RelationName<D, T>>, C>
+} & {
+  // Mapped over the descriptor's own keys so each member keeps the JSDoc the codegen writes there.
+  -readonly [R in keyof D[T]['relations'] as R extends keyof WR
+    ? never
+    : Extract<RequiresRelation<D, T, R, C>, string>]-?: RelationInput<D, T, Extract<R, string>, C>
+} & {
+  -readonly [R in keyof D[T]['relations'] as R extends keyof WR
+    ? never
+    : Exclude<Extract<R, string>, RequiresRelation<D, T, R, C>>]?: RelationInput<
+    D,
+    T,
     Extract<R, string>,
-    RequiresRelation<D, T, R, C>
-  >]?: RelationInput<D, T, Extract<R, string>, C>
+    C
+  >
 }
 
 /** The `{ create; update }` write-attribute pair for type `T` (or an open pair when `T` is absent from `W`). */
@@ -2342,6 +2360,13 @@ export type CreateAttributesOf<W, T> = WritePair<W, T> extends { create: infer C
 
 /** The update attribute object for type `T` from the write map `W`. */
 type UpdateAttributesOf<W, T> = WritePair<W, T> extends { update: infer U } ? U : object
+
+/**
+ * The interface documenting type `T`'s relations as a write takes them, from the write map `W`:
+ * its optional `relations` member. Only its keys and their JSDoc are read.
+ */
+type WriteRelationsOf<W, T> =
+  WritePair<W, T> extends { relations: infer R } ? R : Record<never, never>
 
 /**
  * The `id` field of a create input, typed by the type's `clientId` policy:
@@ -2364,7 +2389,7 @@ export type CreateInput<
   T extends TypeName<D>,
   Op extends 'create' | 'atomicCreate' = 'create',
 > = CreateAttributesOf<W, T> &
-  RelationInputs<D, T, 'create'> &
+  RelationInputs<D, T, 'create', WriteRelationsOf<W, T>> &
   CreateId<D, T> &
   ResourceWriteMetaInput<D, T, Op>
 
@@ -2377,7 +2402,9 @@ export type UpdateInput<
   W,
   T extends TypeName<D>,
   Op extends 'update' | 'atomicUpdate' = 'update',
-> = UpdateAttributesOf<W, T> & RelationInputs<D, T, 'update'> & ResourceWriteMetaInput<D, T, Op>
+> = UpdateAttributesOf<W, T> &
+  RelationInputs<D, T, 'update', WriteRelationsOf<W, T>> &
+  ResourceWriteMetaInput<D, T, Op>
 
 /**
  * The flat input to a singleton's `client.<type>.update(input)`: the {@link UpdateInput} plus the
@@ -3398,7 +3425,8 @@ export interface TypeAccessor<
 /**
  * The descriptor-driven client surface: one {@link TypeAccessor} per wire type, or a
  * {@link SingletonAccessor} for a singleton type. `W` is the
- * generated `WriteAttributes` map (per-type `{ create; update }` attribute pairs) and `Act`
+ * generated `WriteAttributes` map (per-type `{ create; update }` attribute pairs, with an
+ * optional `relations` interface documenting the relations a write takes) and `Act`
  * the generated per-action body-type map; both thread through to the write/action surfaces and
  * default so read-only / codegen-less callers compile. `E` is the server's documented
  * error-code union and `O` the codes each operation raises, keyed by operation id, both carried
