@@ -3,7 +3,7 @@ import { MCP_EXTENSION } from './extension'
 import { createJsonApiMcp } from './mcp'
 import { parseRelationshipWriteId, ToolNameError, toolName } from './names'
 import { HTTP_METHODS, type JsonSchema, type OpenApiDocument } from './openapi'
-import { fakeTransport, modelOf, source } from './test-fixtures'
+import { fakeTransport, graftedWitness, modelOf, source } from './test-fixtures'
 import type { McpCallToolResult, McpTool } from './types'
 
 type Json = Record<string, any>
@@ -893,5 +893,56 @@ describe('calling a relationship write tool', () => {
     const result = await tools.callTool('tracks_playlists_add', { id: 't-1', members: ['pl-1'] })
     expect(result.isError).toBe(true)
     expect(json(result)).toMatchObject({ status: 403, errors: [{ code: 'ADDITION_PROHIBITED' }] })
+  })
+})
+
+/**
+ * Core's witness describes `articles.tags` for reads and for writes. The write description sits
+ * beside the relation in the create and update requests, and each relationship write's operation
+ * description is core's generated sentence followed by it.
+ */
+describe('the write description core’s witness gives articles.tags', () => {
+  const AUTHORED = 'Changing the tags reindexes the article.'
+  const TAGS =
+    'The tags relationship: every related `tags` resource, as its id with any values stored on its membership.'
+  const REPLACES =
+    ' The list replaces every member, so a member left out is removed. Leave null to keep the members as they are. A read may show only the first page of the members.'
+  const core = (): Json => structuredClone(graftedWitness('55-no-self-link')) as Json
+
+  it('ends the create and update arguments with it, and never with the read description', () => {
+    const doc = core()
+    const read = doc['components'].schemas['ArticlesTagsRelationship'].description as string
+    expect(read).toMatch(/^The tags it carries\./)
+    expect(writeRelationships(doc, 'ArticlesUpdateRequest')['tags'].description).toBe(AUTHORED)
+    const mcp = mcpOf(doc as OpenApiDocument)
+    expect(argument(mcp, 'articles_update', 'tags')['description']).toBe(
+      `${TAGS}${REPLACES} ${AUTHORED}`,
+    )
+    expect(argument(mcp, 'articles_create', 'tags')['description']).toBe(`${TAGS} ${AUTHORED}`)
+    expect(JSON.stringify(tool(mcp, 'articles_update').inputSchema)).not.toContain(
+      'The tags it carries.',
+    )
+    expect(mcp.tools.map((t) => t.name).filter((name) => /_(add|remove)$/.test(name))).toEqual([])
+  })
+
+  it('describes the add and remove tools as core describes their operations', () => {
+    const doc = core()
+    xMcp({
+      'addRelationship.articles.tags': true,
+      'removeRelationship.articles.tags': true,
+    })(doc)
+    const mcp = mcpOf(doc as OpenApiDocument)
+    expect(tool(mcp, 'articles_tags_add').description).toBe(
+      `Adds the supplied members to the \`tags\` relationship of an article. A member already in the relationship has its writable pivot values updated. ${AUTHORED}`,
+    )
+    expect(tool(mcp, 'articles_tags_remove').description).toBe(
+      `Removes the supplied members from the \`tags\` relationship of an article. ${AUTHORED}`,
+    )
+    expect(argument(mcp, 'articles_tags_add', 'members')['description']).toBe(
+      'The `tags` resources to add to the tags relationship, each as its id with the values to store on its membership. A member already in the relationship has those values updated.',
+    )
+    expect(argument(mcp, 'articles_update', 'tags')['description']).toBe(
+      `${TAGS}${REPLACES} To change some of the members, use the \`articles_tags_add\` and \`articles_tags_remove\` tools. ${AUTHORED}`,
+    )
   })
 })
