@@ -9,7 +9,7 @@ import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { documentPath, graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
 const scratch = mkdtempSync(join(tmpdir(), 'json-api-contract-55-'))
 afterAll(() => rmSync(scratch, { recursive: true, force: true }))
@@ -40,7 +40,9 @@ function typecheck(code: string): string[] {
     .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
 }
 
-const witness = graftedWitness('55-no-self-link') as unknown as OpenApiDocument
+const witness = JSON.parse(
+  readFileSync(documentPath('contract-witness.json'), 'utf8'),
+) as OpenApiDocument
 const baseline = JSON.parse(
   readFileSync(documentPath('contract-witness-baseline.json'), 'utf8'),
 ) as OpenApiDocument
@@ -57,10 +59,11 @@ const schemas = witness.components!.schemas!
 const body = (module: string): string => module.replace(/Spec hash: .*/, '')
 
 /**
- * Core's witness gives `reactions` a create endpoint and opts it out of its resource objects'
- * `self` link. Its resource schema refers to an open `ReactionsResourceLinks` that names no
- * `self`, the component a type with no endpoint of its own already has, where a type that renders
- * the link refers to the shared `ResourceLinks`.
+ * Core's witness has two types whose resource objects render no `self` link. `receipts` serves a
+ * single read and opts out of the link. `reactions` only has a create endpoint, and a type with
+ * no single read has no URL for the link to name. Each resource schema refers to an open
+ * `<Type>ResourceLinks` that names no `self`, the component a type with no endpoint of its own
+ * already has, where a type that renders the link refers to the shared `ResourceLinks`.
  */
 describe('a type with paths and no self link (generator contract 55)', () => {
   it('reads core’s document without a warning, and warns past it', () => {
@@ -74,15 +77,21 @@ describe('a type with paths and no self link (generator contract 55)', () => {
     expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 55')
   })
 
-  it('reads the shape the witness gives reactions', () => {
+  it('reads the shape the witness gives reactions and receipts', () => {
     expect(Object.keys(witness.paths!['/reactions']!)).toEqual(['post'])
-    expect((schemas['ReactionsResource']!.properties!['links'] as SchemaObject).$ref).toBe(
-      '#/components/schemas/ReactionsResourceLinks',
-    )
-    const links = schemas['ReactionsResourceLinks']!
-    expect(links.properties).toBeUndefined()
-    expect(links.allOf).toBeUndefined()
-    expect(links.additionalProperties).toEqual({ $ref: '#/components/schemas/LinkObject' })
+    expect(Object.keys(witness.paths!['/receipts/{id}']!)).toContain('get')
+    expect(witness.paths).not.toHaveProperty('/receipts')
+    // A create of a type with no single read has no URL to answer with.
+    expect(witness.paths!['/reactions']!.post!.responses!['201']).not.toHaveProperty('headers')
+    for (const base of ['Reactions', 'Receipts']) {
+      expect((schemas[`${base}Resource`]!.properties!['links'] as SchemaObject).$ref).toBe(
+        `#/components/schemas/${base}ResourceLinks`,
+      )
+      const links = schemas[`${base}ResourceLinks`]!
+      expect(links.properties).toBeUndefined()
+      expect(links.allOf).toBeUndefined()
+      expect(links.additionalProperties).toEqual({ $ref: '#/components/schemas/LinkObject' })
+    }
     // A type that renders the link still refers to the shared component, which names it.
     expect((schemas['TagsResource']!.properties!['links'] as SchemaObject).$ref).toBe(
       '#/components/schemas/ResourceLinks',
@@ -90,7 +99,17 @@ describe('a type with paths and no self link (generator contract 55)', () => {
     expect(schemas['ResourceLinks']!.properties).toHaveProperty('self')
   })
 
-  it('describes the type by its paths, with no declared link', () => {
+  it('describes each type by its paths, with no declared link', () => {
+    expect(descriptor['receipts']).toEqual({
+      attributes: { reference: 'string' },
+      relations: {},
+      paths: { fetchOne: '/receipts/{id}' },
+      paginator: 'none',
+      clientId: 'forbidden',
+      nullable: ['reference'],
+    })
+    expect(source).not.toContain('ReceiptsLinks')
+    expect(source).not.toContain('ReceiptsResourceLinks')
     expect(descriptor['reactions']).toEqual({
       attributes: { emoji: 'string' },
       relations: {},
@@ -106,13 +125,31 @@ describe('a type with paths and no self link (generator contract 55)', () => {
 
   it('generates the same module as with the link rendered', () => {
     const rendered = structuredClone(witness)
-    ;(rendered.components!.schemas!['ReactionsResource']!.properties!['links'] as SchemaObject) = {
-      $ref: '#/components/schemas/ResourceLinks',
+    for (const base of ['Reactions', 'Receipts']) {
+      rendered.components!.schemas![`${base}Resource`]!.properties!['links'] = {
+        $ref: '#/components/schemas/ResourceLinks',
+      }
+      delete rendered.components!.schemas![`${base}ResourceLinks`]
     }
-    delete rendered.components!.schemas!['ReactionsResourceLinks']
     const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {})
     expect(body(emit(rendered, buildDescriptor(rendered)))).toBe(body(source))
     quiet.mockRestore()
+  })
+
+  it('compiles to a client whose receipt may have no self link', () => {
+    const probes = [
+      "const api = createClient({ baseUrl: 'https://api.example' })",
+      'export async function probe(): Promise<void> {',
+      "  const receipt = await api.receipts.get('rec-1')",
+      '  const self: string | undefined = receipt.$self',
+      '  // @ts-expect-error -- no resource is typed as always carrying a self link.',
+      '  const always: string = receipt.$self',
+      '  const link = receipt.$links?.self',
+      '  const reference: string | null = receipt.reference',
+      '  void [self, always, link, reference]',
+      '}',
+    ]
+    expect(typecheck(`${source}\n${probes.join('\n')}\n`)).toEqual([])
   })
 
   it('compiles to a client whose created reaction may have no self link', () => {

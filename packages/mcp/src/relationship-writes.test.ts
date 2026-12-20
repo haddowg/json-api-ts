@@ -3,7 +3,7 @@ import { MCP_EXTENSION } from './extension'
 import { createJsonApiMcp } from './mcp'
 import { parseRelationshipWriteId, ToolNameError, toolName } from './names'
 import { HTTP_METHODS, type JsonSchema, type OpenApiDocument } from './openapi'
-import { fakeTransport, graftedWitness, modelOf, source } from './test-fixtures'
+import { fakeTransport, modelOf, source } from './test-fixtures'
 import type { McpCallToolResult, McpTool } from './types'
 
 type Json = Record<string, any>
@@ -521,35 +521,34 @@ describe('relation argument descriptions', () => {
   })
 
   it('ends with the description the document writes beside the relation at that write', () => {
+    // The catalogue describes `tracks.playlists` beside its `$ref` in the create request.
+    const mcp = mcpOf(documentOf('music-catalog'))
+    expect(argument(mcp, 'tracks_create', 'playlists')['description']).toBe(
+      'The playlists relationship: the ids of the related `playlists` resources. A track is on a playlist at most once.',
+    )
+    expect(argument(mcp, 'playlists_create', 'tracks')['description']).toBe(TRACKS)
+    // The witness describes a to-one, `articles.author`, in both requests.
+    expect(
+      argument(mcpOf(documentOf('contract-witness')), 'articles_update', 'author')['description'],
+    ).toBe('The author relationship: the id of the related `people` resource. Who wrote it.')
+  })
+
+  it('reads the description beside an allOf that narrows the relation', () => {
     const mcp = mcpOf(
       documentOf('music-catalog', (doc) => {
         const update = writeRelationships(doc, 'PlaylistsUpdateRequest')
-        update['orderedTracks'] = {
-          ...update['orderedTracks'],
-          description: 'Positions start at 1.',
-        }
         update['tracks'] = {
           allOf: [update['tracks'], { properties: { data: { minItems: 1 } } }],
           description: 'A playlist keeps at least one track.',
         }
-        update['publicOwner'] = { ...update['publicOwner'], description: 'The public face.' }
-        const create = writeRelationships(doc, 'PlaylistsCreateRequest')
-        create['orderedTracks'] = { ...create['orderedTracks'], description: 'Starts ordered.' }
       }),
-    )
-    expect(argument(mcp, 'playlists_update', 'orderedTracks')['description']).toBe(
-      `${ORDERED}${REPLACES}${PAGED} Positions start at 1.`,
     )
     expect(argument(mcp, 'playlists_update', 'tracks')['description']).toBe(
       `${TRACKS}${REPLACES}${PAGED} A playlist keeps at least one track.`,
     )
-    expect(argument(mcp, 'playlists_update', 'publicOwner')['description']).toBe(
-      'The publicOwner relationship: the id of the related `public-profiles` resource. The public face.',
+    expect(argument(mcp, 'playlists_update', 'orderedTracks')['description']).toBe(
+      `${ORDERED}${REPLACES}${PAGED}`,
     )
-    expect(argument(mcp, 'playlists_create', 'orderedTracks')['description']).toBe(
-      `${ORDERED} Starts ordered.`,
-    )
-    expect(argument(mcp, 'playlists_create', 'tracks')['description']).toBe(TRACKS)
   })
 
   it('never falls back to the description of the component the relation refers to', () => {
@@ -565,10 +564,11 @@ describe('relation argument descriptions', () => {
     const mcp = mcpOf(documentOf('music-catalog'))
     expect(tool(mcp, 'tracks_playlists_add')).toMatchObject({
       title: 'Add to the playlists relationship of a track',
-      description: 'Adds the supplied members to the `playlists` relationship of a track.',
+      description:
+        'Adds the supplied members to the `playlists` relationship of a track. A track is on a playlist at most once.',
     })
     expect(tool(mcp, 'tracks_playlists_remove').description).toBe(
-      'Removes the supplied members from the `playlists` relationship of a track.',
+      'Removes the supplied members from the `playlists` relationship of a track. A track is on a playlist at most once.',
     )
   })
 })
@@ -907,7 +907,7 @@ describe('the write description core’s witness gives articles.tags', () => {
     'The tags relationship: every related `tags` resource, as its id with any values stored on its membership.'
   const REPLACES =
     ' The list replaces every member, so a member left out is removed. Leave null to keep the members as they are. A read may show only the first page of the members.'
-  const core = (): Json => structuredClone(graftedWitness('55-no-self-link')) as Json
+  const core = (): Json => structuredClone(source('contract-witness').document) as Json
 
   it('ends the create and update arguments with it, and never with the read description', () => {
     const doc = core()

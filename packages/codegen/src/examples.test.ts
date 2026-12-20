@@ -47,7 +47,7 @@ describe('generator contract 12 (operation examples)', () => {
   const examples = buildExamples(witness, buildDescriptor(witness))
 
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(54)
+    expect(witness.info?.['x-generator']?.contract).toBe(55)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -105,6 +105,8 @@ describe('generator contract 12 (operation examples)', () => {
       'jobs',
       'notices',
       'people',
+      'reactions',
+      'receipts',
       'rooms',
       'tags',
       'videos',

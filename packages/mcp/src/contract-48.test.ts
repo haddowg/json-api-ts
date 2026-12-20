@@ -71,7 +71,7 @@ function tools(doc: OpenApiDocument): unknown {
  */
 describe('generator contract 48 (a pivot rendered on every linkage member)', () => {
   it('reads the document', () => {
-    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(54)
+    expect(createJsonApiMcp(modelOf(witness)).contract).toBe(55)
     expect(createJsonApiMcp(modelOf(baseline)).contract).toBe(54)
   })
 

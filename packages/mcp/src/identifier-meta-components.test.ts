@@ -19,8 +19,11 @@ function withOptionalAuthorMeta(from: OpenApiDocument): OpenApiDocument {
     delete schemas[name]!['properties']['data'].anyOf[0].allOf[1].required
   }
   for (const name of ['ArticlesCreateRequest', 'ArticlesUpdateRequest']) {
-    schemas[name]!['properties']['data'].properties.relationships.properties.author = {
+    const relationships = schemas[name]!['properties']['data'].properties.relationships.properties
+    // The description the request writes beside the relation stays with the request.
+    relationships.author = {
       $ref: '#/components/schemas/ArticlesAuthorRelationship',
+      description: relationships.author.description,
     }
   }
   delete schemas['ArticlesAuthorWriteRelationship']
@@ -44,7 +47,7 @@ const tool = (from: typeof model, name: string) =>
 describe('named and required identifier meta (generator contract 51)', () => {
   it('reads core’s document', () => {
     expect(warned).toEqual([])
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(54)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
   })
 
   it('carries the shared component’s members on the relation', () => {

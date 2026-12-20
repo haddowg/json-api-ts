@@ -72,7 +72,7 @@ describe('generator contract 30 (identified pivots and fixed membership)', () =>
   const mcp = toolsOf(witness)
 
   it('reads the witness', () => {
-    expect(mcp.contract).toBe(54)
+    expect(mcp.contract).toBe(55)
   })
 
   it("offers the relation's own filters and sorts on its related read", () => {
@@ -201,9 +201,9 @@ describe('generator contract 30 from identified pivots alone', () => {
   const mcp = toolsOf(document)
 
   it('reads the document', () => {
-    expect(document.info?.['x-generator']?.contract).toBe(54)
+    expect(document.info?.['x-generator']?.contract).toBe(55)
     expect(JSON.stringify(document)).not.toContain(MEMBERSHIP)
-    expect(mcp.contract).toBe(54)
+    expect(mcp.contract).toBe(55)
   })
 
   it('offers the same sponsors inputs as the full witness', () => {
@@ -223,9 +223,9 @@ describe('generator contract 30 from fixed membership alone', () => {
   const mcp = toolsOf(document)
 
   it('reads the document', () => {
-    expect(document.info?.['x-generator']?.contract).toBe(54)
+    expect(document.info?.['x-generator']?.contract).toBe(55)
     expect(JSON.stringify(document)).toContain(MEMBERSHIP)
-    expect(mcp.contract).toBe(54)
+    expect(mcp.contract).toBe(55)
   })
 
   it('offers no sponsors, and a pivot on no polymorphic member', () => {
