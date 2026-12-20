@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.39.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.38.0...json-api-mcp-v1.39.0) (2026-12-20)
+
+
+### Features
+
+* **mcp:** add relationship add and remove tools ([#288](https://github.com/haddowg/json-api-ts/issues/288)) ([fe84b25](https://github.com/haddowg/json-api-ts/commit/fe84b250bfb89f8fc6ae623efa0e64a3c95c8954))
+* **mcp:** read generator contract 55 ([a869a8c](https://github.com/haddowg/json-api-ts/commit/a869a8cee2075c5fd6ba828952353498b7048520))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.37.0
+  * devDependencies
+    * @haddowg/json-api-codegen bumped to 2.35.0
+  * peerDependencies
+    * @haddowg/json-api-codegen bumped to 2.35.0
+
 ## [1.38.0](https://github.com/haddowg/json-api-ts/compare/json-api-mcp-v1.37.0...json-api-mcp-v1.38.0) (2026-12-16)
 
 
