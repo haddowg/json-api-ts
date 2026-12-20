@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildDescriptor } from './build-descriptor'
 import { emit } from './emit'
 import type { OpenApiDocument, SchemaObject } from './openapi'
-import { documentPath, graftedWitness } from '../test/documents'
+import { documentPath } from '../test/documents'
 
 const witness = JSON.parse(
   readFileSync(documentPath('contract-witness.json'), 'utf8'),
@@ -13,11 +13,41 @@ const witness = JSON.parse(
 
 type Write = 'Create' | 'Update'
 
-/** The witness with a description written beside relations in its create and update requests. */
+/** A type's relations as one of its write requests lists them. */
+function writeRelations(doc: OpenApiDocument, request: string): Record<string, SchemaObject> {
+  const data = doc.components!.schemas![request]?.properties?.['data'] as SchemaObject | undefined
+  const relationships = data?.properties?.['relationships'] as SchemaObject | undefined
+  return (relationships?.properties ?? {}) as Record<string, SchemaObject>
+}
+
+/**
+ * The witness without the descriptions its create and update requests write beside relations:
+ * every one of them, or only those of the relations named.
+ */
+function withoutWriteDescriptions(only?: readonly string[]): OpenApiDocument {
+  const doc = structuredClone(witness)
+  for (const request of Object.keys(doc.components!.schemas!)) {
+    if (!/(Create|Update)Request$/.test(request)) {
+      continue
+    }
+    for (const [relation, property] of Object.entries(writeRelations(doc, request))) {
+      if (only === undefined || only.includes(relation)) {
+        delete property.description
+      }
+    }
+  }
+  return doc
+}
+
+/** The witness as it was before any request described a relation. */
+const bare = withoutWriteDescriptions()
+
+/** A document with a description written beside relations in its create and update requests. */
 function describing(
   texts: Readonly<Record<string, Readonly<Record<string, Partial<Record<Write, string>>>>>>,
+  from: OpenApiDocument = bare,
 ): OpenApiDocument {
-  const doc = structuredClone(witness)
+  const doc = structuredClone(from)
   for (const [base, relations] of Object.entries(texts)) {
     for (const [relation, sites] of Object.entries(relations)) {
       for (const [write, description] of Object.entries(sites)) {
@@ -33,22 +63,24 @@ function describing(
 
 const both = (text: string) => ({ Create: text, Update: text })
 
-const described = describing({
-  Articles: {
-    // Beside a bare `$ref`.
-    author: both('Send the person who wrote it. A draft may leave it out.'),
-    // A write-only relation, which no resource renders.
-    reviewer: both('The person asked to review it. Never rendered.'),
-    // Deprecated where the requests list it.
-    formerAuthor: both('Kept for old clients.'),
-    // Only the update request describes it.
-    tags: { Update: 'The list replaces every tag.' },
+// The witness describes `articles.author` beside a bare `$ref` itself. The rest is added here.
+const described = describing(
+  {
+    Articles: {
+      // A write-only relation, which no resource renders.
+      reviewer: both('The person asked to review it. Never rendered.'),
+      // Deprecated where the requests list it.
+      formerAuthor: both('Kept for old clients.'),
+      // Only the update request describes it.
+      tags: { Update: 'The list replaces every tag.' },
+    },
+    People: {
+      // Beside a narrowing `allOf`.
+      company: both('The company must already exist.'),
+    },
   },
-  People: {
-    // Beside a narrowing `allOf`.
-    company: both('The company must already exist.'),
-  },
-})
+  withoutWriteDescriptions(['tags']),
+)
 
 function generate(doc: OpenApiDocument): string {
   return emit(doc, buildDescriptor(doc))
@@ -72,7 +104,7 @@ describe('the write descriptions of relations', () => {
     expect(source).toContain(
       [
         'export interface ArticlesWriteRelations {',
-        '  /** Send the person who wrote it. A draft may leave it out. */',
+        '  /** Who wrote it. */',
         '  author: unknown',
         '  /**',
         '   * Kept for old clients.',
@@ -99,8 +131,7 @@ describe('the write descriptions of relations', () => {
   })
 
   it('says nothing of a deprecated read endpoint, which the descriptor comment still names', () => {
-    const core = graftedWitness('55-no-self-link') as unknown as OpenApiDocument
-    const source = generate(core)
+    const source = generate(witness)
     expect(source).toContain(
       [
         'export interface ArticlesWriteRelations {',
@@ -161,7 +192,7 @@ describe('the write descriptions of relations', () => {
   })
 
   it('emits nothing for a document whose writes describe no relation', () => {
-    const source = generate(witness)
+    const source = generate(bare)
     expect(source).not.toContain('WriteRelations')
     expect(source).not.toMatch(/^  \w+: \{ .*relations: /m)
   })
@@ -269,7 +300,7 @@ describe('hovering a relation in a generated write input', () => {
   it('shows the write description where a request gives one', () => {
     const shown = hover(generate(described))
     // Its related read is deprecated, which the write input leaves to the descriptor's comment.
-    const author = 'Send the person who wrote it. A draft may leave it out.'
+    const author = 'Who wrote it.'
     expect(shown['createAuthor']).toBe(author)
     expect(shown['updateAuthor']).toBe(author)
     expect(shown['atomicAuthor']).toBe(author)
@@ -279,7 +310,7 @@ describe('hovering a relation in a generated write input', () => {
   }, 120_000)
 
   it("shows the descriptor's comment for a relation no request describes", () => {
-    const plain = hover(generate(witness))
+    const plain = hover(generate(bare))
     const shown = hover(generate(described))
     expect(plain['createEditor']).not.toBe('')
     expect(shown['createEditor']).toBe(plain['createEditor'])

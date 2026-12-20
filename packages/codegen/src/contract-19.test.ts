@@ -52,7 +52,7 @@ const withoutIncluded = (value: unknown): unknown =>
 
 describe('generator contract 19 (discriminated unions, typed included)', () => {
   it('reads the witness without a warning', () => {
-    expect(witness.info?.['x-generator']?.contract).toBe(54)
+    expect(witness.info?.['x-generator']?.contract).toBe(55)
     expect(checkContract(witness)).toBeUndefined()
   })
 
@@ -145,6 +145,8 @@ describe('generator contract 19 (discriminated unions, typed included)', () => {
       | 'jobs'
       | 'notices'
       | 'people'
+      | 'reactions'
+      | 'receipts'
       | 'rooms'
       | 'tags'
       | 'takedowns'

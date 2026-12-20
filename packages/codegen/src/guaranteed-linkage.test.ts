@@ -111,7 +111,7 @@ function withoutNullLinkage(doc: OpenApiDocument): OpenApiDocument {
  */
 describe('a guaranteed to-one (generator contract 51)', () => {
   it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 54 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
     expect(checkContract(witness)).toBeUndefined()
   })
 
