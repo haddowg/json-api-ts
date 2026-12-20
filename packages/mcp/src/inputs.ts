@@ -284,18 +284,23 @@ export interface QueryPlan {
   countProfile?: string
 }
 
+/**
+ * How the handler reads a member of a relation a write sets: a plain id, `{ id, pivot }` for a
+ * relation with a `pivot`, or `{ type, id }` with any `pivot` for a polymorphic one.
+ */
+export interface RelationMembers {
+  types: readonly string[]
+  polymorphic?: boolean
+  /**
+   * How to read the `pivot` each member may carry, sent as its `meta.pivot`. Absent when the
+   * write takes no pivot.
+   */
+  pivot?: Decoder
+}
+
 /** One top-level write field: an attribute, or a relation sent as ids. */
 export interface WriteField {
-  relation?: {
-    cardinality: 'one' | 'many'
-    types: readonly string[]
-    polymorphic?: boolean
-    /**
-     * How to read the `pivot` each member of a polymorphic relation may carry, sent as its
-     * `meta.pivot`. Absent when the relation takes no pivot.
-     */
-    pivot?: Decoder
-  }
+  relation?: RelationMembers & { cardinality: 'one' | 'many' }
   property: PropertyDecoder
 }
 
@@ -331,6 +336,8 @@ export interface ToolInput {
   query?: QueryPlan
   write?: WritePlan
   action?: ActionBodyPlan
+  /** How to read the `members` argument of a relationship add or remove. */
+  relationship?: RelationMembers
   /**
    * How to read the `meta` argument, sent as the request document's top-level `meta`, for a write
    * whose request document declares it. Absent when it declares none.
@@ -737,10 +744,6 @@ function withRequestMeta(
 }
 
 /**
- * The writable `meta.pivot` a write request's relationship takes on each member: the pivot node of
- * its linkage identifiers' `allOf`, or `undefined` when its members carry none.
- */
-/**
  * A write's relationship object: the shared one it references, and what the write narrows its
  * `data` to. A write narrowing the shared shape, with a to-many's item bounds or a required
  * to-one's refusal of `null`, puts the reference first in an `allOf` and the narrowing after it.
@@ -785,6 +788,10 @@ const isNullOnly = (narrowed: JsonSchema): boolean => {
   return type === 'null' || (Array.isArray(type) && type.length === 1 && type[0] === 'null')
 }
 
+/**
+ * The writable `meta.pivot` a write request's relationship takes on each member: the pivot node of
+ * its linkage identifiers' `allOf`, or `undefined` when its members carry none.
+ */
 function writePivotSchema(doc: OpenApiDocument, relationship: unknown): JsonSchema | undefined {
   const rel = deref<JsonSchema>(doc, relationship as JsonSchema)
   const data = deref<JsonSchema>(
@@ -804,46 +811,145 @@ function writePivotSchema(doc: OpenApiDocument, relationship: unknown): JsonSche
   return undefined
 }
 
+const PIVOT_STORED = 'The values stored on this membership, sent as its `meta.pivot`.'
+
 /**
- * A relation's write argument: an id, ids, or `{ type, id }` objects for a polymorphic one. A
- * polymorphic member also takes the `pivot` its relation writes, when it writes one.
+ * What a member's `pivot` says of leaving it null. Where the write pivot requires a field, the
+ * API refuses a new member sent without it and keeps the stored values of a member already there.
+ */
+function pivotDescription(
+  write: 'create' | 'update' | 'add' | 'action',
+  required: boolean,
+): string {
+  if (!required || write === 'action') {
+    return `${PIVOT_STORED} Leave null to send none.`
+  }
+  return write === 'create'
+    ? `${PIVOT_STORED} Every member needs it, since the API refuses a new member without its required values.`
+    : `${PIVOT_STORED} A member not already in the relationship needs it, since the API refuses a new member without its required values. Leave null to keep the stored values of a member already there.`
+}
+
+/**
+ * The `pivot` a write's relationship takes on each member, as the member's portable schema and
+ * its decoder. A write pivot with no writable field takes nothing, so the member has no `pivot`.
+ */
+function writePivot(
+  doc: OpenApiDocument,
+  relationship: unknown,
+  write: 'create' | 'update' | 'add' | 'action',
+): { schema: JsonSchema; decoder: Decoder } | undefined {
+  const node = writePivotSchema(doc, relationship)
+  const resolved = node === undefined ? undefined : deref<JsonSchema>(doc, node)
+  if (node === undefined || (resolved !== undefined && isClosedEmpty(resolved))) {
+    return undefined
+  }
+  const required = Array.isArray(resolved?.['required']) && resolved['required'].length > 0
+  const { schema, decoder } = toPortable(doc, node, [], 2)
+  return {
+    schema: nullable({ ...schema, description: pivotDescription(write, required) }),
+    decoder,
+  }
+}
+
+/**
+ * One member of a relation in a write: its id, `{ id, pivot }` when the write takes a pivot, or
+ * `{ type, id }` with any `pivot` for a polymorphic relation.
+ */
+function memberSchema(relation: RelationDescriptor, pivot?: JsonSchema): JsonSchema {
+  const pivotMember = pivot === undefined ? {} : { pivot }
+  if (isPolymorphic(relation)) {
+    return closedObject({
+      type: { type: 'string', enum: [...relation.types] },
+      id: { type: 'string' },
+      ...pivotMember,
+    })
+  }
+  return pivot === undefined
+    ? { type: 'string' }
+    : closedObject({ id: { type: 'string' }, ...pivotMember })
+}
+
+/** How the handler reads the members {@link memberSchema} describes. */
+function memberPlan(relation: RelationDescriptor, pivot?: Decoder): RelationMembers {
+  return {
+    types: relation.types,
+    ...(isPolymorphic(relation) ? { polymorphic: true } : {}),
+    ...(pivot === undefined ? {} : { pivot }),
+  }
+}
+
+/** What the catalogue knows of a relation that its update argument's description says. */
+export interface RelationWriteNotes {
+  /** Whether the relation's related or relationship read takes a `page` parameter. */
+  paged: boolean
+  /** The relation's add tool, as the catalogue names it, when it has one. */
+  add?: string
+  /** The relation's remove tool, as the catalogue names it, when it has one. */
+  remove?: string
+}
+
+/** What an update's to-many argument says after naming its members: how the list is applied. */
+function replacementNote(notes: RelationWriteNotes | undefined): string {
+  const replaces =
+    ' The list replaces every member, so a member left out is removed. Leave null to keep the members as they are.'
+  const paged = notes?.paged === true ? ' A read may show only the first page of the members.' : ''
+  let tools = ''
+  if (notes?.add !== undefined && notes.remove !== undefined) {
+    tools = ` To change some of the members, use the \`${notes.add}\` and \`${notes.remove}\` tools.`
+  } else if (notes?.add !== undefined) {
+    tools = ` To add members and keep the others, use the \`${notes.add}\` tool.`
+  } else if (notes?.remove !== undefined) {
+    tools = ` To remove some of the members, use the \`${notes.remove}\` tool.`
+  }
+  return `${replaces}${paged}${tools}`
+}
+
+/**
+ * A relation's write argument: an id, ids, `{ id, pivot }` members for a relation writing a pivot,
+ * or `{ type, id }` objects for a polymorphic one. Its description says how the argument is read,
+ * then what the API's author wrote of the relation at this write, when they wrote anything.
  */
 function relationArgument(
   name: string,
   relation: RelationDescriptor,
   allowNull: boolean,
-  pivot?: JsonSchema,
+  options: {
+    pivot?: JsonSchema
+    /** Set for an update, whose to-many list replaces the members. */
+    update?: { notes: RelationWriteNotes | undefined }
+    /** The description the document writes beside the relation at this write. */
+    authored?: string
+  } = {},
 ): JsonSchema {
+  const { pivot, authored } = options
   const polymorphic = isPolymorphic(relation)
-  const one: JsonSchema = polymorphic
-    ? closedObject({
-        type: { type: 'string', enum: [...relation.types] },
-        id: { type: 'string' },
-        ...(pivot === undefined
-          ? {}
-          : {
-              pivot: nullable({
-                ...pivot,
-                description: `The values stored on this membership, sent as its \`meta.pivot\`. Leave null to send none.`,
-              }),
-            }),
-      })
-    : { type: 'string' }
+  const one = memberSchema(relation, pivot)
   const target = polymorphic ? relation.types.join(' or ') : relation.types[0]
+  const described = (sentence: string): string =>
+    authored === undefined || authored.trim() === '' ? sentence : `${sentence} ${authored.trim()}`
   if (relation.cardinality === 'many') {
+    const members = polymorphic
+      ? `The ${name} relationship: every related resource, as its type (${target}) and id${pivot === undefined ? '' : ', with any values stored on its membership'}.`
+      : pivot === undefined
+        ? `The ${name} relationship: the ids of the related \`${target}\` resources.`
+        : `The ${name} relationship: every related \`${target}\` resource, as its id with any values stored on its membership.`
     return {
       type: 'array',
       items: one,
-      description: polymorphic
-        ? `The ${name} relationship: every related resource, as its type (${target}) and id${pivot === undefined ? '' : ', with any values stored on its membership'}.`
-        : `The ${name} relationship: the ids of the related \`${target}\` resources.`,
+      description: described(
+        options.update === undefined
+          ? members
+          : `${members}${replacementNote(options.update.notes)}`,
+      ),
     }
   }
   const schema: JsonSchema = {
     ...one,
-    description: polymorphic
-      ? `The ${name} relationship: the related resource's type (${target}) and id.`
-      : `The ${name} relationship: the id of the related \`${target}\` resource.`,
+    description: described(
+      polymorphic
+        ? `The ${name} relationship: the related resource's type (${target}) and id.`
+        : `The ${name} relationship: the id of the related \`${target}\` resource.`,
+    ),
   }
   return allowNull ? nullable(schema) : schema
 }
@@ -858,6 +964,7 @@ function writeInput(
   type: string,
   bodySchema: unknown,
   mode: 'create' | 'update' | 'action',
+  relationNotes?: ReadonlyMap<string, RelationWriteNotes>,
 ): {
   properties: Record<string, JsonSchema>
   required: string[]
@@ -924,28 +1031,18 @@ function writeInput(
       continue
     }
     const isRequired = mode !== 'update' && relRequired.has(name)
-    const pivotNode =
-      isPolymorphic(relation) && relation.cardinality === 'many'
-        ? writePivotSchema(doc, relSchema)
-        : undefined
-    // A write pivot with no writable field takes nothing, so the member has no `pivot` to send.
-    const resolvedPivot = pivotNode === undefined ? undefined : deref<JsonSchema>(doc, pivotNode)
-    const pivot =
-      pivotNode === undefined || (resolvedPivot !== undefined && isClosedEmpty(resolvedPivot))
-        ? undefined
-        : toPortable(doc, pivotNode, [], 2)
-    const argument = relationArgument(name, relation, linkageAllowsNull, pivot?.schema)
+    const pivot = relation.cardinality === 'many' ? writePivot(doc, relSchema, mode) : undefined
+    // Only the description at this write counts: the shared component's describes reads.
+    const authored = isObject(raw) ? raw['description'] : undefined
+    const argument = relationArgument(name, relation, linkageAllowsNull, {
+      ...(pivot === undefined ? {} : { pivot: pivot.schema }),
+      ...(mode === 'update' ? { update: { notes: relationNotes?.get(`${type}.${name}`) } } : {}),
+      ...(typeof authored === 'string' ? { authored } : {}),
+    })
     const schema = isRequired || allowsNull(argument) ? argument : nullable(argument)
     properties[name] = isDeprecated(raw) ? markDeprecated(schema) : schema
     fields[name] = {
-      relation: isPolymorphic(relation)
-        ? {
-            cardinality: relation.cardinality,
-            types: relation.types,
-            polymorphic: true,
-            ...(pivot === undefined ? {} : { pivot: pivot.decoder }),
-          }
-        : { cardinality: relation.cardinality, types: relation.types },
+      relation: { cardinality: relation.cardinality, ...memberPlan(relation, pivot?.decoder) },
       property: { decoder: { kind: 'value' }, nullMeansOmit: !isRequired },
     }
     if (isRequired) {
@@ -1026,6 +1123,8 @@ export interface InputContext {
   defaultPageSize: number
   /** How many relationships deep `include` may reach; null for every declared path. */
   includeDepth: number | null
+  /** What an update's relation arguments say of their relations, keyed `<type>.<relation>`. */
+  relationNotes?: ReadonlyMap<string, RelationWriteNotes>
 }
 
 /** A list or to-many related read. */
@@ -1092,7 +1191,7 @@ export function createInput(ctx: InputContext, type: string): ToolInput {
 export function updateInput(ctx: InputContext, type: string): ToolInput {
   const body = deref<RequestBodyObject>(ctx.doc, ctx.operation.requestBody)
   const schema = body?.content?.['application/vnd.api+json']?.schema
-  const write = writeInput(ctx.doc, ctx.descriptor, type, schema, 'update')
+  const write = writeInput(ctx.doc, ctx.descriptor, type, schema, 'update', ctx.relationNotes)
   const singleton = ctx.descriptor[type]?.singleton === true
   const properties: Record<string, JsonSchema> = singleton
     ? {}
@@ -1112,6 +1211,67 @@ export function updateInput(ctx: InputContext, type: string): ToolInput {
   return {
     schema: root(all, required),
     write: { ...write.plan, clearable },
+    ...(meta === undefined ? {} : { meta }),
+  }
+}
+
+/** Whether a type's update request takes a relation, so the update tool can write it. */
+export function updateTakesRelation(
+  doc: OpenApiDocument,
+  update: OperationObject | undefined,
+  relation: string,
+): boolean {
+  const body = deref<RequestBodyObject>(doc, update?.requestBody)
+  const data = requestData(doc, body?.content?.['application/vnd.api+json']?.schema)
+  const dataProps = isObject(data?.['properties']) ? data['properties'] : {}
+  const relationships = deref<JsonSchema>(doc, dataProps['relationships'] as JsonSchema)
+  return isObject(relationships?.['properties']) && relation in relationships['properties']
+}
+
+/**
+ * A relationship add or remove: the parent's id, which a singleton leaves out, the members, and
+ * the `meta` its request document declares. An add's members carry the pivot the relation writes.
+ * A remove's never do, since it only names the members to drop.
+ */
+export function relationshipInput(
+  ctx: InputContext,
+  type: string,
+  name: string,
+  relation: RelationDescriptor,
+  verb: 'add' | 'remove',
+): ToolInput {
+  const body = deref<RequestBodyObject>(ctx.doc, ctx.operation.requestBody)
+  const schema = body?.content?.['application/vnd.api+json']?.schema
+  const pivot =
+    verb === 'add' ? writePivot(ctx.doc, requestDocument(ctx.doc, schema).body, 'add') : undefined
+  const polymorphic = isPolymorphic(relation)
+  const target = polymorphic ? relation.types.join(' or ') : relation.types[0]
+  const direction = verb === 'add' ? 'add to' : 'remove from'
+  const stored = pivot === undefined ? '' : ' with the values to store on its membership'
+  const shape = polymorphic
+    ? `The resources to ${direction} the ${name} relationship, each as its type (${target}) and id${stored}.`
+    : pivot === undefined
+      ? `The \`${target}\` resources to ${direction} the ${name} relationship, as their ids.`
+      : `The \`${target}\` resources to ${direction} the ${name} relationship, each as its id${stored}.`
+  const upserts =
+    pivot === undefined ? '' : ' A member already in the relationship has those values updated.'
+  const properties: Record<string, JsonSchema> = {}
+  const required: string[] = []
+  if (ctx.descriptor[type]?.singleton !== true) {
+    properties['id'] = idSchema(`The id of the \`${type}\` resource whose ${name} to ${direction}.`)
+    required.push('id')
+  }
+  properties['members'] = {
+    type: 'array',
+    items: memberSchema(relation, pivot?.schema),
+    description: `${shape}${upserts}`,
+  }
+  required.push('members')
+  const label = `The ${verb} on the ${name} relationship of "${type}"`
+  const meta = withRequestMeta(ctx.doc, schema, properties, required, label)
+  return {
+    schema: root(properties, required),
+    relationship: memberPlan(relation, pivot?.decoder),
     ...(meta === undefined ? {} : { meta }),
   }
 }
