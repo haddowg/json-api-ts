@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.36.0...json-api-client-v1.37.0) (2026-12-20)
+
+
+### Features
+
+* **client:** show a relation's write description in write inputs ([5e9eec2](https://github.com/haddowg/json-api-ts/commit/5e9eec266ef30e9ebd79b61a5294e36b3e11ef29))
+
 ## [1.36.0](https://github.com/haddowg/json-api-ts/compare/json-api-client-v1.35.0...json-api-client-v1.36.0) (2026-12-16)
 
 

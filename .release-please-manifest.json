@@ -1,7 +1,7 @@
 {
-  "packages/angular": "1.5.7",
-  "packages/client": "1.36.0",
-  "packages/codegen": "2.34.0",
-  "packages/mcp": "1.38.0",
-  "packages/query": "2.3.0"
+  "packages/angular": "1.5.8",
+  "packages/client": "1.37.0",
+  "packages/codegen": "2.35.0",
+  "packages/mcp": "1.39.0",
+  "packages/query": "2.3.1"
 }

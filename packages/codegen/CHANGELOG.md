@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.34.0...json-api-codegen-v2.35.0) (2026-12-20)
+
+
+### Features
+
+* **codegen:** emit a write description for each relation ([e6b0a94](https://github.com/haddowg/json-api-ts/commit/e6b0a94ffa328b7742dead5d458125532fa92cf7))
+* **codegen:** read generator contract 55 ([e188a2c](https://github.com/haddowg/json-api-ts/commit/e188a2c52ec2d234e828f1458c3c841f3646ad57))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @haddowg/json-api-client bumped to 1.37.0
+
 ## [2.34.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.33.0...json-api-codegen-v2.34.0) (2026-12-16)
 
 
