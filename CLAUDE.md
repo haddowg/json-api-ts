@@ -30,6 +30,14 @@ the codegen, not a changelog: describe what the codegen reads and the client doe
 write which contract introduced it ("from generator contract 17…") in `docs/`, `CONTEXT.md`, this
 file or a code comment. The server's changelog records when it arrived.
 
+## Names in docs, tests and fixtures
+
+These packages are public. Write new docs, tests and fixtures in the music catalog's domain or
+another neutral one. Never copy names or shapes from a real application you have seen in a bug
+report or in its code: its entities, types, fields or routes. Some older docs and tests use an
+advertising vocabulary (agencies, advertisers, publishers, user companies). Leave those as they
+are, but don't add to them.
+
 ## Release passes
 
 A release ships only when its work is complete across every repo it touches: core
