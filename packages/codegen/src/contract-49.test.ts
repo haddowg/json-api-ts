@@ -464,7 +464,7 @@ describe('generator contract 49 in the pinned witness', () => {
   const witnessSource = emit(witness, buildDescriptor(witness))
 
   it('reads the witness without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 56 })
     expect(checkContract(witness)).toBeUndefined()
   })
 

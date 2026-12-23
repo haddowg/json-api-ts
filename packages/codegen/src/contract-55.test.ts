@@ -67,7 +67,7 @@ const body = (module: string): string => module.replace(/Spec hash: .*/, '')
  */
 describe('a type with paths and no self link (generator contract 55)', () => {
   it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 56 })
     // No type of the baseline witness opts out of its self link, so it keeps the baseline stamp.
     expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
     expect(checkContract(witness)).toBeUndefined()

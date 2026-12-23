@@ -19,7 +19,7 @@ const argument = (name: string, property: string): JsonSchema | undefined =>
  */
 describe('to-ones an update may only clear (generator contract 54)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(56)
     // A document with no type that leaves out its self link stays on 54, clear-only to-one or not.
     expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
       54,

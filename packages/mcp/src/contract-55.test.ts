@@ -17,7 +17,7 @@ const tool = (name: string) => model.tools.find((entry) => entry.tool.name === n
  */
 describe('a type with paths and no self link (generator contract 55)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(56)
     // No type of the baseline witness opts out of its self link, so it keeps the baseline stamp.
     expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
       54,

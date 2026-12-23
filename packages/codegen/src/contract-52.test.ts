@@ -55,7 +55,7 @@ function typecheck(code: string): string[] {
  */
 describe('types left out of atomic batches (generator contract 52)', () => {
   it('reads core’s document without a warning, its stamp the baseline above this tier', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 56 })
     expect(checkContract(witness)).toBeUndefined()
     expect(warned).toEqual([])
   })
