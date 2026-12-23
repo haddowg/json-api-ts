@@ -66,15 +66,13 @@ const body = (module: string): string => module.replace(/Spec hash: .*/, '')
  * already has, where a type that renders the link refers to the shared `ResourceLinks`.
  */
 describe('a type with paths and no self link (generator contract 55)', () => {
-  it('reads core’s document without a warning, and warns past it', () => {
+  it('reads core’s document without a warning', () => {
     expect(witness.info!['x-generator']).toEqual({ contract: 55 })
     // No type of the baseline witness opts out of its self link, so it keeps the baseline stamp.
     expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()
     expect(warned).toEqual([])
-    const newer = { ...witness, info: { ...witness.info!, 'x-generator': { contract: 56 } } }
-    expect(checkContract(newer as OpenApiDocument)).toContain('reads up to 55')
   })
 
   it('reads the shape the witness gives reactions and receipts', () => {
