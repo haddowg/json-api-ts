@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.36.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.35.0...json-api-codegen-v2.36.0) (2026-12-23)
+
+
+### Features
+
+* **codegen:** read generator contract 56 ([17cac50](https://github.com/haddowg/json-api-ts/commit/17cac508985faa5d44ac8a01cbabc4be93851038))
+
 ## [2.35.0](https://github.com/haddowg/json-api-ts/compare/json-api-codegen-v2.34.0...json-api-codegen-v2.35.0) (2026-12-20)
 
 
