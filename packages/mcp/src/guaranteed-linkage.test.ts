@@ -39,7 +39,7 @@ const admitsNull = (schema: JsonSchema): boolean => JSON.stringify(schema).inclu
  */
 describe('a guaranteed to-one (generator contract 51)', () => {
   it('reads core’s document', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(56)
   })
 
   it('keeps the relation, marked guaranteed', () => {

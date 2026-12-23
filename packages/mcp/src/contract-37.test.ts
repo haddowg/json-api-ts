@@ -9,8 +9,8 @@ import { fixture, source } from './test-fixtures'
  */
 describe('generator contract 37 (relatedQuery wherever resources of one type answer)', () => {
   it.each([
-    ['contract-witness', 55],
-    ['music-catalog', 55],
+    ['contract-witness', 56],
+    ['music-catalog', 56],
   ] as const)('reads the %s document', (name, contract) => {
     const { document } = source(name)
     expect(document.info?.['x-generator']?.contract).toBe(contract)

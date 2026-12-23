@@ -65,7 +65,7 @@ const requestRelationships = (request: string): Record<string, SchemaObject> =>
  */
 describe('to-ones an update may only clear (generator contract 54)', () => {
   it('reads core’s document without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 56 })
     // A document with no type that leaves out its self link stays on 54, clear-only to-one or not.
     expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
     expect(buildDescriptor(baseline)['people']!.relations).not.toHaveProperty('mentor')

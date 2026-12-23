@@ -12,7 +12,7 @@ const doc = source('contract-witness').document
  */
 describe('reads no write narrows (generator contract 53)', () => {
   it('reads both of core’s documents', () => {
-    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
+    expect(createJsonApiMcp(modelOf(doc)).contract).toBe(56)
     expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
       54,
     )

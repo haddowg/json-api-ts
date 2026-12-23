@@ -4,18 +4,19 @@ import { buildDescriptor } from './build-descriptor'
 import { checkContract } from './contract'
 import { emit } from './emit'
 import { emitZod } from './emit-zod'
-import type { OpenApiDocument } from './openapi'
+import type { OpenApiDocument, SchemaObject } from './openapi'
 import { documentPath } from '../test/documents'
 
-const plain = JSON.parse(
+/** Core's witness gives `featured` a default, which only its create schema carries. */
+const doc = JSON.parse(
   readFileSync(documentPath('contract-witness.json'), 'utf8'),
 ) as OpenApiDocument
 
-/** The witness with `featured` declaring a default, which only its create schema carries. */
-const doc = structuredClone(plain)
-doc.info!['x-generator'] = { contract: 56 }
-const create = doc.components!.schemas!['ArticlesCreateAttributes']!
-Object.assign(create.properties!['featured'] as object, { default: false })
+/** The witness without it. */
+const plain = structuredClone(doc)
+delete (
+  plain.components!.schemas!['ArticlesCreateAttributes']!.properties!['featured'] as SchemaObject
+)['default']
 
 /** A generated module without the document hash its header names. */
 const body = (module: string): string => module.replace(/Spec hash: .*/, '')
@@ -30,6 +31,7 @@ describe('an attribute with a default on create (generator contract 56)', () => 
   warn.mockRestore()
 
   it('reads the document without a warning, and warns past it', () => {
+    expect(doc.info!['x-generator']).toEqual({ contract: 56 })
     expect(checkContract(doc)).toBeUndefined()
     expect(warned.filter((message) => message.includes('contract'))).toEqual([])
     const newer = { ...doc, info: { ...doc.info!, 'x-generator': { contract: 57 } } }

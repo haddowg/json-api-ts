@@ -77,7 +77,7 @@ const { descriptor, source, warned } = generate(witness)
  */
 describe('reads no write narrows (generator contract 53)', () => {
   it('reads both of core’s documents without a warning', () => {
-    expect(witness.info!['x-generator']).toEqual({ contract: 55 })
+    expect(witness.info!['x-generator']).toEqual({ contract: 56 })
     expect(baseline.info!['x-generator']).toEqual({ contract: 54 })
     expect(checkContract(witness)).toBeUndefined()
     expect(checkContract(baseline)).toBeUndefined()

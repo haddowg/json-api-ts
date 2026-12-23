@@ -3,14 +3,8 @@ import { createJsonApiMcp } from './mcp'
 import type { JsonSchema, OpenApiDocument } from './openapi'
 import { fakeTransport, modelOf, source } from './test-fixtures'
 
-/** The witness with `featured` declaring a default, which only its create schema carries. */
-const doc = structuredClone(source('contract-witness').document) as OpenApiDocument & {
-  components: { schemas: Record<string, { properties: Record<string, object> }> }
-}
-doc.info!['x-generator']!.contract = 56
-Object.assign(doc.components.schemas['ArticlesCreateAttributes']!.properties['featured']!, {
-  default: false,
-})
+/** Core's witness gives `featured` a default, which only its create schema carries. */
+const doc = source('contract-witness').document
 const { model } = modelOf(doc)
 
 const input = (name: string): JsonSchema =>
