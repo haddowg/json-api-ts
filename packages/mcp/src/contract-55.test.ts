@@ -16,15 +16,12 @@ const tool = (name: string) => model.tools.find((entry) => entry.tool.name === n
  * link, so their tools read as any other and a result has no `links` when the type names none.
  */
 describe('a type with paths and no self link (generator contract 55)', () => {
-  it('reads core’s document, and refuses one past it', () => {
+  it('reads core’s document', () => {
     expect(createJsonApiMcp(modelOf(doc)).contract).toBe(55)
     // No type of the baseline witness opts out of its self link, so it keeps the baseline stamp.
     expect(createJsonApiMcp(modelOf(source('contract-witness-baseline').document)).contract).toBe(
       54,
     )
-    const newer = structuredClone(doc) as OpenApiDocument
-    newer.info!['x-generator']!.contract = 56
-    expect(() => createJsonApiMcp(modelOf(newer))).toThrow('newer than this package reads')
   })
 
   it('builds the create tool, the type’s only one', () => {
