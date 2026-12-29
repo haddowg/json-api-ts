@@ -241,7 +241,15 @@ writes.albums.id('1').update({
 })
 ```
 
-`jsonApiMutationOptions` brings the same lifecycle to any write, such as a custom action or `client.atomic(...)`:
+An [action factory](tanstack-query.md#custom-actions) takes the same function, though it has no built-in change:
+
+```ts
+writes.albums.id('1').actions.reissue({
+  optimistic: (draft) => draft.patch('albums', '1', { status: 'released' }),
+})
+```
+
+`jsonApiMutationOptions` brings the lifecycle to any other write, such as `client.atomic(...)`:
 
 ```ts
 const reissue = useMutation(
@@ -250,12 +258,12 @@ const reissue = useMutation(
     mutationFn: (albumId: string) =>
       client.albums.id(albumId).actions.reissue({ releasedAt: '2001-10-01T00:00:00+00:00' }),
     optimistic: (draft, albumId) => draft.patch('albums', albumId, { status: 'released' }),
-    invalidates: (albumId) => [resourceKey('albums', albumId)],
+    invalidates: (albumId) => ['albums', resourceKey('albums', albumId)],
   }),
 )
 ```
 
-Its result is normalised when it succeeds, and the keys `invalidates` returns are refetched when it settles.
+Its result is normalised when it succeeds, and what `invalidates` names is refetched when it settles: a type's lists by its name, or the reads under a key.
 
 ??? note "The draft"
     | Method                                       | What it does                                                                                      |

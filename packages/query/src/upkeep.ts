@@ -21,6 +21,8 @@
 import { type ApiDescriptor, isAccepted } from '@haddowg/json-api-client'
 import type { Query, QueryClient } from '@tanstack/query-core'
 import {
+  composedTypes,
+  isScopeSegment,
   keyHasPrefix,
   operationKey,
   parentRelationReadKeys,
@@ -28,6 +30,7 @@ import {
   resourceKey,
   scopedKey,
   type ScopeSegment,
+  typeKey,
 } from './keys'
 import { type DraftHandle, type DraftRef, type Into, type OptimisticDraft } from './draft'
 import { cacheView, describeCached } from './cache-index'
@@ -75,7 +78,10 @@ export type JsonApiResourcePlan = {
   readonly scope?: string
 }
 
-/** An atomic batch: its results are normalized, and nothing is invalidated. */
+/**
+ * An atomic batch: its results are normalized, and each operation it recorded invalidates what the
+ * write of its own would.
+ */
 export type JsonApiAtomicPlan = {
   readonly verb: 'atomic'
   readonly scope?: string
@@ -221,7 +227,12 @@ export interface JsonApiMutationHooks {
   readonly into?: Into | undefined
   /** A create's placement of the views of the relation it attaches to. */
   readonly attachInto?: Into | undefined
-  readonly invalidates?: ((variables: never) => readonly QueryKey[]) | undefined
+  readonly invalidates?:
+    | readonly (string | QueryKey)[]
+    | ((variables: never) => readonly (string | QueryKey)[])
+    | undefined
+  /** The resource an action acts on, whose reads are invalidated unless its answer is that one. */
+  readonly changes?: { readonly type: string; readonly id: string | undefined } | undefined
   readonly clientId?: (() => string) | undefined
   /** A create's completion of the attributes only the server sets, from its input. */
   readonly complete?: ((input: never) => unknown) | undefined
@@ -354,7 +365,7 @@ export function applyOptimistic(
   createdId: string | undefined,
 ): boolean {
   const builtIn = () => applyPolicy(plan, variables, draft, hooks, createdId)
-  const custom = hooks.optimistic as OptimisticFn | undefined
+  const custom = hooks.optimistic as unknown as OptimisticFn | undefined
   if (custom === undefined) {
     builtIn()
     return true
@@ -555,7 +566,9 @@ const holding = (
  * - `delete`: the type's lists, and every other query holding the resource (its own reads are
  *   removed when the delete succeeds);
  * - a relationship verb: the relation's reads and the parent's;
- * - a custom write: what its `invalidates` returns; an atomic batch: nothing.
+ * - a custom write: what its `invalidates` names, a type standing for its lists;
+ * - an atomic batch: nothing before it runs, and what its recorded operations name once it has
+ *   ({@link atomicKeys}).
  */
 export function planKeys(
   plan: JsonApiMutationPlan,
@@ -569,10 +582,16 @@ export function planKeys(
     case 'atomic':
       return []
     case 'custom': {
-      const invalidates = hooks.invalidates as
-        | ((variables: unknown) => readonly QueryKey[])
-        | undefined
-      return (invalidates?.(variables) ?? []).map((key) => scopedKey(key, scope))
+      const { invalidates } = hooks
+      const targets =
+        typeof invalidates === 'function'
+          ? (invalidates as (variables: unknown) => readonly (string | QueryKey)[])(variables)
+          : invalidates
+      return (targets ?? []).map((target) =>
+        typeof target === 'string'
+          ? operationKey(target, 'fetchMany', scope)
+          : scopedKey(target, scope),
+      )
     }
     case 'create': {
       const lists: QueryKey[] = [operationKey(plan.type, 'fetchMany', scope)]
@@ -613,6 +632,160 @@ export function planKeys(
     default:
       return plan.rel === undefined ? [] : relationKeys(plan.type, plan.id, plan.rel, scope)
   }
+}
+
+/** The reads of the resource an action acts on, when what it answered with isn't that resource. @internal */
+export function changedKeys(
+  { changes }: JsonApiMutationHooks,
+  answer: unknown,
+  scope: string | undefined,
+): QueryKey[] {
+  if (changes === undefined) {
+    return []
+  }
+  const { type, id } = changes
+  if (isRecord(answer) && answer['type'] === type && (id === undefined || answer['id'] === id)) {
+    return []
+  }
+  return id === undefined ? [typeKey(type, scope)] : ownReadKeys(type, id, scope)
+}
+
+/** One operation an atomic batch recorded, as the write of its own it stands for. @internal */
+export interface RecordedWrite {
+  readonly plan: JsonApiResourcePlan
+  readonly variables: unknown
+}
+
+/**
+ * What each running atomic batch recorded, by the context TanStack hands both its `mutationFn` and
+ * the mutation cache's hooks, so two runs of one mutation keep apart.
+ */
+const recorded = new WeakMap<object, readonly RecordedWrite[]>()
+
+/** The operations the batch run with `context` recorded. @internal */
+export function recordedWrites(context: unknown): readonly RecordedWrite[] {
+  return (typeof context === 'object' && context !== null && recorded.get(context)) || []
+}
+
+type LooseRecorder = Record<string, (...args: unknown[]) => unknown>
+
+/**
+ * `tx`, noting each operation it records against the batch's `context`. An operation on a resource
+ * the batch itself creates (named by its `lid`) is left out: nothing cached holds it yet.
+ *
+ * @internal
+ */
+export function recordWrites<R extends object>(tx: R, context: unknown): R {
+  if (typeof context !== 'object' || context === null) {
+    return tx
+  }
+  const writes: RecordedWrite[] = []
+  recorded.set(context, writes)
+  const loose = tx as unknown as LooseRecorder
+  const note = (verb: JsonApiResourceVerb, target: unknown, variables: unknown, rel?: string) => {
+    if (!isRecord(target) || typeof target['type'] !== 'string') {
+      return
+    }
+    const id = typeof target['id'] === 'string' ? target['id'] : undefined
+    if (verb !== 'create' && id === undefined && target['lid'] !== undefined) {
+      return
+    }
+    const plan = {
+      verb,
+      type: target['type'],
+      ...(verb === 'create' || id === undefined ? {} : { id }),
+      ...(rel === undefined ? {} : { rel }),
+    }
+    writes.push({ plan, variables })
+  }
+  const wrapped: LooseRecorder = {
+    create: (input, ...rest) => {
+      const handle = loose['create']!(input, ...rest)
+      note('create', input, input)
+      return handle
+    },
+    update: (input, ...rest) => {
+      const handle = loose['update']!(input, ...rest)
+      note('update', input, input)
+      return handle
+    },
+    delete: (ref, ...rest) => {
+      const handle = loose['delete']!(ref, ...rest)
+      note('delete', ref, undefined)
+      return handle
+    },
+    rel: (ref, name) => {
+      const verbs = loose['rel']!(ref, name) as LooseRecorder
+      const verb =
+        (v: 'add' | 'remove' | 'replace' | 'set') =>
+        (members: unknown, ...rest: unknown[]) => {
+          const handle = verbs[v]!(members, ...rest)
+          note(v, ref, members, name as string)
+          return handle
+        }
+      return {
+        add: verb('add'),
+        remove: verb('remove'),
+        replace: verb('replace'),
+        set: verb('set'),
+      }
+    },
+  }
+  return wrapped as unknown as R
+}
+
+/** The keys a batch's recorded operations invalidate, each as a write of its own would. @internal */
+export function atomicKeys(
+  writes: readonly RecordedWrite[],
+  scope: string | undefined,
+  queryClient: QueryClient,
+  descriptor: ApiDescriptor,
+): QueryKey[] {
+  return writes.flatMap(({ plan, variables }) =>
+    planKeys(
+      scope === undefined ? plan : { ...plan, scope },
+      variables,
+      queryClient,
+      descriptor,
+      {},
+    ),
+  )
+}
+
+/**
+ * The cached composed reads ({@link composedKey}) drawing on a type a write touched. Their data is
+ * whatever the app mapped it to, which no patch reaches, so every write to a type reads them again.
+ *
+ * @internal
+ */
+export function composedKeys(
+  plan: JsonApiMutationPlan,
+  writes: readonly RecordedWrite[],
+  keys: Iterable<QueryKey>,
+  queryClient: QueryClient,
+): QueryKey[] {
+  const types = new Set<string>()
+  if (plan.verb === 'atomic') {
+    for (const write of writes) {
+      types.add(write.plan.type)
+    }
+  } else if (plan.verb === 'custom') {
+    // The types its `invalidates` named.
+    for (const key of keys) {
+      const type = key[isScopeSegment(key[0]) ? 1 : 0]
+      if (typeof type === 'string') {
+        types.add(type)
+      }
+    }
+  } else {
+    types.add(plan.type)
+    if (plan.attachTo !== undefined) {
+      types.add(plan.attachTo.type)
+    }
+  }
+  return queriesIn(queryClient, plan.scope)
+    .map((query) => query.queryKey as QueryKey)
+    .filter((key) => composedTypes(key).some((type) => types.has(type)))
 }
 
 /**

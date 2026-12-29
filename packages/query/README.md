@@ -212,8 +212,8 @@ The variables a mutation takes mirror the client: `create()` takes the flat crea
 
 The standalone factories are `createMutationOptions`, `updateMutationOptions`,
 `deleteMutationOptions`, `addRelationshipMutationOptions`, `removeRelationshipMutationOptions`,
-`replaceRelationshipMutationOptions`, `setRelationshipMutationOptions`, and a thin
-`atomicMutationOptions` passthrough.
+`replaceRelationshipMutationOptions`, `setRelationshipMutationOptions`, and
+`atomicMutationOptions`.
 
 ### Worked example (query-core directly)
 
@@ -227,16 +227,19 @@ await queryClient.fetchQuery(listOpts)
 await queryClient.fetchQuery(getOpts)
 
 const updateOpts = writes.albums.id('1').update()
-await queryClient
-  .getMutationCache()
-  .build(queryClient, updateOpts as never)
-  .execute({ title: 'Fresh title' })
+await runMutation(queryClient, updateOpts, { title: 'Fresh title' }) // useMutation, outside a component
 
 // Both the cached list AND the cached get now reflect the fresh title — patched by `type:id`,
 // not refetched.
 queryClient.getQueryData(listOpts.queryKey)
 queryClient.getQueryData(getOpts.queryKey)
 ```
+
+## Testing
+
+`createJsonApiTesting(resourceMap, fake)` from `@haddowg/json-api-query/testing` returns a query cache
+of its own over a fake client, with every write's cache upkeep running. See the
+[testing guide](https://haddowg.github.io/json-api-ts/testing/).
 
 ## License
 

@@ -8,12 +8,21 @@
  * awaits before the mutation's own callbacks, carry the plan out.
  */
 import { type ApiDescriptor, isAccepted } from '@haddowg/json-api-client'
-import { hashKey, type Mutation, MutationCache, type QueryClient } from '@tanstack/query-core'
+import {
+  hashKey,
+  type Mutation,
+  MutationCache,
+  type Query,
+  type QueryClient,
+} from '@tanstack/query-core'
 import { installedDescriptor } from './install'
 import { type DraftHandle, openDraftHandle } from './draft'
 import { keyHasPrefix, type QueryKey } from './keys'
 import {
   applyOptimistic,
+  atomicKeys,
+  changedKeys,
+  composedKeys,
   fetchingTargets,
   hooksOf,
   JSON_API_PLAN,
@@ -23,6 +32,7 @@ import {
   planKeys,
   planOf,
   prepareCreateId,
+  recordedWrites,
   swapTempId,
   targetIdOf,
   tempIdOf,
@@ -188,10 +198,25 @@ export class JsonApiMutationCache extends MutationCache {
         }
         return
       }
+      const reached = (query: Query) =>
+        all.some((key) => keyHasPrefix(query.queryKey as QueryKey, key))
+      // TanStack starts a refetch over one in flight only for a query that has data. A first read
+      // still on its way may have left before the write, so it is stopped for the invalidation to
+      // start anew; `silent` has whoever awaits it follow the new one.
+      for (const query of queryClient.getQueryCache().findAll({ predicate: reached })) {
+        const { data, fetchStatus } = query.state
+        if (
+          data === undefined &&
+          fetchStatus !== 'idle' &&
+          query.isActive() &&
+          !query.isStatic() &&
+          !query.isDisabled()
+        ) {
+          void query.cancel({ silent: true })
+        }
+      }
       // One pass, so a query several keys reach is invalidated (and refetched) once.
-      await queryClient.invalidateQueries({
-        predicate: (query) => all.some((key) => keyHasPrefix(query.queryKey as QueryKey, key)),
-      })
+      await queryClient.invalidateQueries({ predicate: reached })
     }
 
     super({
@@ -289,11 +314,17 @@ export class JsonApiMutationCache extends MutationCache {
               }
             }
             normalizeResult(plan, data, queryClient, descriptor, wins)
-            if (plan.verb === 'delete') {
-              const id = targetIdOf(plan, variables)
+            const deleted =
+              plan.verb === 'atomic'
+                ? recordedWrites(context).map((write) => write.plan)
+                : plan.verb === 'delete'
+                  ? [plan]
+                  : []
+            for (const removed of deleted) {
+              const id = removed.verb === 'delete' ? targetIdOf(removed, variables) : undefined
               if (id !== undefined) {
                 // Its own reads would refetch into a 404.
-                for (const queryKey of ownReadKeys(plan.type, id, plan.scope)) {
+                for (const queryKey of ownReadKeys(removed.type, id, plan.scope)) {
                   queryClient.removeQueries({ queryKey })
                 }
               }
@@ -305,7 +336,20 @@ export class JsonApiMutationCache extends MutationCache {
       onSettled: async (data, error, variables, onMutateResult, mutation, context) => {
         const entry = pending.get(mutation)
         pending.delete(mutation)
-        if (entry !== undefined) {
+        const plan = planOfMutation(mutation)
+        if (entry !== undefined && plan !== undefined) {
+          const queryClient = context.client
+          const writes = recordedWrites(context)
+          const descriptor = descriptorOf(queryClient, plan)
+          for (const key of atomicKeys(writes, plan.scope, queryClient, descriptor)) {
+            add(entry.keys, key)
+          }
+          for (const key of changedKeys(hooksOf(mutation.options), data, plan.scope)) {
+            add(entry.keys, key)
+          }
+          for (const key of composedKeys(plan, writes, [...entry.keys.values()], queryClient)) {
+            add(entry.keys, key)
+          }
           try {
             await reconcile(context.client, entry)
           } finally {

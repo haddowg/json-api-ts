@@ -18,6 +18,9 @@ const alias = {
   '@haddowg/json-api-codegen': fileURLToPath(
     new URL('./packages/codegen/src/index.ts', import.meta.url),
   ),
+  '@haddowg/json-api-query/testing': fileURLToPath(
+    new URL('./packages/query/src/testing/index.ts', import.meta.url),
+  ),
   '@haddowg/json-api-query': fileURLToPath(
     new URL('./packages/query/src/index.ts', import.meta.url),
   ),

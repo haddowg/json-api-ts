@@ -151,6 +151,10 @@ The server points at `/atomic:operations/{n}/data/attributes/title`; the client 
 !!! warning "Errors are per operation, not per handle"
     `opIndex` is the operation's position in the recorded batch — the order you *called* the recorder — which is independent of the order you *returned* handles for the result tuple. See [errors.md](errors.md) for the full error model, the status matchers, and `byPath()` grouping.
 
+## In TanStack Query
+
+`writes.atomic(build)` runs a batch as a mutation and keeps the cache up to date. See [atomic batches](tanstack-query.md#atomic-batches).
+
 ## See it in the example app
 
 - [example.test.ts](../packages/example/src/example.test.ts) — the tested `atomic operations` block: the artist + album batch with a cross-op `lid` reference, typed positionally.

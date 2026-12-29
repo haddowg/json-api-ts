@@ -131,6 +131,49 @@ export function keyFor(target: KeyTarget, params?: unknown): QueryKey {
  */
 export const INFINITE_SEGMENT = '$infinite'
 
+/**
+ * The segment the key of a read of every page ends with, after its params: `[type, 'fetchMany',
+ * <params>?, '$all']`. As {@link INFINITE_SEGMENT} does, it keeps the read apart from the plain one
+ * while leaving every prefix of the plain read's key a prefix of its own.
+ */
+export const ALL_SEGMENT = '$all'
+
+/** {@link keyFor}'s key with {@link ALL_SEGMENT} appended: the key of a read of every page. */
+export function allKeyFor(target: KeyTarget, params?: unknown): QueryKey {
+  return [...keyFor(target, params), ALL_SEGMENT]
+}
+
+/** The segment a composed read's key begins with. `$` can't begin a type name. */
+export const COMPOSED_SEGMENT = '$composed'
+
+/**
+ * The key of a composed read: `['$composed', { types }, name, <params>?]`, led by a `{ $scope }`
+ * segment in a scope. The types it draws on ride the key so a write to one of them finds it.
+ */
+export function composedKey(
+  types: readonly string[],
+  name: string,
+  params?: unknown,
+  scope?: string,
+): QueryKey {
+  // oxlint-disable-next-line no-array-sort
+  const key: QueryKeyPart[] = [COMPOSED_SEGMENT, { types: [...new Set(types)].sort() }, name]
+  if (params !== undefined) {
+    // Wrapped, so a bare string or list is a segment too.
+    key.push({ params: normalizeParams(params) })
+  }
+  return scopedKey(key, scope)
+}
+
+/** The types a composed read's key names; none for any other key. @internal */
+export function composedTypes(key: readonly unknown[]): readonly string[] {
+  const at = isScopeSegment(key[0]) ? 1 : 0
+  const named = key[at + 1]
+  return key[at] === COMPOSED_SEGMENT && typeof named === 'object' && named !== null
+    ? ((named as { types?: readonly string[] }).types ?? [])
+    : []
+}
+
 /** {@link keyFor}'s key with {@link INFINITE_SEGMENT} appended: an infinite read's key. */
 export function infiniteKeyFor(target: KeyTarget, params?: unknown): QueryKey {
   return [...keyFor(target, params), INFINITE_SEGMENT]

@@ -224,6 +224,11 @@ What a write does to the TanStack cache: the optimistic change and its rollback,
 success, invalidation on settle. `JsonApiMutationCache` runs it from a mutation plan.
 _Avoid_: side effects, lifecycle callbacks
 
+**Composed read**:
+A cached read that is no single client read: several requests put together, or one mapped to a shape
+of the app's own. It names the types it is drawn from, and any write to one of them reads it again.
+_Avoid_: custom query, derived query
+
 ### Angular bindings
 
 **Registered client**:

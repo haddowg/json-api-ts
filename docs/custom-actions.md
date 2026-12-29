@@ -295,6 +295,10 @@ await client.articles.actions.import(
 
 Required fields follow the schema's `required`, and the rest are optional. A `format: binary` field takes a `Blob` or `File`. A `File` keeps its name, and a bare `Blob` is named after its field. Numbers are sent as text and booleans as `true` or `false`. Each item of an array goes out as its own `name[]` entry, the bracketed form PHP servers read as a list, and a `null` or `undefined` field is left out. A schema with `additionalProperties` adds an index signature for the extra fields. A schema with no `properties` keeps the body a plain `FormData`. The same rules apply to an action whose only request body is multipart or URL-encoded. The PHP client takes the same fields as an array and encodes them the same way.
 
+## In TanStack Query
+
+`writes.albums.id('1').actions.reissue()` is an action as a mutation, which patches the cache with its answer and refreshes the lists of its type. See [custom actions](tanstack-query.md#custom-actions).
+
 ## See it in the example app
 
 The tested reference lives in [`example.test.ts`](../packages/example/src/example.test.ts) under `describe('custom actions', …)`: the resource-scoped `reissue` (document in, document out) and the collection-scoped `summary` (no input, meta out) are both real typed calls run under `pnpm test`. Deriving the whole surface from the descriptor is what keeps those calls typed with no per-action generated code; see [concepts](concepts.md).

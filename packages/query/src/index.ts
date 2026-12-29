@@ -75,6 +75,9 @@ export {
 export { installNormalization, jsonApiShouldDehydrateQuery, type Teardown } from './install'
 export { type CachedPlaceholder, withCachedPlaceholder } from './placeholder'
 export {
+  ALL_SEGMENT,
+  allKeyFor,
+  COMPOSED_SEGMENT,
   infiniteKeyFor,
   INFINITE_SEGMENT,
   isScopeSegment,
@@ -101,7 +104,12 @@ export {
   typeKey,
 } from './keys'
 export {
+  type ActionMutationApi,
+  type ActionMutations,
+  type ActionUpkeepOpts,
   addRelationshipMutationOptions,
+  type AtomicMutationApi,
+  type AtomicMutationResult,
   atomicMutationOptions,
   createMutationApi,
   createMutationOptions,
@@ -115,6 +123,8 @@ export {
   type DeleteMutationOpts,
   type HandleMutationApi,
   jsonApiMutationOptions,
+  type Invalidates,
+  type InvalidationTarget,
   type JsonApiMutationConfig,
   type MutationApi,
   type MutationError,
@@ -125,6 +135,7 @@ export {
   type RelationMutationApi,
   type RelationshipMutationOpts,
   removeRelationshipMutationOptions,
+  runMutation,
   type ServerOnly,
   replaceRelationshipMutationOptions,
   setRelationshipMutationOptions,
@@ -134,6 +145,7 @@ export {
   type UpdateMutationOpts,
   type UpdateByIdVariables,
   type UpdateVariables,
+  type VariablesArg,
   type WriteMutationOpts,
 } from './mutate'
 export {
@@ -145,6 +157,12 @@ export { type ScopeOption, withScope } from './scope'
 export { type PendingCreateOf, type PendingList, type PendingPages, withPending } from './pending'
 export { normalize } from './normalize'
 export {
+  type AllListQueryApi,
+  type AllPagesOptions,
+  type ComposeApi,
+  type ComposeConfig,
+  type ComposeContext,
+  type ComposeParams,
   createQueryApi,
   type FetchOneResult,
   getQueryOptions,

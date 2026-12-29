@@ -96,6 +96,8 @@ useQuery({
 })
 ```
 
+Better, use [`reads.compose`](#combining-or-reshaping-reads), which sets it for you and is read again when a write changes what it drew on.
+
 Every read factory also passes TanStack's abort `signal` to the read. When a query's key changes, or its last observer goes away while a request is in flight, TanStack cancels the query and the request is aborted on the wire, so a search box leaves one request running rather than one per keystroke. The example above does the same with `{ signal }`. See [cancelling a read](reads.md#cancelling-a-read).
 
 ### Typed cache reads
@@ -259,6 +261,51 @@ await qc
 expect(qc.getQueryData(options.queryKey)?.pages[1]![0]!.title).toBe('Kid A Mnesia')
 ```
 
+## Reading every page
+
+`reads.<type>.all(query)` walks a paginated collection to its last page and resolves to one plain array, for the options of a dropdown or a tree:
+
+```ts
+const artists = useQuery(reads.artists.all({ sort: 'name', fields: { artists: ['name'] } }))
+artists.data?.map((artist) => artist.name) // every artist
+```
+
+It takes `list`'s query, and `reads.<type>.relatedAll(id, rel, query)` does the same for a to-many relation. Both exist only where there are pages to walk.
+
+- **Page size.** Each request asks for the largest page the server's document allows (the descriptor's `largestPage`), unless your `page` names a size.
+- **A cap.** `all(query, { maxPages: 10 })` fails the read when the collection has more pages, rather than returning a list that looks complete.
+- **Upkeep.** It is kept up to date as a list is: an update patches it in place, and a create or delete of the type walks every page again. That suits hundreds of rows; for thousands, use an [infinite query](#infinite-queries).
+- The array has no `$page` or `$meta`, which describe a single page.
+
+The key is the plain read's with a trailing `'$all'`.
+
+## Combining or reshaping reads
+
+To show one read in another shape, use TanStack's `select`. The cached read stays patched, with no extra request:
+
+```ts
+useQuery({ ...reads.albums.list(), select: (albums) => groupBy(albums, (album) => album.status) })
+```
+
+For a result that takes several requests, or that has to be mapped before it is cached, use `reads.compose`:
+
+```ts
+const plays = useQuery(
+  reads.compose('plays-by-album', {
+    params: { artist: artistId },
+    invalidatedBy: ['tracks', 'albums'],
+    queryFn: async ({ client, params, signal }) =>
+      playsByAlbum(await client.tracks.list({ filter: { artist: params.artist }, signal })),
+  }),
+)
+```
+
+- **`invalidatedBy`** names the types the result is drawn from. A write can't patch a mapped result, so any write to one of those types reads it again, updates included. A custom action, or a write through `jsonApiMutationOptions`, counts as a write to the types its `invalidates` names.
+- **`params`** is what the result depends on. It is part of the key and is handed to `queryFn`: read it from there, so a value can't change the result and be missing from the key. `skipToken` in its place skips the read.
+- **The name, the types and the params are the key**, so two components composing the same read share its result. In development, two different functions under one name and set of types log an error. Two with the same source that close over different values can't be told apart, which is another reason to use `params`.
+
+`compose` on the reads and `atomic` on the writes hide a type of the same name; reach it with the standalone factories.
+
 ## A basic mutation
 
 Mutation factories return a `MutationOptions`: a `mutationKey`, the `mutationFn`, and a `meta` describing the write's cache upkeep. Pass it to `useMutation` (or Angular's `injectMutation`); the variables mirror the client (`create()` takes the flat create input, `update()` the patch, and so on).
@@ -293,6 +340,57 @@ const add = useMutation(writes.bookings.id(id).rel('rooms').add({ meta: (refs) =
 The resource object's `meta` rides the create or update input as `$meta`.
 
 You never write cache upkeep by hand: the binding invalidates and patches for you ([the split](#the-patch-vs-invalidate-split) says what each verb does). See [writes.md](writes.md) for the create/update/delete surface, and [relationship-mutation.md](relationship-mutation.md) for `add`/`remove`/`replace`/`set`.
+
+### Custom actions
+
+`writes.<type>.id(id).actions.<name>(options)` is a [custom action](custom-actions.md) as a mutation, and `writes.<type>.actions.<name>(options)` one of the type's own. It takes the options the client's method does, such as `include`, `filter` or `accept`, and its variables are the action's body:
+
+```ts
+const reissue = useMutation(writes.albums.id(id).actions.reissue({ include: ['tracks'] }))
+reissue.mutate({ releasedAt: '2001-10-01T00:00:00+00:00' })
+```
+
+What it answers with patches every cached copy. The client can't know what else an action changed, so by default it also invalidates the lists of the action's type, and the resource's own reads when the answer isn't that resource. `invalidates` replaces that default:
+
+```ts
+actions.reissue({ invalidates: ['albums', 'tracks'] }) // the lists of these types
+actions.reissue({ invalidates: [resourceKey('labels', labelId)] }) // the reads under a key
+actions.reissue({ invalidates: (input) => ['albums'] }) // from the variables
+actions.reissue({ invalidates: false }) // nothing
+```
+
+An action the server [declares read-only](custom-actions.md#safety) invalidates nothing by default. `jsonApiMutationOptions` takes the same `invalidates`, and has no default, since it can't tell which type it writes.
+
+### Atomic batches
+
+`writes.atomic(build)` is an [atomic batch](atomic-operations.md) as a mutation. `build` records the operations from the mutation's variables, and the handles it returns type the result:
+
+```ts
+const addAlbum = useMutation(
+  writes.atomic((tx, input: { title: string; trackId: string }) => {
+    const album = tx.create({ type: 'albums', title: input.title })
+    tx.rel(album, 'tracks').add([{ type: 'tracks', id: input.trackId }])
+    return [album]
+  }),
+)
+
+const [album] = await addAlbum.mutateAsync({ title, trackId })
+album.data.title
+```
+
+Each operation invalidates what the same write would on its own. A batch has no optimistic change; for one, see [custom actions and atomic batches](optimistic-updates.md#custom-actions-and-atomic-batches).
+
+### Outside a component
+
+`runMutation(queryClient, options, variables)` runs a write from a store, a service or a script, and resolves to its result. It goes through the mutation cache, so the upkeep runs, which calling the client directly would skip:
+
+```ts
+import { runMutation } from '@haddowg/json-api-query'
+
+const album = await runMutation(queryClient, writes.albums.id('1').update(), { title: 'Kid A' })
+```
+
+As with `mutateAsync`, the promise settles once the reads the write invalidated have refetched. Angular has [`injectRunMutation`](angular.md#writes).
 
 ### Your own callbacks
 
@@ -478,9 +576,12 @@ Not every write is a node patch. A write whose response carries a resource or li
 | `delete()` | removes the resource's own reads | invalidates the type's lists and every other query that held it |
 | relationship `set()` / `replace()` | patches the returned linkage | invalidates the parent's reads of the relation, and the parent itself |
 | relationship `add()` / `remove()` | nothing | invalidates the parent's reads of the relation, and the parent itself |
-| `atomic()` | patches every result | nothing |
+| `atomic()` | patches every result, and removes the own reads of each resource it deletes | invalidates what each operation would on its own |
+| `actions.<name>()` | patches what it answers with (not an `Accepted` job) | invalidates its `invalidates`, by default the type's lists, and the resource's own reads when the answer isn't that resource |
 
-A relationship write never invalidates the type's collection lists: it never alters which resources a collection holds. The parent itself is invalidated because a read that `include`s the relation embeds its now-stale members. A deleted resource's own reads are removed rather than refetched into a `404`. While another write touching the same queries is pending, the invalidation waits for the last of them to settle (see [Optimistic updates](optimistic-updates.md#reconciliation)); an optimistic write also invalidates every query whose members or relations its change touched.
+A relationship write never invalidates the type's collection lists: it never alters which resources a collection holds. The parent itself is invalidated because a read that `include`s the relation embeds its now-stale members. A deleted resource's own reads are removed rather than refetched into a `404`. While another write touching the same queries is pending, the invalidation waits for the last of them to settle (see [Optimistic updates](optimistic-updates.md#reconciliation)); an optimistic write also invalidates every query whose members or relations its change touched. Any write also invalidates the [composed reads](#combining-or-reshaping-reads) drawn from its type.
+
+A read still loading for the first time when a write settles may have left before it, so the read is started again. Whatever awaits it gets the new result.
 
 ### Tested: reads via factories, write-through on update
 

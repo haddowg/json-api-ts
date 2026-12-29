@@ -11,7 +11,7 @@
  */
 import type { ApiDescriptor } from '@haddowg/json-api-client'
 import { defaultShouldDehydrateQuery, type Query, type QueryClient } from '@tanstack/query-core'
-import { READ_OPERATIONS, scopeOf } from './keys'
+import { ALL_SEGMENT, READ_OPERATIONS, scopeOf } from './keys'
 import { isMaterialisedData, normalizeRead, stampHydrated, stampWritten } from './normalize'
 import { jsonApiRetry } from './read'
 import type { ScopeOption } from './scope'
@@ -84,7 +84,9 @@ const isStripped = (query: Query): boolean =>
   isBindingKey(query.queryKey) &&
   query.state.data !== undefined &&
   query.state.data !== null &&
-  !isMaterialisedData(query.state.data)
+  !isMaterialisedData(query.state.data) &&
+  // A read of every page is a plain array, so an empty one carries nothing to have lost.
+  !(query.queryKey.at(-1) === ALL_SEGMENT && (query.state.data as unknown[]).length === 0)
 
 /** Tear down an installed normalization subscription. Idempotent. */
 export type Teardown = () => void

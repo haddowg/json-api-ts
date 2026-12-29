@@ -15,6 +15,16 @@
  * spreads alongside are its own, and never replace the upkeep.
  */
 import {
+  type ActionBody,
+  type ActionDescriptor,
+  type ActionEntries,
+  type ActionOutcome,
+  type ActionParams,
+  type ActionShape,
+  type BinaryResponseType,
+  type PollOptions,
+  type AtomicHandle,
+  type AtomicResults,
   type ApiDescriptor,
   type AtomicRecorder,
   type AtomicResult,
@@ -72,6 +82,7 @@ import {
   type OptimisticFn,
   type OptimisticOption,
   planKey,
+  recordWrites,
   withoutTempId,
 } from './upkeep'
 import { scopedKey } from './keys'
@@ -149,7 +160,7 @@ export interface MutationOptions<TData, TVars, E = MutationError> {
 /** The options of a plan's mutation, its `mutationFn` refusing to run where the upkeep can't. */
 function planned<TData, TVars, E>(
   plan: JsonApiMutationPlan,
-  run: (variables: TVars) => Promise<TData>,
+  run: (variables: TVars, context: MutationFunctionContext) => Promise<TData>,
   hooks: JsonApiMutationHooks = {},
 ): MutationOptions<TData, TVars, E> {
   const options: MutationOptions<TData, TVars, E> = {
@@ -158,7 +169,7 @@ function planned<TData, TVars, E>(
       assertUpkeepRuns(context)
       // The client stamps the write's result with its request's start, so it patches only data
       // older than it; anything else it resolves to is as old as the write's start.
-      return stampedUnlessClient(() => run(variables))
+      return stampedUnlessClient(() => run(variables, context))
     },
     meta: { [JSON_API_PLAN]: plan },
   }
@@ -236,14 +247,15 @@ export type MutationMetaOption<M, V> =
 
 /**
  * The options a client write is called with: the factory's, with its `meta` built for `variables`
- * and the members only the cache reads (`optimistic`, `attachTo`, `clientId`) left out.
+ * and the members only the cache reads (`optimistic`, `attachTo`, `clientId`) left out: as
+ * arguments, none where the factory was given none.
  */
 function callOptions<O extends { meta?: unknown }>(
   opts: O | undefined,
   variables: unknown,
-): O | undefined {
+): [O] | [] {
   if (opts === undefined) {
-    return undefined
+    return []
   }
   const {
     optimistic: _optimistic,
@@ -252,9 +264,9 @@ function callOptions<O extends { meta?: unknown }>(
     ...rest
   } = opts as O & { optimistic?: unknown; attachTo?: unknown; clientId?: unknown }
   if (typeof rest.meta !== 'function') {
-    return rest as O
+    return [rest as O]
   }
-  return { ...rest, meta: (rest.meta as (variables: unknown) => unknown)(variables) } as O
+  return [{ ...rest, meta: (rest.meta as (variables: unknown) => unknown)(variables) } as O]
 }
 
 /** A collection type's write accessor. */
@@ -274,8 +286,8 @@ interface SingletonWrites<D extends ApiDescriptor, A, W, T extends TypeName<D>> 
 }
 
 /** A client narrowed to the per-type write methods the mutation factories drive. */
-type WriteClient<D extends ApiDescriptor, A, W> = {
-  readonly '~types'?: ClientTypes<D, A, W>
+type WriteClient<D extends ApiDescriptor, A, W, Act = unknown> = {
+  readonly '~types'?: ClientTypes<D, A, W, Act>
 }
 
 /** The per-type write accessors of a client, which {@link WriteClient} leaves to its `~types`. */
@@ -292,7 +304,8 @@ type CodedWriteClient<
   W,
   C extends string = string,
   O = unknown,
-> = WriteClient<D, A, W> & ErrorCodeCarrier<C, O>
+  Act = unknown,
+> = WriteClient<D, A, W, Act> & ErrorCodeCarrier<C, O>
 
 /** The accessor of `type`, read as a collection type's or a singleton's. */
 function writesOf<D extends ApiDescriptor, A, W, T extends TypeName<D>>(
@@ -553,7 +566,7 @@ export function createMutationOptions<
       options.attachTo,
     ),
     (input: CreateInput<D, W, T>) =>
-      (accessor.create as LooseWrite)(withoutTempId(input), callOptions(opts, input)) as Promise<
+      (accessor.create as LooseWrite)(withoutTempId(input), ...callOptions(opts, input)) as Promise<
         WaitedWriteResult<D, A, T, 'create', WriteResource<D, A, T, Inc, F, Cnt, 'create'>, Wt>
       >,
     createHooks(options),
@@ -610,7 +623,7 @@ export function updateMutationOptions<
     (patch: UpdateVariables<D, W, T>) =>
       ((resource === undefined ? accessor.update : accessor.id(resource).update) as LooseWrite)(
         patch,
-        callOptions(opts, patch),
+        ...callOptions(opts, patch),
       ) as Promise<
         WaitedWriteResult<D, A, T, 'update', WriteResource<D, A, T, Inc, F, Cnt, 'update'>, Wt>
       >,
@@ -630,7 +643,7 @@ function updateByIdMutationOptions<D extends ApiDescriptor, A, W, T extends Type
     resourcePlan('update', type, undefined, undefined, optimistic),
     (variables: UpdateByIdVariables<D, W, T>) => {
       const { id, ...patch } = variables as { id: string } & Record<string, unknown>
-      return (accessor.id(id).update as LooseWrite)(patch, callOptions(opts, variables))
+      return (accessor.id(id).update as LooseWrite)(patch, ...callOptions(opts, variables))
     },
     optimisticHooks(optimistic),
   )
@@ -697,7 +710,7 @@ export function deleteMutationOptions<
     | undefined
   return planned(
     resourcePlan('delete', type, id, undefined, optimistic),
-    () => remove(callOptions(opts as { meta?: unknown } | undefined, undefined)),
+    () => remove(...callOptions(opts as { meta?: unknown } | undefined, undefined)),
     optimisticHooks(optimistic),
   )
 }
@@ -714,7 +727,7 @@ function deleteByIdMutationOptions<D extends ApiDescriptor, A, W, T extends Type
     resourcePlan('delete', type, undefined, undefined, optimistic),
     (variables: DeleteByIdVariables) =>
       (accessor.id(variables.id).delete as (opts?: unknown) => Promise<DeleteResult<D, T>>)(
-        callOptions(opts, variables),
+        ...callOptions(opts, variables),
       ),
     optimisticHooks(optimistic),
   )
@@ -798,7 +811,10 @@ export function setRelationshipMutationOptions<
     rel,
     opts as never,
     (ref: SetLinkage<D, T, R, LinkageRef<string>>) =>
-      relationWrites(client, type, id, rel).set(ref, callOptions(opts, ref) as LooseMetaOpts),
+      relationWrites(client, type, id, rel).set(
+        ref,
+        ...(callOptions(opts, ref) as [LooseMetaOpts?]),
+      ),
   )
 }
 
@@ -836,7 +852,10 @@ export function replaceRelationshipMutationOptions<
     rel,
     opts as never,
     (refs: readonly LinkageRef<string>[]) =>
-      relationWrites(client, type, id, rel).replace(refs, callOptions(opts, refs) as LooseMetaOpts),
+      relationWrites(client, type, id, rel).replace(
+        refs,
+        ...(callOptions(opts, refs) as [LooseMetaOpts?]),
+      ),
   )
 }
 
@@ -874,7 +893,10 @@ export function addRelationshipMutationOptions<
     rel,
     opts as never,
     (refs: readonly LinkageRef<string>[]) =>
-      relationWrites(client, type, id, rel).add(refs, callOptions(opts, refs) as LooseMetaOpts),
+      relationWrites(client, type, id, rel).add(
+        refs,
+        ...(callOptions(opts, refs) as [LooseMetaOpts?]),
+      ),
   )
 }
 
@@ -911,7 +933,10 @@ export function removeRelationshipMutationOptions<
     rel,
     opts as never,
     (refs: readonly LinkageRef<string>[]) =>
-      relationWrites(client, type, id, rel).remove(refs, callOptions(opts, refs) as LooseMetaOpts),
+      relationWrites(client, type, id, rel).remove(
+        refs,
+        ...(callOptions(opts, refs) as [LooseMetaOpts?]),
+      ),
   )
 }
 
@@ -924,11 +949,10 @@ export function removeRelationshipMutationOptions<
  * Its upkeep runs the materialised results through `normalize` on success so any updated resource
  * patches across the cache.
  *
- * INVALIDATION is the caller's responsibility for atomic: a batch can mix creates/updates/deletes
- * across many types, and the recorded ops aren't enumerable after the build runs, so the binding
- * can't know which list subtrees changed membership. For a batch with an optimistic change or one
- * that should invalidate, use {@link jsonApiMutationOptions} with a `mutationFn` calling
- * `client.atomic(...)`.
+ * When it settles, each operation it recorded invalidates what a write of its own would: a create
+ * its type's lists, a delete those and every query holding the resource, a relationship operation
+ * its relation's reads. A deleted resource's own reads are removed. For a batch with an optimistic
+ * change, use {@link jsonApiMutationOptions} with a `mutationFn` calling `client.atomic(...)`.
  *
  * @param queryClient Deprecated and ignored: the upkeep runs on the QueryClient the mutation runs
  * on. Kept so existing calls compile; it will be removed in a future major.
@@ -949,15 +973,221 @@ export function atomicMutationOptions<
   (tx: AtomicRecorder<D, W>) => unknown,
   OperationError<MutationError<C>, O, 'atomic.operations'>
 > {
-  return planned({ verb: 'atomic' }, (build) =>
-    // The client's `atomic` carries the precise per-op return type; the binding's loose
-    // `AtomicResult[]` result is the common supertype (a caller wanting the positional tuple
-    // calls `client.atomic` directly — the binding's value is the cache normalization).
-    (client as unknown as { atomic: (b: unknown) => Promise<AtomicResult[]> }).atomic(build),
+  return planned({ verb: 'atomic' }, (build, context) =>
+    // The variables are the build itself, whose return type isn't known here, so the result is the
+    // loose `AtomicResult[]`; the bound `writes.atomic(build)` types it by the handles returned.
+    runBatch(client, build as LooseBuild, context),
+  ) as never
+}
+
+type LooseBuild = (tx: object) => unknown
+
+/** Run a batch, noting what it records for the upkeep to invalidate by. */
+function runBatch(
+  client: unknown,
+  build: LooseBuild,
+  context: MutationFunctionContext,
+): Promise<unknown> {
+  return (client as { atomic: (b: LooseBuild) => Promise<unknown> }).atomic((tx) =>
+    build(recordWrites(tx, context)),
+  )
+}
+
+/** The error a batch rejects with. */
+type AtomicError<C extends string, O> = OperationError<MutationError<C>, O, 'atomic.operations'>
+
+/** What a batch resolves to: a result per handle its build returns, else every result in order. */
+export type AtomicMutationResult<
+  D extends ApiDescriptor,
+  A,
+  Ops,
+> = Ops extends readonly AtomicHandle[] ? AtomicResults<D, A, Ops> : AtomicResult[]
+
+/** The bound batch factory, `writes.atomic`. */
+export interface AtomicMutationApi<D extends ApiDescriptor, A, W, C extends string, O> {
+  /**
+   * An atomic batch as one mutation. `build` records its operations from the mutation's variables,
+   * and the handles it returns type the result:
+   *
+   * ```ts
+   * const publish = writes.atomic((tx, input: { title: string }) => {
+   *   const album = tx.create({ type: 'albums', title: input.title })
+   *   return [album]
+   * })
+   * ```
+   *
+   * It sends what it records in one all-or-nothing request, and invalidates what each operation
+   * would have on its own.
+   */
+  atomic<const Ops, V = void>(
+    build: (tx: AtomicRecorder<D, W>, variables: V) => Ops,
+  ): MutationOptions<AtomicMutationResult<D, A, Ops>, V, AtomicError<C, O>>
+}
+
+// ── Custom actions ─────────────────────────────────────────────────────────────────────────
+
+/** How an action's mutation keeps the cache up to date, beside the options of the call itself. */
+export interface ActionUpkeepOpts<D extends ApiDescriptor, W, V> {
+  /**
+   * What the action may have changed that its answer doesn't show, invalidated when it settles: a
+   * type's lists by its name, or any reads by a key prefix. It replaces the default, which is the
+   * lists of the action's own type, and the resource's reads when the answer isn't that resource.
+   * `false` invalidates nothing, as an action the server declares read-only does by default.
+   */
+  invalidates?: Invalidates<D, V> | undefined
+  /** The change to predict before the action runs, made through a draft and rolled back on error. */
+  optimistic?: OptimisticFn<D, W, V> | false | undefined
+}
+
+/** The `meta` option of an action declaring request `meta` `M`; nothing for one declaring none. */
+type ActionMeta<M, V> = [M] extends [never] ? unknown : MutationMetaOption<M, V>
+
+/** The mutation factory of one action. Its type parameters are the client method's. */
+type ActionMutation<
+  D extends ApiDescriptor,
+  A,
+  W,
+  Act,
+  E,
+  C extends string,
+  O,
+  Op extends string,
+  P extends ActionParams<D, Act> = ActionParams<D, Act>,
+> = <
+  const Ct extends P['contentType'] = P['defaultContentType'],
+  const M extends P['accept'] = P['defaultAccept'],
+  RT extends BinaryResponseType = 'blob',
+  const Inc extends readonly P['include'][] = [],
+  const F extends FieldsMap<D> = {},
+  const Cnt extends readonly P['count'][] = [],
+  const Wt extends boolean | PollOptions | undefined = undefined,
+>(
+  ...opts: OptionsArg<
+    RequiresRequestMeta<P['meta']>,
+    ActionShape<D, Act, Ct, M, RT, Inc, F, Cnt, Wt> &
+      ActionMeta<P['meta'], ActionBody<D, W, Act, E, Ct>> &
+      ActionUpkeepOpts<D, W, ActionBody<D, W, Act, E, Ct>>
+  >
+) => MutationOptions<
+  ActionOutcome<D, A, Act, E, M, RT, Inc, F, Cnt[number], Wt>,
+  ActionBody<D, W, Act, E, Ct>,
+  WriteMutationError<C, O, Op, ActionBody<D, W, Act, E, Ct>>
+>
+
+/**
+ * The custom actions of a type at one scope, each a mutation factory named as the client's method
+ * is: `writes.albums.id('1').actions.restore()`.
+ */
+export type ActionMutations<
+  D extends ApiDescriptor,
+  A,
+  W,
+  T extends TypeName<D>,
+  S extends 'collection' | 'resource',
+  C extends string = string,
+  O = Record<never, never>,
+  Act = unknown,
+> = {
+  [N in keyof ActionEntries<D, T, S, Act>]: ActionEntries<D, T, S, Act>[N] extends {
+    descriptor: infer Entry
+    types: infer E
+  }
+    ? ActionMutation<D, A, W, Entry, E, C, O, `action.${T}.${Extract<N, string>}`>
+    : never
+}
+
+/** The action factories an accessor carries. */
+export interface ActionMutationApi<
+  D extends ApiDescriptor,
+  A,
+  W,
+  T extends TypeName<D>,
+  S extends 'collection' | 'resource',
+  C extends string = string,
+  O = Record<never, never>,
+  Act = unknown,
+> {
+  /**
+   * The custom actions, by name. Each takes the client method's options and
+   * {@link ActionUpkeepOpts}, and its mutation the action's body as its variables. Its answer
+   * updates every cached copy, and the type's lists are read again unless `invalidates` says
+   * otherwise:
+   *
+   * ```ts
+   * writes.albums.id('1').actions.restore()
+   * writes.albums.actions.archive({ filter: { label: 'XL' }, invalidates: ['albums', 'tracks'] })
+   * ```
+   *
+   * Keyed `[type, 'action', id?, name]`.
+   */
+  readonly actions: ActionMutations<D, A, W, T, S, C, O, Act>
+}
+
+/** The action factories over the client's accessor for a type, a resource or a singleton. */
+function actionMutations(
+  client: unknown,
+  descriptor: ApiDescriptor,
+  type: string,
+  scope: 'collection' | 'resource',
+  id?: string,
+): never {
+  const declared = descriptor[type]?.actions ?? {}
+  const factories: Record<string, unknown> = {}
+  for (const [name, action] of Object.entries(declared)) {
+    if (action.scope === scope) {
+      factories[name] = (opts?: Record<string, unknown>) =>
+        actionOptions(client, action, scope, type, id, name, opts)
+    }
+  }
+  return factories as never
+}
+
+function actionOptions(
+  client: unknown,
+  action: ActionDescriptor,
+  scope: 'collection' | 'resource',
+  type: string,
+  id: string | undefined,
+  name: string,
+  opts: Record<string, unknown> | undefined,
+): MutationOptions<unknown, unknown> {
+  const { invalidates, optimistic, ...rest } = (opts ?? {}) as ActionUpkeepOpts<
+    ApiDescriptor,
+    unknown,
+    unknown
+  > &
+    Record<string, unknown>
+  const byDefault = invalidates === undefined && action.readOnly !== true
+  return customMutation<unknown, unknown>(
+    {
+      mutationKey: [type, 'action', ...(id === undefined ? [] : [id]), name],
+      mutationFn: (variables) => {
+        const accessor = (client as Record<string, { id(id: string): unknown }>)[type]!
+        const { actions } = (id === undefined ? accessor : accessor.id(id)) as {
+          actions: Record<string, (...args: unknown[]) => Promise<unknown>>
+        }
+        return actions[name]!(
+          ...(action.input === 'none' && action.inputMedia === undefined ? [] : [variables]),
+          ...(Object.keys(rest).length === 0 ? [] : callOptions(rest, variables)),
+        )
+      },
+      optimistic,
+      invalidates: byDefault ? [type] : invalidates,
+    },
+    byDefault && scope === 'resource' ? { type, id } : undefined,
   )
 }
 
 // ── Custom writes ───────────────────────────────────────────────────────────────────────────
+
+/** What to invalidate: the lists of a type, by its name, or the reads under a key prefix. */
+export type InvalidationTarget<D extends ApiDescriptor = ApiDescriptor> = TypeName<D> | QueryKey
+
+/** What a write invalidates: the targets, a function of its variables naming them, or nothing. */
+export type Invalidates<D extends ApiDescriptor = ApiDescriptor, V = unknown> =
+  | readonly InvalidationTarget<D>[]
+  | ((variables: V) => readonly InvalidationTarget<D>[])
+  | false
 
 /** What {@link jsonApiMutationOptions} takes. */
 export interface JsonApiMutationConfig<
@@ -975,8 +1205,11 @@ export interface JsonApiMutationConfig<
    * custom write has no built-in change, so `draft.applyDefault()` does nothing.
    */
   optimistic?: OptimisticFn<D, W, TVars> | false | undefined
-  /** The queries to invalidate when the write settles, by the last overlapping write to settle. */
-  invalidates?: ((variables: TVars) => readonly QueryKey[]) | undefined
+  /**
+   * What to invalidate when the write settles, by the last overlapping write to settle: a type's
+   * lists by its name, or any reads by a key prefix. Nothing by default.
+   */
+  invalidates?: Invalidates<D, TVars> | undefined
   /** The scope the write's server is cached in, when several share the QueryClient. */
   scope?: string | undefined
   /**
@@ -997,7 +1230,7 @@ export interface JsonApiMutationConfig<
  *   jsonApiMutationOptions({
  *     mutationFn: (albumId: string) => client.albums.id(albumId).actions.publish(),
  *     optimistic: (draft, albumId) => draft.patch('albums', albumId, { status: 'published' }),
- *     invalidates: (albumId) => [resourceKey('albums', albumId)],
+ *     invalidates: (albumId) => ['albums', resourceKey('albums', albumId)],
  *   }),
  * )
  * ```
@@ -1008,6 +1241,14 @@ export function jsonApiMutationOptions<
   D extends ApiDescriptor = ApiDescriptor,
   W = unknown,
 >(config: JsonApiMutationConfig<TData, TVars, D, W>): MutationOptions<TData, TVars> {
+  return customMutation(config)
+}
+
+/** A custom write's options; `changes` is the resource an action acts on, when its reads are its to refresh. */
+function customMutation<TData, TVars, D extends ApiDescriptor = ApiDescriptor, W = unknown>(
+  config: JsonApiMutationConfig<TData, TVars, D, W>,
+  changes?: { readonly type: string; readonly id: string | undefined },
+): MutationOptions<TData, TVars> {
   const { scope } = config
   const optimistic = typeof config.optimistic === 'function' ? config.optimistic : undefined
   const plan: JsonApiMutationPlan = {
@@ -1019,8 +1260,11 @@ export function jsonApiMutationOptions<
     plan,
     () => Promise.reject(new Error('unreachable')),
     {
-      optimistic: optimistic as JsonApiMutationHooks['optimistic'],
-      invalidates: config.invalidates as JsonApiMutationHooks['invalidates'],
+      optimistic: optimistic as never,
+      invalidates: (config.invalidates === false
+        ? undefined
+        : config.invalidates) as JsonApiMutationHooks['invalidates'],
+      changes,
     },
   )
   return {
@@ -1094,7 +1338,8 @@ export interface HandleMutationApi<
   T extends TypeName<D>,
   C extends string = string,
   O = Record<never, never>,
-> {
+  Act = unknown,
+> extends ActionMutationApi<D, A, W, T, 'resource', C, O, Act> {
   update<
     const Inc extends readonly IncludePath<D, T>[] = [],
     const F extends FieldsMap<D> = {},
@@ -1124,7 +1369,8 @@ export interface TypeMutationApi<
   T extends TypeName<D>,
   C extends string = string,
   O = Record<never, never>,
-> {
+  Act = unknown,
+> extends ActionMutationApi<D, A, W, T, 'collection', C, O, Act> {
   create<
     const Inc extends readonly IncludePath<D, T>[] = [],
     const F extends FieldsMap<D> = {},
@@ -1171,7 +1417,7 @@ export interface TypeMutationApi<
     DeleteByIdVariables,
     OperationError<MutationError<C>, O, `delete.${T}`>
   >
-  id(id: string): HandleMutationApi<D, A, W, T, C, O>
+  id(id: string): HandleMutationApi<D, A, W, T, C, O, Act>
 }
 
 /**
@@ -1185,7 +1431,8 @@ export interface SingletonMutationApi<
   T extends TypeName<D>,
   C extends string = string,
   O = Record<never, never>,
-> {
+  Act = unknown,
+> extends ActionMutationApi<D, A, W, T, 'resource', C, O, Act> {
   update<
     const Inc extends readonly IncludePath<D, T>[] = [],
     const F extends FieldsMap<D> = {},
@@ -1214,11 +1461,12 @@ export type MutationApi<
   W,
   C extends string = string,
   O = Record<never, never>,
+  Act = unknown,
 > = {
   [T in TypeName<D>]: D[T] extends { singleton: true }
-    ? SingletonMutationApi<D, A, W, T, C, O>
-    : TypeMutationApi<D, A, W, T, C, O>
-}
+    ? SingletonMutationApi<D, A, W, T, C, O, Act>
+    : TypeMutationApi<D, A, W, T, C, O, Act>
+} & AtomicMutationApi<D, A, W, C, O>
 
 /**
  * Bind a client + QueryClient to the per-type mutation option factories:
@@ -1240,12 +1488,13 @@ export function createMutationApi<
   W,
   C extends string = string,
   O = Record<never, never>,
+  Act = unknown,
 >(
   queryClient: QueryClient,
-  client: CodedWriteClient<D, A, W, C, O>,
+  client: CodedWriteClient<D, A, W, C, O, Act>,
   descriptor: D,
   options: ScopeOption = {},
-): MutationApi<D, A, W, C, O> {
+): MutationApi<D, A, W, C, O, Act> {
   return scopeApi(unscopedMutationApi(queryClient, client, descriptor), options.scope) as never
 }
 
@@ -1267,6 +1516,14 @@ function unscopedMutationApi<D extends ApiDescriptor, A, W>(
       let api = cache.get(prop)
       if (api === undefined) {
         const type = prop as TypeName<D>
+        if (prop === 'atomic') {
+          api = (build: (tx: object, variables: unknown) => unknown) =>
+            planned({ verb: 'atomic' }, (variables, context) =>
+              runBatch(client, (tx) => build(tx, variables), context),
+            )
+          cache.set(prop, api)
+          return api
+        }
         api =
           descriptor[type]?.singleton === true
             ? singletonMutationApi(queryClient, client, descriptor, type)
@@ -1339,8 +1596,10 @@ function typeMutationApi<D extends ApiDescriptor, A, W, T extends TypeName<D>>(
           (deleteMutationOptions as Loose)(queryClient, client, type, resource, ...opts),
         rel: (name) =>
           relationMutationApi(queryClient, client, descriptor, type, id, name) as never,
+        actions: actionMutations(client, descriptor, type, 'resource', resource),
       }
     },
+    actions: actionMutations(client, descriptor, type, 'collection'),
   }
 }
 
@@ -1356,5 +1615,31 @@ function singletonMutationApi<D extends ApiDescriptor, A, W, T extends TypeName<
     update: (...opts) =>
       (updateMutationOptions as Loose)(queryClient, client, descriptor, type, id, ...opts),
     rel: (name) => relationMutationApi(queryClient, client, descriptor, type, id, name) as never,
+    actions: actionMutations(client, descriptor, type, 'resource'),
   }
+}
+
+// ── Running a write outside a component ──────────────────────────────────────────────────────
+
+/** The variables argument of a write: optional where they may be `undefined`. */
+export type VariablesArg<V> = undefined extends V ? [variables?: V] : [variables: V]
+
+/**
+ * Run a write where no component's `useMutation` or `injectMutation` holds it: in a service, a
+ * store effect or a script. It goes through the QueryClient's mutation cache, so its upkeep runs,
+ * pending filters see it, and it settles once the reads it invalidated have refetched.
+ *
+ * ```ts
+ * const album = await runMutation(queryClient, writes.albums.id('1').update(), { title: 'Kid A' })
+ * ```
+ */
+export function runMutation<TData, TVars, E = MutationError>(
+  queryClient: QueryClient,
+  options: MutationOptions<TData, TVars, E>,
+  ...[variables]: VariablesArg<TVars>
+): Promise<TData> {
+  return queryClient
+    .getMutationCache()
+    .build(queryClient, options as never)
+    .execute(variables as never) as Promise<TData>
 }

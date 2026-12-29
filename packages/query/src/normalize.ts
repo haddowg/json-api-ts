@@ -205,6 +205,12 @@ export function isMaterialisedData(data: unknown): boolean {
   if (isMaterialised(originOf(data))) {
     return true
   }
+  // A read of every page: a plain array of materialised members.
+  if (Array.isArray(data) && data.length > 0) {
+    return data.every(
+      (member) => typeof member === 'object' && member !== null && isMaterialised(originOf(member)),
+    )
+  }
   return (
     isInfiniteValue(data) &&
     data.pages.length > 0 &&

@@ -18,6 +18,7 @@ import {
 } from '@haddowg/json-api-client'
 import type { Query } from '@tanstack/query-core'
 import {
+  ALL_SEGMENT,
   INFINITE_SEGMENT,
   isScopeSegment,
   isSkippedSegment,
@@ -65,6 +66,8 @@ export interface QueryDescription {
   readonly rel?: string
   readonly params: QueryParams
   readonly infinite: boolean
+  /** Set on a read of every page, whose plain array is the whole collection. */
+  readonly all?: boolean
   /** A skipped read (`skipToken`): it holds no data and carries no params. */
   readonly skipped: boolean
   /**
@@ -90,7 +93,8 @@ function readableRelation(
  * Decode a cached query (or its key) into its {@link QueryDescription}, or `undefined` for a key
  * that isn't one the binding builds for `descriptor`. Every key form `keyFor`, `infiniteKeyFor` and
  * the skipped reads produce round-trips: scoped or not, a singleton's (no id), a related or
- * relationship read's, an infinite read's (`'$infinite'` last) and a skipped read's
+ * relationship read's, an infinite read's (`'$infinite'` last), a read of every page's (`'$all'`
+ * last, described as the plain read whose members it holds) and a skipped read's
  * (`[type, operation, { $skip: true }, rel?]`, its skip segment compared by value).
  *
  * @internal
@@ -112,6 +116,10 @@ export function describeQuery(
   if (infinite) {
     rest = rest.slice(0, -1)
   }
+  const all = !infinite && rest.at(-1) === ALL_SEGMENT
+  if (all) {
+    rest = rest.slice(0, -1)
+  }
   const [type, operation] = rest
   if (typeof type !== 'string' || typeof operation !== 'string') {
     return undefined
@@ -121,7 +129,7 @@ export function describeQuery(
     return undefined
   }
   const op = operation as ReadOperation
-  if (infinite && op !== 'fetchMany' && op !== 'fetchRelated') {
+  if ((infinite || all) && op !== 'fetchMany' && op !== 'fetchRelated') {
     return undefined
   }
   const relational = op === 'fetchRelated' || op === 'fetchRelationship'
@@ -181,6 +189,7 @@ export function describeQuery(
     ...(rel === undefined ? {} : { rel }),
     params,
     infinite,
+    ...(all ? { all } : {}),
     skipped,
     types,
     collection,

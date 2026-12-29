@@ -18,6 +18,7 @@
  */
 import {
   type ApiDescriptor,
+  type Client,
   type ClientTypes,
   type ErrorCodeCarrier,
   type Collection,
@@ -26,6 +27,9 @@ import {
   type CountToken,
   type IncludePath,
   JsonApiError,
+  requestStampOf,
+  descriptorOfClient,
+  type LargestPage,
   type ListPageParams,
   nextPageParams,
   type Page,
@@ -47,8 +51,11 @@ import {
   type OperationMeta,
   type WithDocumentMeta,
 } from '@haddowg/json-api-client'
-import type { DataTag, InfiniteData, SkipToken } from '@tanstack/query-core'
+import { type DataTag, hashKey, type InfiniteData, type SkipToken } from '@tanstack/query-core'
+import { stampResult } from './freshness'
 import {
+  allKeyFor,
+  composedKey,
   INFINITE_SEGMENT,
   infiniteKeyFor,
   type KeyTarget,
@@ -540,6 +547,211 @@ function relationOptions<D extends ApiDescriptor, A>(
   }
 }
 
+// ── Reads of every page ───────────────────────────────────────────────────────────────────
+
+/** The options a read of every page takes beside its query. */
+export interface AllPagesOptions {
+  /**
+   * The most pages to read. A collection with more fails the read, so a list never looks complete
+   * when it isn't.
+   */
+  maxPages?: number | undefined
+}
+
+/** Read `first` and every page after it, the members as old as the first page's request. */
+async function everyPage(
+  type: string,
+  first: Promise<unknown>,
+  signal: AbortSignal | undefined,
+  { maxPages = Number.POSITIVE_INFINITY }: AllPagesOptions,
+): Promise<unknown[]> {
+  const start = (await first) as Collection<unknown>
+  const all: unknown[] = []
+  let pages = 0
+  // A test's fake may answer with a plain array, which has no next page.
+  for (let page: Collection<unknown> | undefined = start; page !== undefined; pages++) {
+    all.push(...page)
+    if (pages + 1 >= maxPages && page.$links?.['next'] != null) {
+      throw new Error(
+        `@haddowg/json-api-query: ${type} has more than the ${maxPages} page${
+          maxPages === 1 ? '' : 's'
+        } maxPages allows, so reading every page was stopped.`,
+      )
+    }
+    signal?.throwIfAborted()
+    page = await page.$next?.(signal === undefined ? undefined : { signal })
+  }
+  const stamp = requestStampOf(start)
+  if (stamp !== undefined) {
+    stampResult(all, stamp)
+  }
+  return all
+}
+
+/** `query` asking for the largest page the server serves, unless it names a size or a strategy. */
+function atLargestPage(
+  query: object | undefined,
+  largest: LargestPage | undefined,
+): object | undefined {
+  const page = (query as { page?: Record<string, unknown> } | undefined)?.page
+  if (largest === undefined || (page?.['kind'] !== undefined && page['kind'] !== largest['kind'])) {
+    return query
+  }
+  return { ...query, page: { ...largest, ...page } }
+}
+
+function allListOptions<D extends ApiDescriptor, A>(
+  client: TypedClient<D, A>,
+  type: TypeName<D>,
+  query: object | SkipToken | undefined,
+  options: AllPagesOptions | undefined,
+  descriptor: ApiDescriptor | undefined,
+): SkippableQueryOptions<unknown, unknown> {
+  if (isSkip(query)) {
+    return listOptions(client, type, query)
+  }
+  const accessor = readsOf(client, type)
+  const sent = atLargestPage(query, descriptor?.[type]?.largestPage)
+  return {
+    queryKey: tag(allKeyFor({ type, operation: 'fetchMany' }, query)),
+    structuralSharing: false,
+    queryFn: (context) =>
+      everyPage(
+        type,
+        accessor.list(withSignal(sent, context?.signal) as never),
+        context?.signal,
+        options ?? {},
+      ),
+  }
+}
+
+function allRelatedOptions<D extends ApiDescriptor, A>(
+  client: TypedClient<D, A>,
+  type: TypeName<D>,
+  id: string | undefined | SkipToken,
+  rel: RelationName<D, TypeName<D>>,
+  query: RelationReadQuery | undefined,
+  options: AllPagesOptions | undefined,
+  descriptor: ApiDescriptor | undefined,
+): SkippableQueryOptions<unknown, unknown> {
+  if (isSkip(id)) {
+    return skipped(id, type, 'fetchRelated', rel)
+  }
+  const sent = atLargestPage(query, descriptor?.[type]?.relations[rel]?.largestPage)
+  return {
+    queryKey: tag(allKeyFor(target(type, 'fetchRelated', id, rel), query)),
+    structuralSharing: false,
+    queryFn: (context) =>
+      everyPage(
+        `${type}.${rel}`,
+        relationReads(client, type, id, rel).related(
+          withSignal(sent, context?.signal) as RelationReadQuery,
+        ),
+        context?.signal,
+        options ?? {},
+      ),
+  }
+}
+
+// ── Composed reads ────────────────────────────────────────────────────────────────────────
+
+/** What a composed read's `queryFn` is given. */
+export interface ComposeContext<Cl, P> {
+  /** The client the reads are bound to. */
+  client: Cl
+  /** The read's `params`: take what the result depends on from here, so it is in the key. */
+  params: P
+  signal: AbortSignal
+}
+
+/** What a composed read's `params` may be. */
+export type ComposeParams = object | string | number | boolean | null | undefined
+
+/** What `reads.compose` takes beside its name. */
+export interface ComposeConfig<D extends ApiDescriptor, Cl, P, R> {
+  /** Everything the result depends on, such as an id or a filter. `skipToken` skips the read. */
+  params?: P
+  /** The types the result is drawn from: any write to one of them reads it again. */
+  invalidatedBy: readonly TypeName<D>[]
+  /** The read: several requests put together, or one mapped to another shape. */
+  queryFn: (context: ComposeContext<Cl, P>) => Promise<R>
+}
+
+/** The composed read factory, `reads.compose`. */
+export interface ComposeApi<D extends ApiDescriptor, C extends string, Cl> {
+  /**
+   * A read that is no single client read: several requests put together, or a result mapped to a
+   * shape of the app's own.
+   *
+   * ```ts
+   * reads.compose('plays-by-album', {
+   *   params: { artist },
+   *   invalidatedBy: ['tracks'],
+   *   queryFn: async ({ client, params, signal }) =>
+   *     playsByAlbum(await client.tracks.list({ filter: { artist: params.artist }, signal })),
+   * })
+   * ```
+   *
+   * A write can't patch a mapped result, so any write to a type in `invalidatedBy`, an update
+   * included, reads it again. To reshape one read, use that read with TanStack's `select`, which
+   * stays patched without another request.
+   *
+   * The name, the types and the params are the key, so two components naming the same ones share a
+   * result. Two different functions under one key is a mistake, reported in development.
+   */
+  compose<R, const P extends ComposeParams = undefined>(
+    name: string,
+    config: ComposeConfig<D, Cl, P, R>,
+  ): QueryOptions<R, ReadError<C>>
+  compose<R, const P extends ComposeParams = undefined>(
+    name: string,
+    config: Omit<ComposeConfig<D, Cl, P, R>, 'params'> & { params: P | SkipToken },
+  ): SkippableQueryOptions<R, ReadError<C>>
+}
+
+/** `reads.compose` over `client`, remembering each key's function to report two that share one. */
+function composeFactory(client: unknown) {
+  const sources = new Map<string, string>()
+  return (
+    name: string,
+    config: Omit<ComposeConfig<ApiDescriptor, unknown, unknown, unknown>, 'params'> & {
+      params?: unknown
+    },
+  ): SkippableQueryOptions<unknown, unknown> => {
+    const { invalidatedBy, params, queryFn } = config
+    if (globalThis.process?.env?.NODE_ENV !== 'production') {
+      const of = hashKey(composedKey(invalidatedBy, name))
+      const source = String(queryFn)
+      const known = sources.get(of)
+      if (known !== undefined && known !== source) {
+        console.error(
+          `@haddowg/json-api-query: two different reads are composed as "${name}" from ` +
+            `${invalidatedBy.join(', ') || 'no types'}, so with the same params they would share ` +
+            'one cached result. Give each its own name.',
+        )
+      }
+      sources.set(of, source)
+    }
+    const skip = isSkip(params)
+    return {
+      queryKey: tag(
+        skip
+          ? [...composedKey(invalidatedBy, name), SKIPPED_SEGMENT]
+          : composedKey(invalidatedBy, name, params),
+      ),
+      structuralSharing: false,
+      queryFn: skip
+        ? params
+        : (context) =>
+            queryFn({
+              client,
+              params,
+              signal: context?.signal ?? new AbortController().signal,
+            }),
+    }
+  }
+}
+
 // ── Infinite reads ────────────────────────────────────────────────────────────────────────
 
 type LooseInfiniteOptions = SkippableInfiniteQueryOptions<unknown, unknown, unknown>
@@ -916,7 +1128,7 @@ export function infiniteRelatedQueryOptions<
 /**
  * The per-type read-option factories, with `client`/`type` pre-applied (`api.<type>.list(...)`).
  * `E` is the read's error. Each id (and a list's query) accepts `skipToken`. A type whose paginator
- * is `'none'` has no `infinite`, since its collection has no pages.
+ * is `'none'` has no `infinite` or `all`, since its collection has no pages.
  */
 export type TypeQueryApi<
   D extends ApiDescriptor,
@@ -925,7 +1137,9 @@ export type TypeQueryApi<
   E = ReadError,
   O = Record<never, never>,
 > = TypeReadQueryApi<D, A, T, E, O> &
-  ([D[T]['paginator']] extends ['none'] ? {} : InfiniteListQueryApi<D, A, T, E, O>)
+  ([D[T]['paginator']] extends ['none']
+    ? {}
+    : InfiniteListQueryApi<D, A, T, E, O> & AllListQueryApi<D, A, T, E, O>)
 
 /** The read-option factories every collection type has; see {@link TypeQueryApi}. */
 export interface TypeReadQueryApi<
@@ -987,7 +1201,60 @@ export interface TypeReadQueryApi<
     OperationError<E, O, `fetchRelated.${T}.${R}`>,
     I
   >
+  /** Every page of a to-many relation's related read, as one plain array; see `all`. */
+  relatedAll<R extends PaginatedRelationName<D, T>, I extends string | SkipToken = string>(
+    id: I,
+    rel: R,
+    query?: TypedRelatedReadQuery<D, T, R, RelationPageParams<D, T, R>>,
+    options?: AllPagesOptions,
+  ): ReadOptions<
+    RelatedMember<RelatedResult<D, A, T, R>>[],
+    OperationError<E, O, `fetchRelated.${T}.${R}`>,
+    I
+  >
 }
+
+/** The read of every page of a type whose collection paginates; see {@link TypeQueryApi}. */
+export interface AllListQueryApi<
+  D extends ApiDescriptor,
+  A,
+  T extends TypeName<D>,
+  E = ReadError,
+  O = Record<never, never>,
+> {
+  /**
+   * Every page of the list, as one plain array of its members: the options of a dropdown, say. The
+   * query is `list`'s. Pages are the largest the server serves unless its `page` gives a size. The
+   * array holds no `$page` or `$meta`, which describe one page.
+   */
+  all<
+    const Inc extends readonly IncludePath<D, T>[] = [],
+    const F extends FieldsMap<D> = {},
+    const Pg extends ListPageParams<D, T> | undefined = undefined,
+    const Cnt extends readonly CountToken<D, T>[] = [],
+  >(
+    query?: TypedReadQuery<D, T, Inc, F, Pg, Cnt>,
+    options?: AllPagesOptions,
+  ): QueryOptions<
+    ListResult<D, A, T, Inc, F, Pg, Cnt>[number][],
+    OperationError<E, O, `fetchCollection.${T}`>
+  >
+  all<
+    const Inc extends readonly IncludePath<D, T>[] = [],
+    const F extends FieldsMap<D> = {},
+    const Pg extends ListPageParams<D, T> | undefined = undefined,
+    const Cnt extends readonly CountToken<D, T>[] = [],
+  >(
+    query: TypedReadQuery<D, T, Inc, F, Pg, Cnt> | SkipToken,
+    options?: AllPagesOptions,
+  ): SkippableQueryOptions<
+    ListResult<D, A, T, Inc, F, Pg, Cnt>[number][],
+    OperationError<E, O, `fetchCollection.${T}`>
+  >
+}
+
+/** The members of a related collection. */
+type RelatedMember<R> = R extends readonly (infer M)[] ? M : never
 
 /** The infinite list read of a type whose collection paginates; see {@link TypeQueryApi}. */
 export interface InfiniteListQueryApi<
@@ -1091,23 +1358,43 @@ export interface SingletonQueryApi<
     RelatedPageParam<D, T, R>,
     OperationError<E, O, `fetchRelated.${T}.${R}`>
   >
+  /** Every page of a to-many relation's related read, as one plain array. */
+  relatedAll<R extends PaginatedRelationName<D, T>>(
+    rel: R,
+    query?: TypedRelatedReadQuery<D, T, R, RelationPageParams<D, T, R>>,
+    options?: AllPagesOptions,
+  ): QueryOptions<
+    RelatedMember<RelatedResult<D, A, T, R>>[],
+    OperationError<E, O, `fetchRelated.${T}.${R}`>
+  >
+  relatedAll<R extends PaginatedRelationName<D, T>>(
+    rel: R,
+    query: TypedRelatedReadQuery<D, T, R, RelationPageParams<D, T, R>> | SkipToken,
+    options?: AllPagesOptions,
+  ): SkippableQueryOptions<
+    RelatedMember<RelatedResult<D, A, T, R>>[],
+    OperationError<E, O, `fetchRelated.${T}.${R}`>
+  >
 }
 
 /**
  * The bound query API: one {@link TypeQueryApi} per wire type (`api.albums.list(...)`), or a
  * {@link SingletonQueryApi} for a singleton type. `C` is the client's error-code union and `O` the
- * codes each operation raises.
+ * codes each operation raises. `Cl` is the client a composed read's
+ * function is given. A type named
+ * `compose` is shadowed by {@link ComposeApi.compose}; read it with the standalone factories.
  */
 export type QueryApi<
   D extends ApiDescriptor,
   A,
   C extends string = string,
   O = Record<never, never>,
+  Cl = unknown,
 > = {
   [T in TypeName<D>]: D[T] extends { singleton: true }
     ? SingletonQueryApi<D, A, T, ReadError<C>, O>
     : TypeQueryApi<D, A, T, ReadError<C>, O>
-}
+} & ComposeApi<D, C, Cl>
 
 /**
  * Bind a client to its per-type read-option factories: `createQueryApi(client).albums.list(query)`
@@ -1118,14 +1405,24 @@ export type QueryApi<
  * `options.scope` scopes every read, for a server sharing the QueryClient with another: each key is
  * led by `{ $scope }`, so the server's queries are normalised only by the descriptor installed for
  * that scope. The standalone factories take {@link withScope} instead.
+ *
+ * `options.descriptor` is the generated `resourceMap`, for a client that isn't from `createClient`,
+ * such as a test's fake: it tells a singleton from a collection type and gives the largest page
+ * each collection serves.
  */
 export function createQueryApi<
   D extends ApiDescriptor,
   A,
   C extends string = string,
   O = Record<never, never>,
->(client: TypedClient<D, A, C, O>, options: ScopeOption = {}): QueryApi<D, A, C, O> {
-  return scopeApi(unscopedQueryApi(client), options.scope)
+  W = unknown,
+  Act = unknown,
+>(
+  client: { readonly '~types'?: ClientTypes<D, A, W, Act> } & ErrorCodeCarrier<C, O>,
+  options: ScopeOption & { descriptor?: ApiDescriptor | undefined } = {},
+): QueryApi<D, A, C, O, Client<D, A, W, Act, C, Record<never, never>, O>> {
+  const descriptor = options.descriptor ?? descriptorOfClient(client)
+  return scopeApi(unscopedQueryApi(client, descriptor), options.scope) as never
 }
 
 /** The bound read API, unscoped. */
@@ -1134,23 +1431,30 @@ function unscopedQueryApi<
   A,
   C extends string = string,
   O = Record<never, never>,
->(client: TypedClient<D, A, C, O>): QueryApi<D, A, C, O> {
+>(client: TypedClient<D, A, C, O>, descriptor?: ApiDescriptor): QueryApi<D, A, C, O> {
   const cache = new Map<string, LooseTypeQueryApi | LooseSingletonQueryApi>()
+  const compose = composeFactory(client)
   return new Proxy(Object.create(null) as object, {
     get(_target, prop) {
       if (typeof prop !== 'string') {
         return undefined
       }
       let api = cache.get(prop)
+      if (prop === 'compose') {
+        return compose
+      }
       if (api === undefined) {
         const type = prop as TypeName<D>
         // A singleton's accessor offers no `.id()`, since it has no id to address.
-        api =
-          typeof (
-            (client as unknown as Record<string, unknown>)[type] as { id?: unknown } | undefined
-          )?.id === 'function'
-            ? typeQueryApi(client, type)
-            : singletonQueryApi(client, type)
+        const singleton =
+          descriptor?.[prop] === undefined
+            ? typeof (
+                (client as unknown as Record<string, unknown>)[type] as { id?: unknown } | undefined
+              )?.id !== 'function'
+            : descriptor[prop].singleton === true
+        api = singleton
+          ? singletonQueryApi(client, type, descriptor)
+          : typeQueryApi(client, type, descriptor)
         cache.set(prop, api)
       }
       return api
@@ -1168,6 +1472,13 @@ interface LooseTypeQueryApi {
   related(id: string | SkipToken, rel: string, query?: unknown): LooseOptions
   infinite(query?: unknown): LooseInfiniteOptions
   relatedInfinite(id: string | SkipToken, rel: string, query?: unknown): LooseInfiniteOptions
+  all(query?: unknown, options?: AllPagesOptions): LooseOptions
+  relatedAll(
+    id: string | SkipToken,
+    rel: string,
+    query?: unknown,
+    options?: AllPagesOptions,
+  ): LooseOptions
 }
 
 /** A singleton's bound factories as built at runtime. */
@@ -1176,12 +1487,14 @@ interface LooseSingletonQueryApi {
   relationship(rel: string, query?: unknown): LooseOptions
   related(rel: string, query?: unknown): LooseOptions
   relatedInfinite(rel: string, query?: unknown): LooseInfiniteOptions
+  relatedAll(rel: string, query?: unknown, options?: AllPagesOptions): LooseOptions
 }
 
 /** Build one type's bound read-option factories (shares the standalone factories' builders). */
 function typeQueryApi<D extends ApiDescriptor, A>(
   client: TypedClient<D, A>,
   type: TypeName<D>,
+  descriptor?: ApiDescriptor,
 ): LooseTypeQueryApi {
   type Rel = RelationName<D, TypeName<D>>
   return {
@@ -1201,6 +1514,18 @@ function typeQueryApi<D extends ApiDescriptor, A>(
     infinite: (query) => infiniteListOptions(client, type, query as object | SkipToken),
     relatedInfinite: (id, rel, query) =>
       infiniteRelatedOptions(client, type, id, rel as Rel, query as RelationReadQuery),
+    all: (query, options) =>
+      allListOptions(client, type, query as object | SkipToken, options, descriptor),
+    relatedAll: (id, rel, query, options) =>
+      allRelatedOptions(
+        client,
+        type,
+        id,
+        rel as Rel,
+        query as RelationReadQuery,
+        options,
+        descriptor,
+      ),
   }
 }
 
@@ -1221,6 +1546,7 @@ function singletonParams(query: unknown): RelationReadQuery | undefined {
 function singletonQueryApi<D extends ApiDescriptor, A>(
   client: TypedClient<D, A>,
   type: TypeName<D>,
+  descriptor?: ApiDescriptor,
 ): LooseSingletonQueryApi {
   type Rel = RelationName<D, TypeName<D>>
   return {
@@ -1245,5 +1571,15 @@ function singletonQueryApi<D extends ApiDescriptor, A>(
       ),
     relatedInfinite: (rel, query) =>
       infiniteRelatedOptions(client, type, singletonAt(query), rel as Rel, singletonParams(query)),
+    relatedAll: (rel, query, options) =>
+      allRelatedOptions(
+        client,
+        type,
+        singletonAt(query),
+        rel as Rel,
+        singletonParams(query),
+        options,
+        descriptor,
+      ),
   }
 }

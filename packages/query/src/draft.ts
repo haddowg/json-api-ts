@@ -1374,7 +1374,8 @@ class Draft implements OptimisticDraft, DraftLifecycle {
             description,
             locs: topLocs(query, data),
             shape,
-            auto: isUnfilteredUnsorted(description) && isComplete(data),
+            auto:
+              isUnfilteredUnsorted(description) && (description.all === true || isComplete(data)),
           })
         } else if (cardinality === 'one' && !isListData(data)) {
           one.push({ query, description, loc: { kind: 'top', query, page: 0 }, shape })
@@ -1428,8 +1429,11 @@ class Draft implements OptimisticDraft, DraftLifecycle {
     return this.lists(view).some((list) => list.some((member) => addresses(member, ref)))
   }
 
-  /** Whether `view` is complete: its last list carries no `next` link (an infinite query's last page). */
+  /** Whether `view` is complete: its last list carries no `next` link (an infinite query's last page), or it is a read of every page. */
   private complete(view: ManyView): boolean {
+    if (view.description.all === true && view.locs[0]?.kind === 'top') {
+      return true
+    }
     const data = view.locs[0]?.kind === 'top' ? this.current(view.query) : this.read(view.locs[0]!)
     return isComplete(data)
   }
