@@ -1196,6 +1196,20 @@ export interface TypedReadQuery<
 }
 
 /**
+ * Any query type `T`'s `list` takes, for code that builds one apart from the call. It names no
+ * particular `include`, so a read given it types each relation as unincluded; name the `include`
+ * at the call to read included resources.
+ */
+export type ListQueryOf<D extends ApiDescriptor, T extends TypeName<D>> = TypedReadQuery<
+  D,
+  T,
+  readonly IncludePath<D, T>[],
+  FieldsMap<D>,
+  ListPageParams<D, T>,
+  readonly CountToken<D, T>[]
+>
+
+/**
  * A single-resource read query (`GET /{type}/{id}`): `include`, sparse `fields` and, where the
  * read advertises them, `withCount` and `relatedQuery`. A single-resource endpoint advertises no
  * `sort`/`filter`/`page` (no collection to order, filter or page), and its `withCount` counts
@@ -1974,6 +1988,13 @@ export type RelationPageParams<
   T extends TypeName<D>,
   R extends RelationName<D, T>,
 > = IsMany<D, T, R> extends true ? PageParams<RelationPaginator<D, T, R>> : never
+
+/** Any query relation `R`'s related read takes, for code that builds one apart from the call. */
+export type RelatedListQueryOf<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  R extends RelationName<D, T>,
+> = TypedRelatedReadQuery<D, T, R, RelationPageParams<D, T, R>>
 
 /**
  * A relationship accessor off a {@link ResourceHandle} (`client.albums.id('1').tracks`):
