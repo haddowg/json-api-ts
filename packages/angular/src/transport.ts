@@ -12,8 +12,8 @@ import type { JsonApiTransport, TransportResponse } from '@haddowg/json-api-clie
  * unsubscribes, which cancels the HTTP request, and rejects with the signal's reason.
  */
 export function httpClientTransport(http: HttpClient): JsonApiTransport {
-  return (req) =>
-    new Promise<TransportResponse>((resolve, reject) => {
+  return (req) => {
+    const response = new Promise<TransportResponse>((resolve, reject) => {
       const signal = req.signal
       if (signal?.aborted) {
         reject(signal.reason)
@@ -86,6 +86,11 @@ export function httpClientTransport(http: HttpClient): JsonApiTransport {
               })
       unsubscribe = () => subscription.unsubscribe()
     })
+    // A read can be started and superseded in one tick, so the abort rejects this before the client
+    // has awaited it, which zone.js reports as unhandled. The client still gets the rejection.
+    response.catch(() => {})
+    return response
+  }
 }
 
 function toRecord(headers: HttpHeaders): Record<string, string> {

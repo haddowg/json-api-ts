@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, provideHttpClient } from '@angular/commo
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
 import type { JsonApiTransport } from '@haddowg/json-api-client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { httpClientTransport } from './transport'
 
 const URL = 'https://music.example/albums'
@@ -146,6 +146,21 @@ describe('httpClientTransport', () => {
     expect(req.cancelled).toBe(true)
     const error = await pending.catch((e: unknown) => e)
     expect((error as DOMException).name).toBe('AbortError')
+  })
+
+  it('leaves no unhandled rejection when a request is aborted before anything awaits it', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const controller = new AbortController()
+    const pending = transport({ method: 'GET', url: URL, headers: {}, signal: controller.signal })
+    backend.expectOne(URL)
+
+    controller.abort()
+    await new Promise((resolve) => setTimeout(resolve))
+    process.off('unhandledRejection', unhandled)
+
+    expect(unhandled).not.toHaveBeenCalled()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   })
 
   it('rejects without sending when the signal has already aborted', async () => {
