@@ -179,6 +179,37 @@ Accept: application/vnd.api+json; profile="…/countable/ …/relationship-queri
 
 A write or an action names the profile in `Accept` only. It shapes the response, so `Content-Type` stays plain `application/vnd.api+json`.
 
+## Naming a query type
+
+Code that builds a query apart from the call, such as a table turning its state into one, can name
+its type with the generated `ListQuery<Type>`:
+
+```ts
+import type { ListQuery } from './generated/music-catalog.gen'
+
+const albumsQuery = (search: string, page: number): ListQuery<'albums'> => ({
+  filter: { q: search },
+  sort: '-releasedAt',
+  page: { number: page, size: 20 },
+})
+
+const albums = await client.albums.list({ ...albumsQuery('ok', 1), include: ['artist'] })
+albums[0]?.artist?.name
+```
+
+Name the `include` at the call, as here. A `ListQuery` could hold any include, so a read given one
+that sets it types each relation as unincluded. Its `fields` don't narrow the result either: every
+attribute is typed as present, whichever ones it asks for.
+
+`RelatedListQuery<Type, Relation>` is the same for a relation's related read:
+
+```ts
+import type { RelatedListQuery } from './generated/music-catalog.gen'
+
+const query: RelatedListQuery<'albums', 'tracks'> = { sort: 'trackNumber', page: { size: 50 } }
+const tracks = await client.albums.id('1').tracks.related(query)
+```
+
 ## How the wire is serialised
 
 The runtime serialises the flat `filter`/`sort` into JSON:API's bracketed query families deterministically, so URLs are stable (good for caching). A `filter` object becomes `filter[key]=value`; a `sort` tuple joins with `,`:

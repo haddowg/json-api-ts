@@ -127,6 +127,13 @@ describe('emit (music-catalog default server)', () => {
     )
   })
 
+  it('binds ListQuery and RelatedListQuery to the descriptor', () => {
+    expect(source).toContain(
+      'export type ListQuery<T extends ResourceType> = ListQueryOf<ResourceMap, T>',
+    )
+    expect(source).toContain('> = RelatedListQueryOf<ResourceMap, T, R>')
+  })
+
   it('binds mockResource and mockCollection to the descriptor', () => {
     expect(source).toContain('mockResourceRuntime(resourceMap, data) as Resource<T, Inc[number]>')
     expect(source).toContain(

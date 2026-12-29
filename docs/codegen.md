@@ -439,6 +439,9 @@ runtime's needs, and all the real machinery lives in the generic
   [Naming a result type](includes-and-sparse-fieldsets.md#naming-a-result-type). `ResourceType`
   is the union of the API's types, and `Pivot<Type, Relation>` / `WritePivot<Type, Relation>`
   name a relation's pivots.
+- **`ListQuery<Type>` / `RelatedListQuery<Type, Relation>`** — any query that type's `list`, or
+  that relation's related read, takes. See
+  [Naming a query type](filtering-and-sorting.md#naming-a-query-type).
 - **`<Type><Relation>Pivot` / `…PendingPivot` / `…WritePivot`** — each pivot relation's
   read, pending and write `meta.pivot`, and the **`Pivots`** map listing them. See
   [Reading many-to-many edge data](materialisation.md#reading-many-to-many-edge-data-via-pivot).
