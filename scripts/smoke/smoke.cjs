@@ -24,6 +24,8 @@ const {
   JsonApiErrorPipe,
   provideJsonApiQuery,
 } = require('@haddowg/json-api-angular/query')
+const { createJsonApiTesting } = require('@haddowg/json-api-query/testing')
+const { provideJsonApiTesting, settle } = require('@haddowg/json-api-angular/testing')
 
 for (const [name, fn] of [
   ['createClient', createClient],
@@ -43,6 +45,9 @@ for (const [name, fn] of [
   ['injectJsonApiWrites', injectJsonApiWrites],
   ['asJsonApiError', asJsonApiError],
   ['JsonApiErrorPipe', JsonApiErrorPipe],
+  ['createJsonApiTesting', createJsonApiTesting],
+  ['provideJsonApiTesting', provideJsonApiTesting],
+  ['settle', settle],
   ['createJsonApiMcp', createJsonApiMcp],
   ['readActionSafety', readActionSafety],
 ]) {
@@ -69,7 +74,7 @@ const mcp = createJsonApiMcp({
   const result = await session.callTool('albums_get', { id: '1' })
   assert.deepEqual(result.structuredContent, { data: { id: '1', type: 'albums', title: 'Help!' } })
   console.log(
-    '[cjs] @haddowg/json-api-client, /ajv, -query, -angular, -angular/query and -mcp resolved from dist OK, and the mcp runtime served a generated model',
+    '[cjs] @haddowg/json-api-client, /ajv, -query, -query/testing, -angular, -angular/query, -angular/testing and -mcp resolved from dist OK, and the mcp runtime served a generated model',
   )
 })().catch((error) => {
   console.error(error)

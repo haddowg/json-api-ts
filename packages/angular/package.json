@@ -43,6 +43,16 @@
         "default": "./dist/query/index.cjs"
       }
     },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing/index.d.mts",
+        "default": "./dist/testing/index.mjs"
+      },
+      "require": {
+        "types": "./dist/testing/index.d.cts",
+        "default": "./dist/testing/index.cjs"
+      }
+    },
     "./forms": {
       "import": {
         "types": "./dist/forms/index.d.mts",
@@ -71,6 +81,9 @@
     "*": {
       "query": [
         "./dist/query/index.d.cts"
+      ],
+      "testing": [
+        "./dist/testing/index.d.cts"
       ],
       "forms": [
         "./dist/forms/index.d.cts"

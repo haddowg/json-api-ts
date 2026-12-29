@@ -172,6 +172,12 @@ A second server shares the `QueryClient` in a scope of its own:
 `injectJsonApiReads(ADMIN_API)`. `provideJsonApiQuery` fails at startup if `provideTanStackQuery`
 is missing or its `QueryClient` has no `JsonApiMutationCache`.
 
+In a service, `injectRunMutation()` returns a function that runs any write and resolves to its
+result, with `isPending` and `error` signals of its own.
+
+For tests, `@haddowg/json-api-angular/testing` has `provideJsonApiTesting(resourceMap, fake)` and
+`settle(fixture)`; see the [testing guide](https://haddowg.github.io/json-api-ts/testing/).
+
 See the [Angular guide](https://haddowg.github.io/json-api-ts/angular/) for the details.
 
 ## License

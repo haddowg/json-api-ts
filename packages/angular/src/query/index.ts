@@ -10,9 +10,11 @@
 export { asJsonApiError, JsonApiErrorPipe, type RegisteredErrorCode } from './error'
 export {
   injectJsonApiReads,
+  injectRunMutation,
   injectJsonApiWrites,
   type JsonApiQueryOptions,
   type JsonApiReads,
   type JsonApiWrites,
   provideJsonApiQuery,
+  type RunMutation,
 } from './provide'

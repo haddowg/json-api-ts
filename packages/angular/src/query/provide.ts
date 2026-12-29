@@ -1,12 +1,15 @@
 import {
   assertInInjectionContext,
+  computed,
   DestroyRef,
   type EnvironmentProviders,
   inject,
   InjectionToken,
-  type Injector,
+  Injector,
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
+  type Signal,
+  signal,
 } from '@angular/core'
 import type { ApiDescriptor, ClientTypes, ErrorCodeOf } from '@haddowg/json-api-client'
 import {
@@ -15,7 +18,11 @@ import {
   installNormalization,
   JsonApiMutationCache,
   type MutationApi,
+  type MutationError,
+  type MutationOptions,
   type QueryApi,
+  runMutation,
+  type VariablesArg,
 } from '@haddowg/json-api-query'
 import { QueryClient } from '@tanstack/angular-query'
 import { JSON_API_CLIENT, type RegisteredClient } from '../provide'
@@ -25,7 +32,7 @@ import { JSON_API_CLIENT, type RegisteredClient } from '../provide'
  * the client's error codes typing each read's `error`.
  */
 export type JsonApiReads<C> = C extends { readonly '~types'?: ClientTypes<infer D, infer A> }
-  ? QueryApi<D, A, ErrorCodeOf<C>, CodesByOperation<C>>
+  ? QueryApi<D, A, ErrorCodeOf<C>, CodesByOperation<C>, C>
   : never
 
 /**
@@ -33,9 +40,9 @@ export type JsonApiReads<C> = C extends { readonly '~types'?: ClientTypes<infer 
  * with the client's error codes typing each write's `error`.
  */
 export type JsonApiWrites<C> = C extends {
-  readonly '~types'?: ClientTypes<infer D, infer A, infer W>
+  readonly '~types'?: ClientTypes<infer D, infer A, infer W, infer Act>
 }
-  ? MutationApi<D, A, W, ErrorCodeOf<C>, CodesByOperation<C>>
+  ? MutationApi<D, A, W, ErrorCodeOf<C>, CodesByOperation<C>, Act>
   : never
 
 /** The codes each operation of client type `C` raises, keyed by operation id. */
@@ -115,7 +122,7 @@ export function provideJsonApiQuery<C>(
         const queryClient = inject(QueryClient)
         const client = inject(clientToken) as never
         return {
-          reads: createQueryApi(client, { scope }),
+          reads: createQueryApi(client, { scope, descriptor: resourceMap }),
           writes: createMutationApi(queryClient, client, resourceMap, { scope }),
         }
       },
@@ -223,4 +230,62 @@ export function injectJsonApiWrites<C = RegisteredClient>(
     token as InjectionToken<unknown> | undefined,
     options?.injector,
   ).writes as JsonApiWrites<C>
+}
+
+/** Runs writes and reports on them; what {@link injectRunMutation} returns. */
+export interface RunMutation {
+  /** Run a write, resolving to its result once the reads it invalidated have refetched. */
+  <TData, TVars, E>(
+    options: MutationOptions<TData, TVars, E>,
+    ...variables: VariablesArg<TVars>
+  ): Promise<TData>
+  /** Whether any write this runner started is still in flight. */
+  readonly isPending: Signal<boolean>
+  /** Why the latest write failed; `null` once the next one starts. */
+  readonly error: Signal<MutationError | null>
+}
+
+/**
+ * A function that runs writes from a service, where the write, its id or its relation changes from
+ * call to call. Each goes through the mutation cache, so its upkeep runs as `injectMutation`'s does:
+ *
+ * ```ts
+ * private readonly writes = injectJsonApiWrites()
+ * private readonly run = injectRunMutation()
+ * readonly saving = this.run.isPending
+ *
+ * rename = (id: string, title: string) => this.run(this.writes.albums.id(id).update(), { title })
+ * ```
+ *
+ * Its signals cover every write it runs. For a write of its own signals, call this again or use
+ * TanStack's `injectMutation`. The `QueryClient` is looked up when a write runs.
+ */
+export function injectRunMutation(options?: { injector?: Injector }): RunMutation {
+  if (options?.injector === undefined) {
+    assertInInjectionContext(injectRunMutation)
+  }
+  const injector = options?.injector ?? inject(Injector)
+  const inFlight = signal(0)
+  const error = signal<MutationError | null>(null)
+  let latest = 0
+  const run = async (mutation: MutationOptions<unknown, unknown>, variables?: unknown) => {
+    const queryClient = injector.get(QueryClient)
+    const call = ++latest
+    inFlight.update((count) => count + 1)
+    error.set(null)
+    try {
+      return await runMutation(queryClient, mutation, variables)
+    } catch (failure) {
+      if (call === latest) {
+        error.set(failure as MutationError)
+      }
+      throw failure
+    } finally {
+      inFlight.update((count) => count - 1)
+    }
+  }
+  return Object.assign(run, {
+    isPending: computed(() => inFlight() > 0),
+    error: error.asReadonly(),
+  }) as unknown as RunMutation
 }

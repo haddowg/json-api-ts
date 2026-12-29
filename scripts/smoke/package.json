@@ -2,7 +2,7 @@
   "name": "@haddowg/json-api-smoke",
   "version": "0.0.0",
   "private": true,
-  "description": "Dual ESM/CJS resolution smoke for the built dist of @haddowg/json-api-client, -query, -angular (and /query) and -mcp, plus the codegen bin run through a node_modules/.bin symlink. Not published; not aliased to source — it resolves the published `exports` map + conditions against `dist`.",
+  "description": "Dual ESM/CJS resolution smoke for the built dist of @haddowg/json-api-client, -query, -angular (and /query and /testing) and -mcp, plus the codegen bin run through a node_modules/.bin symlink. Not published; not aliased to source — it resolves the published `exports` map + conditions against `dist`.",
   "license": "MIT",
   "type": "module",
   "scripts": {

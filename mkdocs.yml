@@ -96,6 +96,8 @@ nav:
       - optimistic-updates.md
   - Angular:
       - angular.md
+  - Testing:
+      - testing.md
   - MCP tools:
       - mcp.md
   - Examples:

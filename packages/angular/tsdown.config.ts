@@ -7,6 +7,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     'query/index': 'src/query/index.ts',
+    'testing/index': 'src/testing/index.ts',
     'forms/index': 'src/forms/index.ts',
     'forms/signals/index': 'src/forms/signals/index.ts',
   },
@@ -19,5 +20,6 @@ export default defineConfig({
     /^@tanstack\//,
     '@haddowg/json-api-client',
     '@haddowg/json-api-query',
+    '@haddowg/json-api-query/testing',
   ],
 })

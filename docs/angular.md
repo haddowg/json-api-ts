@@ -175,7 +175,7 @@ albums.data()?.pages.map((page) => page.map((a) => a.title)) // [['OK Computer']
 albums.hasNextPage() // false on the last page
 ```
 
-See [infinite queries](tanstack-query.md#infinite-queries). The rest is plain TanStack: `injectQueries`, `select`, `injectIsFetching`.
+See [infinite queries](tanstack-query.md#infinite-queries). [`reads.<type>.all(query)`](tanstack-query.md#reading-every-page) reads every page into one array, and [`reads.compose(...)`](tanstack-query.md#combining-or-reshaping-reads) puts several requests together. The rest is plain TanStack: `injectQueries`, `select`, `injectIsFetching`.
 
 A [singleton](reads.md#singletons) takes no id. From [account.ts](../examples/angular-catalog/src/app/account.ts):
 
@@ -220,6 +220,26 @@ readonly rename = injectMutation(() => ({
 
 Every write is a factory: `create`, `delete`, the relationship verbs, [custom actions](custom-actions.md) and [atomic batches](atomic-operations.md). [Optimistic updates](optimistic-updates.md) covers what each one predicts, where the change shows, and placing new members, and [mutation keys](tanstack-query.md#mutation-keys) covers finding pending writes with `injectMutationState`.
 
+In a service, where the id or the write changes from call to call, `injectRunMutation()` returns a function that runs any of them and resolves to its result. The upkeep runs as it does for `injectMutation`:
+
+```ts
+import { injectJsonApiWrites, injectRunMutation } from '@haddowg/json-api-angular/query'
+
+export class AlbumService {
+  private readonly writes = injectJsonApiWrites()
+  private readonly run = injectRunMutation()
+
+  readonly saving = this.run.isPending
+  readonly error = this.run.error
+
+  rename(id: string, title: string) {
+    return this.run(this.writes.albums.id(id).update(), { title })
+  }
+}
+```
+
+`isPending` is `true` while any write from that runner is in flight. `error` is the latest write's failure, cleared when the next one starts, and typed as any `MutationError`, since a runner can carry different writes. For separate signals, inject a second runner or use `injectMutation`.
+
 A singleton's update passes the id its read returned, since the request body must carry it. From [account.ts](../examples/angular-catalog/src/app/account.ts):
 
 ```ts
@@ -229,6 +249,8 @@ protected readonly rename = injectMutation(() => this.writes.accounts.update())
 ```html
 <form (submit)="$event.preventDefault(); rename.mutate({ id: me.id, displayName: name.value })">
 ```
+
+See [testing](testing.md#angular) for `provideJsonApiTesting()` and `settle()`.
 
 ### Errors
 

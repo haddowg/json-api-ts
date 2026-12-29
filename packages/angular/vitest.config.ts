@@ -11,6 +11,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@haddowg/json-api-client': fileURLToPath(new URL('../client/src/index.ts', import.meta.url)),
+      '@haddowg/json-api-query/testing': fileURLToPath(
+        new URL('../query/src/testing/index.ts', import.meta.url),
+      ),
       '@haddowg/json-api-query': fileURLToPath(new URL('../query/src/index.ts', import.meta.url)),
     },
   },

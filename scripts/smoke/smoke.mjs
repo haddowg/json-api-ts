@@ -23,7 +23,14 @@ import {
 } from '@haddowg/json-api-angular/query'
 import { createJsonApiMcp, readActionSafety } from '@haddowg/json-api-mcp'
 import { generateMcpModel, writeMcpModel } from '@haddowg/json-api-mcp/generate'
-import { createQueryApi, keyFor, listQueryOptions } from '@haddowg/json-api-query'
+import {
+  createQueryApi,
+  JsonApiMutationCache,
+  keyFor,
+  listQueryOptions,
+} from '@haddowg/json-api-query'
+import { createJsonApiTesting } from '@haddowg/json-api-query/testing'
+import { provideJsonApiTesting, settle } from '@haddowg/json-api-angular/testing'
 
 for (const [name, fn] of [
   ['createClient', createClient],
@@ -43,6 +50,9 @@ for (const [name, fn] of [
   ['injectJsonApiWrites', injectJsonApiWrites],
   ['asJsonApiError', asJsonApiError],
   ['JsonApiErrorPipe', JsonApiErrorPipe],
+  ['createJsonApiTesting', createJsonApiTesting],
+  ['provideJsonApiTesting', provideJsonApiTesting],
+  ['settle', settle],
   ['createJsonApiMcp', createJsonApiMcp],
   ['readActionSafety', readActionSafety],
   ['generateMcpModel', generateMcpModel],
@@ -51,6 +61,12 @@ for (const [name, fn] of [
   assert.equal(typeof fn, 'function', `[esm] expected ${name} to be a function`)
 }
 
+// The testing entry must build on the main entry's own classes, not a second copy of them.
+assert.equal(
+  createJsonApiTesting({}).queryClient.getMutationCache().constructor,
+  JsonApiMutationCache,
+)
+
 console.log(
-  '[esm] @haddowg/json-api-client, /ajv, -query, -angular, -angular/query, -mcp and -mcp/generate resolved from dist OK',
+  '[esm] @haddowg/json-api-client, /ajv, -query, -query/testing, -angular, -angular/query, -angular/testing, -mcp and -mcp/generate resolved from dist OK',
 )
