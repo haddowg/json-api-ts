@@ -6,6 +6,7 @@ import {
   type EnvironmentProviders,
   type InjectionToken,
   makeEnvironmentProviders,
+  NgZone,
 } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import type { ApiDescriptor } from '@haddowg/json-api-client'
@@ -66,7 +67,9 @@ export interface Detectable {
 export async function settle(fixture?: Detectable, rounds = 4): Promise<void> {
   for (let round = 0; round < rounds; round++) {
     if (fixture === undefined) {
-      TestBed.tick()
+      // In the zone, as the app's own ticks are: a query's effects re-enter it, and doing so from
+      // outside would start a second tick inside this one.
+      TestBed.inject(NgZone).run(() => TestBed.tick())
     } else {
       fixture.detectChanges()
     }

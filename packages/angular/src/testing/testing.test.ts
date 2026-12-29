@@ -4,6 +4,7 @@ import {
   inject,
   Injectable,
   Injector,
+  NgZone,
   type Type,
 } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
@@ -68,6 +69,47 @@ describe('provideJsonApiTesting and settle', () => {
     await settle(fixture)
 
     expect(list).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('settle without a fixture', () => {
+  it('runs the TestBed’s effects inside the zone, which a read’s own effects re-enter', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValue(mockCollection(descriptor, 'albums', [row('1', 'OK Computer')]))
+    TestBed.configureTestingModule({
+      providers: [provideJsonApiTesting(descriptor, { albums: { list } })],
+    })
+    const albums = TestBed.runInInjectionContext(() => {
+      const reads = injectJsonApiReads()
+      return injectQuery(() => reads.albums.list())
+    })
+
+    // With zone.js, an effect entering the zone from outside it starts a second, nested tick, which
+    // Angular refuses. This suite has no zone.js, so check where the tick runs.
+    let depth = 0
+    const zone = TestBed.inject(NgZone)
+    const run = zone.run.bind(zone)
+    vi.spyOn(zone, 'run').mockImplementation((fn) => {
+      depth++
+      try {
+        return run(fn)
+      } finally {
+        depth--
+      }
+    })
+    const ticked: number[] = []
+    const tick = TestBed.tick.bind(TestBed)
+    const spy = vi.spyOn(TestBed, 'tick').mockImplementation(() => {
+      ticked.push(depth)
+      tick()
+    })
+
+    await settle()
+    spy.mockRestore()
+
+    expect(albums.data()?.map((album) => album.title)).toEqual(['OK Computer'])
+    expect(ticked).toEqual([1, 1, 1, 1])
   })
 })
 
