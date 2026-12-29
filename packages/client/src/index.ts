@@ -34,3 +34,5 @@ export * from './serialize-write'
 export * from './transport'
 export * from './types'
 export * from './validate'
+
+export { descriptorOfClient } from './client-descriptor'

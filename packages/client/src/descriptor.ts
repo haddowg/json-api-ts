@@ -244,6 +244,8 @@ export interface RelationDescriptor {
    * to the related type's collection paginator (D6a). Absent when the two agree (the common case).
    */
   paginator?: PaginatorDescriptor
+  /** The `page` asking for the related read's largest page, as {@link ResourceDescriptor.largestPage}. */
+  largestPage?: LargestPage
   /**
    * The types the related endpoint's compound document can carry in `included`, read from the
    * document's typed `included`. Absent when nothing is includable there, or the document types
@@ -345,6 +347,9 @@ export interface MenuDescriptor {
  * offers several strategies.
  */
 export type PaginatorDescriptor = PaginatorKind | StrategyDescriptor | MenuDescriptor
+
+/** The `page` members asking for a collection's largest page. */
+export type LargestPage = Readonly<Record<string, string | number>>
 
 export type ClientIdPolicy = 'forbidden' | 'optional' | 'required'
 
@@ -606,6 +611,12 @@ export interface ResourceDescriptor {
   /** Per-operation path templates, e.g. `{ fetchOne: '/albums/{id}' }`. */
   paths: Readonly<Record<string, string>>
   paginator: PaginatorDescriptor
+  /**
+   * The `page` asking for the largest page the collection serves, such as `{ size: 50 }`: what a
+   * read of every page sends to make the fewest requests. For a menu it is the default strategy's,
+   * with its `kind`. Absent when the document states no largest size.
+   */
+  largestPage?: LargestPage
   clientId: ClientIdPolicy
   /**
    * The attributes a read renders that a create can't supply (the server sets them: read-only on

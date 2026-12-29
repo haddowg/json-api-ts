@@ -37,7 +37,8 @@ client.albums.list({ page: { size: '20' } }) // error: a size is a number
 The generated `pageLimits` holds each collection's page defaults and largest page size, as
 `pageLimits.albums.size` → `{ default: 15, minimum: 1, maximum: 50 }`, and `relatedPageLimits`
 holds the same for each related collection, as `relatedPageLimits.albums.tracks.size`. The client
-doesn't clamp `page` to them; see [codegen](codegen.md#page-defaults-and-caps). `pageKinds` and
+doesn't clamp `page` to them, though
+[`reads.<type>.all()`](tanstack-query.md#reading-every-page) asks for the largest page; see [codegen](codegen.md#page-defaults-and-caps). `pageKinds` and
 `relatedPageKinds` name the strategies each one offers, the default first; see
 [codegen](codegen.md#pagination-strategies).
 

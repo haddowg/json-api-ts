@@ -10,6 +10,7 @@ import {
   isPolymorphic,
   type ResourceCountOperation,
 } from './descriptor'
+import { describeClient } from './client-descriptor'
 import { JsonApiError } from './errors'
 import { type FilterSpec, listFilterMatcher } from './filters'
 import { fieldsOfUrl } from './nested-fieldset'
@@ -1134,7 +1135,7 @@ export function createClient<
     | TypeAccessor<ApiDescriptor, unknown, unknown, string>
     | SingletonAccessor<ApiDescriptor, unknown, unknown, string>
   >()
-  return new Proxy(Object.create(null) as object, {
+  const client = new Proxy(Object.create(null) as object, {
     get(_target, prop) {
       if (prop === 'atomic') {
         return atomic
@@ -1156,4 +1157,5 @@ export function createClient<
       return prop === 'atomic' || (typeof prop === 'string' && prop in descriptor)
     },
   }) as Client<D, A, W, Act, E, L, O>
+  return describeClient(client, descriptor)
 }

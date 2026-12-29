@@ -2533,7 +2533,14 @@ export type WaitedWriteResult<
   Op extends AcceptedOperation,
   R,
   Wt,
-> = Wt extends true | PollOptions ? ReadResult<D, A, T> : WriteResult<D, A, T, Op, R>
+> =
+  // `undefined` first: without `strictNullChecks` it is assignable to `true`, so a call with no
+  // `wait` would otherwise be typed as a waited one and lose its `include` and `fields`.
+  Wt extends undefined | false
+    ? WriteResult<D, A, T, Op, R>
+    : Wt extends true | PollOptions
+      ? ReadResult<D, A, T>
+      : WriteResult<D, A, T, Op, R>
 
 /**
  * `client.<type>.create`. A type whose create declares a `202` also takes `wait`, which polls an
@@ -3287,6 +3294,78 @@ type ActionOptionsArg<Act, O> = OptionsArg<
 >
 
 /**
+ * One custom action, resolved from the descriptor for a binding that types its own function over
+ * it: `descriptor` is the action's own, `types` its generated body types.
+ */
+export type ActionEntries<
+  D extends ApiDescriptor,
+  T extends TypeName<D>,
+  Scope extends string,
+  Act = DefaultActionTypes,
+> = {
+  // Mapped as `ActionsAccessor` is, so each entry keeps the JSDoc the codegen writes.
+  [N in keyof ActionsOf<D, T> as N extends ActionNameAtScope<D, T, Scope> ? N : never]: {
+    readonly name: N
+    readonly descriptor: ActionsOf<D, T>[N]
+    readonly types: ActionTypesFor<Act, T, Extract<N, string>>
+  }
+}
+
+/** What an {@link ActionShape}'s type parameters may be, for the action `Act`. */
+export interface ActionParams<D extends ApiDescriptor, Act> {
+  contentType: ContentTypeOf<Act>
+  accept: AcceptOf<Act>
+  include: ActionIncludePath<D, Act>
+  count: ActionCountToken<Act>
+  defaultContentType: Extract<DefaultContentType<Act>, ContentTypeOf<Act>>
+  defaultAccept: Extract<DefaultAccept<Act>, AcceptOf<Act>>
+  /** The request `meta` the action declares, or `never`. */
+  meta: ActionRequestMeta<Act>
+}
+
+/** The body of an action sent as `C`, or `void` for one that takes none. */
+export type ActionBody<D extends ApiDescriptor, W, Act, E, C> = Act extends {
+  inputMedia: readonly InputMedia[]
+}
+  ? InputBodyFor<D, W, Act, E, C>
+  : Act extends { input: 'none' }
+    ? void
+    : WithInput<D, W, Act, E>
+
+/** The options of an action's call other than its `signal` and `meta`. */
+export type ActionShape<D extends ApiDescriptor, Act, C, M, RT, Inc, F, Cnt, Wt> = (Act extends {
+  inputMedia: readonly InputMedia[]
+}
+  ? { contentType?: C }
+  : unknown) &
+  ResponseOptions<Act, M, RT> &
+  ActionQueryOptions<D, Act> &
+  ActionShapeOptions<D, Act, Inc, F, Cnt> &
+  (Act extends { accepted: object } ? { wait?: Wt } : unknown)
+
+/** What an action called with those options resolves to. */
+export type ActionOutcome<
+  D extends ApiDescriptor,
+  A,
+  Act,
+  E,
+  M,
+  RT,
+  Inc,
+  F,
+  Cnt,
+  Wt,
+> = Act extends ActionDescriptor
+  ? Act extends { inputMedia: readonly InputMedia[] } | { rawOutput: readonly RawOutputMedia[] }
+    ? Awaited<ActionResultIn<D, A, Act, E, M, RT, Inc, F, Cnt>>
+    : Act extends { accepted: object }
+      ? Wt extends undefined | false
+        ? Awaited<ActionResult<D, A, Act, E, Inc, F, Cnt>>
+        : ActionValue<D, A, Act, E>
+      : Awaited<ActionResult<D, A, Act, E, Inc, F, Cnt>>
+  : unknown
+
+/**
  * The typed map of a type's custom actions at one scope (`collection` on the
  * {@link TypeAccessor}, `resource` on the {@link ResourceHandle}). Each entry is an
  * {@link ActionMethod} keyed by the action name, typed from the descriptor (`input`/`output` modes,
@@ -3471,19 +3550,26 @@ export type Client<
   readonly [errorCodes]?: E
   // A string key: json-api-query 2.0 reads every symbol key of a client as its code union.
   readonly '~errorCodesByOperation'?: O
-  readonly '~types'?: ClientTypes<D, WithLinks<A, L>, W>
+  readonly '~types'?: ClientTypes<D, WithLinks<A, L>, W, Act>
 }
 
 /**
  * The type arguments a client was built with, which bindings such as json-api-query read off its
  * type-only `~types` member instead of matching every method's signature. Never set at runtime.
  */
-export interface ClientTypes<D extends ApiDescriptor = ApiDescriptor, A = unknown, W = unknown> {
+export interface ClientTypes<
+  D extends ApiDescriptor = ApiDescriptor,
+  A = unknown,
+  W = unknown,
+  Act = unknown,
+> {
   readonly descriptor: D
   /** The read-types map its results are typed by: attributes, declared links and named pivots. */
   readonly read: A
   /** The write attributes its creates and updates take. */
   readonly write: W
+  /** The body types its custom actions take and answer with. */
+  readonly actions?: Act
 }
 
 // Type-only key: never assigned, so it costs nothing at runtime.
