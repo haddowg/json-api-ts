@@ -49,6 +49,7 @@ describe('buildDescriptor (music-catalog default server)', () => {
     })
     expect(albums.relations['tracks']).toEqual({
       cardinality: 'many',
+      largestPage: { size: 100 },
       types: ['tracks'],
       pivot: false,
       // to-many: POST/DELETE/PATCH advertised -> add/remove/replace.
@@ -98,6 +99,7 @@ describe('buildDescriptor (music-catalog default server)', () => {
   it('detects a pivot to-many relation (playlists.orderedTracks)', () => {
     expect(descriptor['playlists']!.relations['orderedTracks']).toEqual({
       cardinality: 'many',
+      largestPage: { size: 100 },
       types: ['tracks'],
       pivot: true,
       // the response pivot (PlaylistsOrderedTracksPivot): every field rendered, weight nullable.
@@ -821,6 +823,7 @@ describe('buildDescriptor (music-catalog admin server)', () => {
       cardinality: 'many',
       types: ['playlists'],
       pivot: false,
+      largestPage: { size: 50 },
       mutations: { add: true, remove: true, replace: true },
       included: ['users', 'playlists', 'libraries', 'public-profiles', 'tracks', 'albums'],
       countable: {
@@ -1385,7 +1388,49 @@ describe('buildDescriptor — paginator detection in both wire forms', () => {
 
     const built = buildDescriptor(v1)
     expect(built['albums']!.paginator).toBe('page')
-    expect(buildDescriptor(flat)).toEqual(built)
+    // The flattened form here states no `maximum`, which is where the largest page comes from.
+    const unsized = (descriptor: object): unknown =>
+      JSON.parse(
+        JSON.stringify(descriptor, (key, value) => (key === 'largestPage' ? undefined : value)),
+      )
+    expect(unsized(buildDescriptor(flat))).toEqual(unsized(built))
+  })
+})
+
+describe('buildDescriptor — the largest page', () => {
+  const int = { type: 'integer' }
+  const sized = { type: 'integer', maximum: 50 }
+  const largestPage = (schema: SchemaObject) =>
+    buildDescriptor(
+      widgets([{ name: 'page', in: 'query', style: 'deepObject', explode: true, schema }]),
+    )['widgets']!.largestPage
+
+  it.each([
+    ['page', { number: int, size: sized }, {}, { size: 50 }],
+    ['offset', { offset: int, limit: sized }, {}, { limit: 50 }],
+    ['cursor', { after: int, before: int, size: sized }, {}, { size: 50 }],
+    ['page', { p: int, per: sized }, { number: 'p', size: 'per' }, { per: 50 }],
+    ['page', { number: int, size: int }, {}, undefined],
+    ['fixed', { number: sized }, {}, undefined],
+  ])(
+    'takes a %s strategy’s from the maximum of its size member',
+    (strategy, properties, keys, out) => {
+      expect(
+        largestPage({ type: 'object', properties, 'x-paginator': { strategy, keys } }),
+      ).toEqual(out)
+    },
+  )
+
+  it('takes a menu’s from its default arm, naming the arm', () => {
+    expect(
+      largestPage({
+        oneOf: [
+          arm('page', { number: int, size: { type: 'integer', maximum: 20 } }),
+          arm('offset', { offset: int, limit: sized }),
+        ],
+        'x-paginator': { strategy: 'multi', default: 'offset' },
+      }),
+    ).toEqual({ kind: 'offset', limit: 50 })
   })
 })
 

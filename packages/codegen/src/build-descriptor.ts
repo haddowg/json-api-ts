@@ -17,7 +17,9 @@ import type {
   MetaLiteral,
   PaginatorDescriptor,
   PaginatorKind,
+  LargestPage,
   PaginatorRole,
+  StrategyDescriptor,
   PaginatorStrategy,
   PivotDescriptor,
   RawMediaKind,
@@ -310,6 +312,13 @@ export class DescriptorBuilder {
         paths: this.operationPaths(base),
         paginator: this.paginator(base),
         clientId: this.clientId(base),
+      }
+      const largestPage = this.largestPage(
+        this.operation(collection ?? '', 'get'),
+        descriptor.paginator,
+      )
+      if (largestPage !== undefined) {
+        descriptor.largestPage = largestPage
       }
       const serverOnly = this.serverOnlyAttributes(base, collection)
       if (serverOnly.length > 0) {
@@ -1379,6 +1388,10 @@ export class DescriptorBuilder {
       ) {
         out.paginator = relatedPaginator
       }
+      const largestPage = this.largestPage(relatedGet, relatedPaginator)
+      if (largestPage !== undefined) {
+        out.largestPage = largestPage
+      }
     }
     return out
   }
@@ -2112,6 +2125,40 @@ export class DescriptorBuilder {
     return Object.keys(this.paths).some(
       (path) => path.startsWith(prefix) && !path.slice(prefix.length).includes('/'),
     )
+  }
+
+  /**
+   * The `page` asking an operation for its largest page, from the `maximum` its size member
+   * declares: the default arm's, with its `kind`, for a menu. `undefined` when it declares none.
+   */
+  private largestPage(
+    op: OperationObject | undefined,
+    paginator: PaginatorDescriptor,
+  ): LargestPage | undefined {
+    let schema = op?.parameters?.find((param) => param.name === 'page')?.schema
+    let strategy = paginator
+    let kind: string | undefined
+    if (typeof strategy === 'object' && strategy.strategy === 'multi') {
+      kind = strategy.default
+      strategy = strategy.arms[kind] ?? 'none'
+      schema = schema?.oneOf?.find((arm) => {
+        const discriminator = arm.properties?.['kind']
+        return isRecord(discriminator) && discriminator['const'] === kind
+      })
+    }
+    if (strategy === 'none') {
+      return undefined
+    }
+    const keys: Partial<Record<PaginatorRole, string>> =
+      typeof strategy === 'string'
+        ? CANONICAL_PAGE_KEYS[strategy]
+        : (strategy as StrategyDescriptor).keys
+    const key = keys.size ?? keys.limit
+    const member = key === undefined ? undefined : schema?.properties?.[key]
+    const maximum = isRecord(member) ? member['maximum'] : undefined
+    return key === undefined || typeof maximum !== 'number'
+      ? undefined
+      : { ...(kind === undefined ? {} : { kind }), [key]: maximum }
   }
 
   /** Detect the paginator from the fetchMany operation's page parameters. */
